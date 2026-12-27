@@ -1,0 +1,13 @@
+{
+ "case": "tc4_nl_select",
+ "kind": "nl_select",
+ "description": "自然语言选型端到端：一颗 5V 转 3.3V、500mA、SOT-223、优先基础库的 LDO。A=自然语言经大模型解析，B=TC2 的结构化 YAML（不用模型）；断言解析出的约束与 TC2 输入一致、候选一致；检查模型调用记录与解读段的证据落地。",
+ "n_candidates": 3,
+ "trace_steps": [
+  "plan",
+  "retrieve",
+  "check",
+  "decide"
+ ],
+ "require_decide": true
+}

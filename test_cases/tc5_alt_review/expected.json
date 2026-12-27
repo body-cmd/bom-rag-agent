@@ -1,0 +1,12 @@
+{
+ "case": "tc5_alt_review",
+ "kind": "alt_review",
+ "description": "替代件复核：输入是 TC3 的缺货/低库存 BOM。断言替代档位（建议验证/需人工复核）与独立重算一致、共有属性逐项相同、封装一致；检查模型解读段只引用证据。",
+ "trace_steps": [
+  "plan",
+  "retrieve",
+  "check",
+  "decide"
+ ],
+ "require_decide": true
+}

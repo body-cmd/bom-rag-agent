@@ -1,0 +1,73 @@
+{
+ "case": "tc1_stm32_audit",
+ "kind": "audit",
+ "description": "STM32 最小系统 BOM 可贴性审计：14 条有效数据行 + 1 条 malformed 行（字段数多于表头），其中 1 行含非法字符 BEL，1 个空行，同一 C 码（C25804）出现在 2 行（累计取档）；含 4 个扩展库件（其中 1 个优选扩展库）",
+ "parse": {
+  "data_rows": 15,
+  "invalid_rows": 1,
+  "invalid_line_nos": [
+   17
+  ],
+  "cleaned_line_nos": [
+   12
+  ],
+  "skipped_line_nos": [
+   16
+  ]
+ },
+ "library": {
+  "C8734": "expand",
+  "C6186": "base",
+  "C2682774": "expand",
+  "C2765186": "expand",
+  "C2691448": "expand",
+  "C1653": "base",
+  "C14663": "base",
+  "C15850": "base",
+  "C15849": "base",
+  "C25804": "base",
+  "C21190": "base",
+  "C23186": "base",
+  "C318884": "base"
+ },
+ "preferred": {
+  "C8734": true,
+  "C2682774": false,
+  "C2765186": false,
+  "C2691448": false,
+  "C6186": false
+ },
+ "verdict_in": {
+  "C6186": [
+   "可贴"
+  ],
+  "C25804": [
+   "可贴"
+  ],
+  "C14663": [
+   "可贴"
+  ],
+  "C8734": [
+   "可贴"
+  ]
+ },
+ "fee": {
+  "extended_expected": [
+   "C2682774",
+   "C2691448",
+   "C2765186",
+   "C8734"
+  ],
+  "preferred_exempt_expected": [
+   "C8734"
+  ],
+  "unit_cny": 20
+ },
+ "trace_steps": [
+  "plan",
+  "ingest",
+  "retrieve",
+  "check",
+  "summarize"
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "case": "tc2_ldo_select",
+ "kind": "select",
+ "description": "需求选型：5V→3.3V/500mA，SOT-223，基础库优先；3 个候选，逐约束带证据",
+ "n_candidates": 3,
+ "package": "SOT-223",
+ "vout": "3.3V",
+ "trace_steps": [
+  "plan",
+  "retrieve",
+  "check",
+  "decide"
+ ],
+ "require_decide": true
+}

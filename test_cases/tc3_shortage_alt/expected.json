@@ -1,0 +1,35 @@
+{
+ "case": "tc3_shortage_alt",
+ "kind": "audit",
+ "description": "缺货/低库存风险复核 + 替代件：9 行，含 5 个快照中近期缺货的料、1 个需求量大于库存的基础库料、2 个低库存余量料、1 个对照料",
+ "parse": {
+  "data_rows": 9,
+  "invalid_rows": 0,
+  "invalid_line_nos": [],
+  "cleaned_line_nos": [],
+  "skipped_line_nos": []
+ },
+ "library": {
+  "C15849": "base",
+  "C25804": "base"
+ },
+ "verdict_in": {
+  "C15849": [
+   "库存不足"
+  ],
+  "C25804": [
+   "可贴"
+  ]
+ },
+ "min_shortage_rows": 4,
+ "expect_alternatives": 6,
+ "trace_steps": [
+  "plan",
+  "ingest",
+  "retrieve",
+  "check",
+  "decide",
+  "summarize"
+ ],
+ "require_decide": true
+}

@@ -1,0 +1,9 @@
+# 与 input_req.txt 等价的结构化需求（TC4 用它作对照）
+category: ldo
+vin: 5
+vout: 3.3
+iout_ma: 500
+package: SOT-223
+library_preference: base
+qty: 100
+top_n: 3
