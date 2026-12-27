@@ -33,7 +33,7 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: TC6 变异 BOM 故障注入集（合成数据回放，不联网）
         run: test_cases/tc6_mutants/run.sh
-      - name: 规则库校验（30 条规则，每条带 source）
+      - name: 规则库校验（30 条规则：source、官方引文与摘录文件对账、正反例、经验规则的数值限定）
         run: |
           python - <<'PY'
           from bom_agent.rules import load_rules

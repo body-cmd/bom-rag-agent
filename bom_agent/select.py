@@ -213,7 +213,8 @@ def run_select(ctx, req):
     for c in top:
         for k in c["constraints"]:
             outs.append(O(k["rule"], state_of[k["result"]], "%s：需求 %s，实际 %s（%s）" % (
-                k["name"], k["required"], k["actual"], k["note"]), evidence=[k.get("evidence")], code=c["code"], rank=c["rank"]))
+                k["name"], k["required"], k["actual"], k["note"]), gating=(k["rule"] != "LDO-04"),    # LDO-04 是经验阈值提示，不计入退出码
+                evidence=[k.get("evidence")], code=c["code"], rank=c["rank"]))
         if c["live_verified"]:
             outs.append(O("STK-01", PASS, "装配库存 %s ≥ 需求 %d" % (c["stock"], qty), evidence=[c["evidence"]["live"]],
                           code=c["code"], rank=c["rank"]))

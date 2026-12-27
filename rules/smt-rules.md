@@ -11,6 +11,15 @@
 - `heuristic`：项目自行设定的经验阈值，没有官方来源，用户可调。
 - `engineering`：物理或算术恒等式，不依赖外部来源。
 
+每条规则还有三类可读性字段，由 `bom_agent/rules.py` 的 `validate()` 强制检查（缺失或对不上即报错，CI 会失败）：
+
+- `citation`（11 条 `official` 规则）：官方页面的逐字短引文。必须是 `rules/excerpts/jlcpcb-official-excerpts.md` 里同一页面小节某条摘录的子串（空白归一化后比较）。
+- `examples`（全部 30 条）：`positive` 正例、`negative` 反例、`method` 检查方法（对应的代码位置或数据字段）。
+- `numeric_note`（5 条 `heuristic` 规则：STK-02、BOM-02、BOM-04、BOM-05、LDO-04）：数值限定，写明经验来源和不确定性。
+
+三态裁决：每条规则的检查结果是 PASS / FAIL / UNMEASURED 之一（退出码 0 / 1 / 2），缺数据一律 UNMEASURED。
+规则编号就是裁决里的 `rule_id`。
+
 生命周期（在产/停产）在接入 Nexar 并核实之前一律输出「无来源，未核实」，不由模型推断（规则 LCY-01）。
 
 ---
@@ -37,6 +46,12 @@ source:
   title: JLCPCB PCB Assembly FAQs，问题 6
   url: https://jlcpcb.com/help/article/pcb-assembly-faqs
   retrieved: 2026-12-27
+citation: |
+  Basic components are those frequently used parts like chip resistors, chip capacitors etc. They have already been loaded on P&P machines and occupy the same feeder, so the operator don't need to keep swapping them in and out, thus there's no labor cost.
+examples:
+  positive: "BOM 声明库类型 base，接口 componentLibraryType 也是 base：LIB-01 PASS；BOM 没写库类型列时只记录接口返回的库类型，同样 PASS。"
+  negative: "BOM 声明 base，接口返回 expand：LIB-01 FAIL（TC6 M05）；接口库类型字段异常：UNMEASURED。"
+  method: "checks.check_line 比较 BOM 可选列「库类型」与 3b 的 componentLibraryType；非法或缺失的接口字段记 UNMEASURED。"
 ```
 
 ## LIB-02 优选扩展库免上料费
@@ -57,6 +72,12 @@ source:
   title: JLCPCB PCB Assembly FAQs，问题 7
   url: https://jlcpcb.com/help/article/pcb-assembly-faqs
   retrieved: 2026-12-27
+citation: |
+  The advantage of Preferred Extended Parts is that they are exempt from the Feeders Loading fee for Economic PCB assembly.
+examples:
+  positive: "接口 preferredComponentFlag=true 的扩展库件：不计入替代费，报告注明依据官方 FAQ（TC1 含 1 个优选扩展库）。"
+  negative: "preferredComponentFlag=false 的扩展库件：计入替代费种类数（TC1/TC3 的非优选扩展库）。"
+  method: "pricing.compute_fee 按 FEE-01.preferred_exempt 排除优选件；report.verify 从原始响应重取标记再算一遍并比对。"
 ```
 
 ## FEE-01 替代费（扩展种类 × 单价，可重算）
@@ -82,6 +103,10 @@ source:
   title: Week 2 任务书（用户指定：扩展种类 × 20 元）。官方人民币费率未核实。
   url: docs/week2-mvp.md
   retrieved: 2026-12-27
+examples:
+  positive: "2 种非优选扩展库件 × 20 元 = 40 元，报告与独立重算一致（TC3）。"
+  negative: "报告里的替代费被篡改，或同一 C 码重复计费：独立重算不一致，report --verify 退出码 1。"
+  method: "pricing.compute_fee 按去重 C 码计数；report.verify 从原始响应重算料号清单与总额，逐项比对。单价 20 元是用户指定值，官方人民币费率未核实。"
 ```
 
 ## FEE-02 官方公布费率对照（不进入合计）
@@ -104,6 +129,12 @@ source:
   title: JLCPCB PCB Assembly Cost 价格页
   url: https://jlcpcb.com/help/article/pcb-assembly-price
   retrieved: 2026-12-27
+citation: |
+  Feeder Loading$3.07 Extend$1.53 Basic/Extend
+examples:
+  positive: "报告在替代费旁并列官方美元费率（经济型扩展库 3.07 美元，标准型 1.53 美元），不进入合计。"
+  negative: "把官方美元费率按某个汇率折成人民币后与替代费相加：本工具不做（PRC-02）。"
+  method: "参考类规则，只在说明文字中引用；citation 与 rules/excerpts 对账。FAQ 写的是 3 美元，价格页写 3.07 美元，以价格页为准。"
 ```
 
 ---
@@ -128,6 +159,12 @@ source:
   title: Bill of Materials (BOM) File for PCB Assembly；Component Matching Guidelines
   url: https://jlcpcb.com/help/article/bill-of-materials-for-pcb-assembly
   retrieved: 2026-12-27
+citation: |
+  Footprint - The part package. (e.g. 0402, 0805, SSOP-8)
+examples:
+  positive: "BOM 封装 0603，库内封装 0603：PKG-01 PASS。"
+  negative: "BOM 写 0805、库内 0603：FAIL（TC6 M01）；BOM 没填封装：UNMEASURED。"
+  method: "util.norm_package 去括号尺寸、空白并转大写后，判断两者是否互相包含。"
 ```
 
 ## PKG-02 插件件需手工或波峰焊
@@ -150,6 +187,12 @@ source:
   title: JLCPCB PCB Assembly FAQs，问题 2
   url: https://jlcpcb.com/help/article/pcb-assembly-faqs
   retrieved: 2026-12-27
+citation: |
+  The part's assembly type marked with "wave soldering" in our assembly parts library will be assembled manually.
+examples:
+  positive: "快照 assembly_process 不是 THT：没有提示。"
+  negative: "快照标注 THT：给出手工装配提示，记为咨询性（非门控）FAIL。"
+  method: "读取快照字段 assembly_process；实时接口没有该字段，报告注明标志来自快照、未经实时核实。"
 ```
 
 ## PKG-03 无引脚封装需 X-ray 检查
@@ -171,6 +214,12 @@ source:
   title: JLCPCB PCB Assembly Cost 价格页，X-ray Inspection Fee 说明
   url: https://jlcpcb.com/help/article/pcb-assembly-price
   retrieved: 2026-12-27
+citation: |
+  X-ray inspection is required for components such as BGA, QFN, and other leadless packages whose solder joints are not visible after SMT assembly.
+examples:
+  positive: "封装 SOT-23：没有 X-ray 提示。"
+  negative: "封装名含 QFN、BGA、DFN、LGA、WLCSP 之一：提示需 X-ray 检查（本工具不计价）。"
+  method: "把封装名转大写后做子串匹配；匹配列表是对「无引脚封装」的近似，可能漏判或误判。"
 ```
 
 ## MAT-01 型号或值与 C 码一致
@@ -191,6 +240,12 @@ source:
   title: Component Matching Guidelines for PCBA Orders
   url: https://jlcpcb.com/help/article/component-matching-guidelines-for-pcba-orders
   retrieved: 2026-12-27
+citation: |
+  The common reasons include insufficient component stock, non-standard BOM information that prevents accurate recognition, or incomplete BOM details that make it difficult to match suitable components.
+examples:
+  positive: "BOM 值 10kΩ，C 码属性 Resistance=10kΩ：PASS。"
+  negative: "BOM 值 10kΩ，C 码属性 Resistance=1kΩ：FAIL（TC6 M08）；BOM 值在该类目没有可比属性：咨询性 UNMEASURED。"
+  method: "先比型号（互相包含且长度不少于 4）；否则把 BOM 值按 Ω、F、Hz 解析，与实时属性的数值比较。只比文字与参数是否吻合，不判断电气等价。"
 ```
 
 ---
@@ -215,6 +270,10 @@ source:
   title: Week 1 数据核查 §2、§3.3
   url: docs/week1-data-spike.md
   retrieved: 2026-12-27
+examples:
+  positive: "装配库存不小于该 C 码的累计需求量：STK-01 PASS。"
+  negative: "库存为 0 或小于需求：FAIL（TC6 M02、M03）；接口失败或没有响应记录：UNMEASURED（TC6 M07），不能用快照库存顶替。"
+  method: "checks.check_line 只看 3b 的 stockCount，需求量为同一 C 码各行数量之和乘板数；零售库存不参与。"
 ```
 
 ## STK-02 库存余量系数
@@ -236,6 +295,11 @@ source:
   title: 项目自设阈值（可调）
   url: rules/smt-rules.md
   retrieved: 2026-12-27
+examples:
+  positive: "库存不小于需求的 10 倍：咨询性 PASS。"
+  negative: "库存够用但小于需求的 10 倍：提示余量偏低，咨询性 FAIL，不改变可贴性与退出码。"
+  method: "比较 stockCount 与 需求量 × factor，factor 在 check.params 里，可改。"
+numeric_note: "数值限定：10 倍。来源：项目经验值，没有官方依据，也没有用历史订单数据标定。不确定性：库存波动快慢因料号而异，10 倍对热门料号可能偏松、对长尾料号可能偏紧；只作咨询提示，不影响可贴性与退出码。可在 check.params.factor 修改。"
 ```
 
 ## STK-03 库中未找到该 C 码
@@ -256,6 +320,12 @@ source:
   title: Component Matching Guidelines for PCBA Orders
   url: https://jlcpcb.com/help/article/component-matching-guidelines-for-pcba-orders
   retrieved: 2026-12-27
+citation: |
+  we only process the components that are selected in the customer’s PCBA component matching list.
+examples:
+  positive: "接口正常返回且列表中有该 C 码条目：不触发。"
+  negative: "接口正常返回、列表里没有该 C 码：FAIL（TC6 M06）；接口失败不算未找到，记为 STK-01 UNMEASURED。"
+  method: "live.assembly 在响应的 componentPageInfo.list 里按 componentCode 精确查找。"
 ```
 
 ## STK-04 缺货后的官方途径
@@ -277,6 +347,12 @@ source:
   title: PCBA Parts Sourcing Instruction
   url: https://jlcpcb.com/help/article/pcba-parts-sourcing-instruction
   retrieved: 2026-12-27
+citation: |
+  Global sourcing parts: These parts are sourced by JLCPCB from global distributors, offering a wide range of options. (Lead time: 9-15 days)
+examples:
+  positive: "缺货或库存不足的行：提示预订购、全球采购（官方写明 9-15 天）、寄售，不下单。"
+  negative: "任何下单、加购物车、登录动作：不允许（只读契约，运行时端点白名单拦截，见 DOC-READONLY）。"
+  method: "checks.check_line 在缺货/库存不足/未找到时追加 info finding；文字固定，不调用任何接口。"
 ```
 
 ## STK-05 两个库存池不混用
@@ -297,6 +373,10 @@ source:
   title: Week 1 数据核查 §3.3 两个库存池对比
   url: docs/week1-data-spike.md
   retrieved: 2026-12-27
+examples:
+  positive: "零售库存不足但装配库存充足：以装配库存为准，可贴。"
+  negative: "零售库存充足但装配库存不足：仍判库存不足，并提示零售库存不能用于 SMT 贴片。"
+  method: "3a 的 stockNumber 只出现在 STK-05 的提示和报告的零售库存列，不进入 STK-01 的判断。"
 ```
 
 ---
@@ -322,6 +402,10 @@ source:
   title: jlcpcb.com selectSmtComponentList/v2 返回的 componentPrices（Week 1 实测）
   url: docs/week1-data-spike.md
   retrieved: 2026-12-27
+examples:
+  positive: "累计需求 10：取起止数量包含 10 的价格档（合成夹具中为 10-99 档，单价 0.0080）。"
+  negative: "componentPrices 为空：UNMEASURED（TC6 M04），不用快照价格补。"
+  method: "pricing.pick_tier 按同一 C 码累计数量取档；report.verify 与 manifest 第 2 步从原始响应字段回溯单价。"
 ```
 
 ## PRC-02 币种分开列示，不求和
@@ -343,6 +427,10 @@ source:
   title: Week 1 实测：C25804 在 3b 与 3a 的首档价一致，3b 响应无币种字段
   url: docs/week1-data-spike.md
   retrieved: 2026-12-27
+examples:
+  positive: "物料价（推定 USD）与替代费（CNY）分列展示。"
+  negative: "把两者相加：本工具不做；只有用户用 --fx 给出汇率时才折合，并标注为用户提供。"
+  method: "audit.run_audit 汇总时分币种；3b 响应没有币种字段，USD 为推定。"
 ```
 
 ---
@@ -367,6 +455,10 @@ source:
   title: Week 1 数据核查 §3.2
   url: docs/week1-data-spike.md
   retrieved: 2026-12-27
+examples:
+  positive: "快照用来检索候选与补充属性、THT 标志。"
+  negative: "把快照库存或价格当作可贴性或计价依据：不允许；实时源失败时记 UNMEASURED。"
+  method: "audit 与 select 的库存、价格只读 3b 记录；快照字段只写入 snapshot 子对象并注明仅供参考。"
 ```
 
 ## SNP-02 快照逐条记录陈旧提示
@@ -388,6 +480,10 @@ source:
   title: Week 1 数据核查 §3.2
   url: docs/week1-data-spike.md
   retrieved: 2026-12-27
+examples:
+  positive: "快照该行抓取时间在 30 天内：没有提示。"
+  negative: "超过 30 天：给出陈旧提示（信息项）。"
+  method: "checks.check_line 比较 fetched_at 与当前时间，阈值 max_age_days 在 check.params。"
 ```
 
 ## SNP-03 快照与实时冲突以实时为准
@@ -408,6 +504,10 @@ source:
   title: Week 1 数据核查 §3.2
   url: docs/week1-data-spike.md
   retrieved: 2026-12-27
+examples:
+  positive: "快照与实时的库类型、优选标记、封装一致：咨询性 PASS。"
+  negative: "任一项不一致：咨询性 FAIL，报告以实时为准。"
+  method: "checks.check_line 逐项比较快照行与 3b 返回值。"
 ```
 
 ---
@@ -434,6 +534,12 @@ source:
   title: Bill of Materials (BOM) File for PCB Assembly
   url: https://jlcpcb.com/help/article/bill-of-materials-for-pcb-assembly
   retrieved: 2026-12-27
+citation: |
+  The Bill of Materials (BOM) must contain the information below:
+examples:
+  positive: "表头含 Designator 或 LCSC Part #：解析通过。"
+  negative: "表头两者都没有：退出码 65（输入错误，不是裁决）；字段数多于表头的行：该行 FAIL（TC6 M10）。官方要求 Comment、Designator、Footprint 三列，本工具对 C 码驱动的审计放宽为任一列。"
+  method: "bomparse.parse_bom 按别名表识别表头；字段数多于表头的行拒绝而不猜测合并。"
 ```
 
 ## BOM-02 非法字符清洗
@@ -454,6 +560,11 @@ source:
   title: 项目清洗策略
   url: rules/smt-rules.md
   retrieved: 2026-12-27
+examples:
+  positive: "单元格含 BEL（U+0007）等控制字符：清除并在清洗说明里记录原值（TC1 第 12 行）。"
+  negative: "正常文本：不改动。"
+  method: "bomparse._clean_text 移除控制字符与零宽字符，把 NBSP 换成空格；只做不改变语义的清洗。"
+numeric_note: "数值限定：清除 U+0000 至 U+0008、U+000B、U+000C、U+000E 至 U+001F、U+007F 与零宽字符 U+200B 至 U+200F、U+2060、U+FEFF。来源：项目在 TC1 样例中遇到的 BEL 控制字符，加上 CSV 常见脏数据。不确定性：清单不是穷举，别的不可见字符不会被清除，会表现为型号或位号不匹配。"
 ```
 
 ## BOM-03 位号大写与重复
@@ -474,6 +585,12 @@ source:
   title: Bill of Materials (BOM) File for PCB Assembly
   url: https://jlcpcb.com/help/article/bill-of-materials-for-pcb-assembly
   retrieved: 2026-12-27
+citation: |
+  Please don't use case distinction to specify your different components, we will turn all the letters into Capital case when using it for production.
+examples:
+  positive: "位号 r1 转为 R1；范围 R1-R4 展开成 4 个位号。"
+  negative: "同一位号出现在两行：在清洗说明里提示重复，不自动删除。"
+  method: "bomparse._expand_designators 转大写并展开范围；all_designators 记录首次出现的行号。"
 ```
 
 ## BOM-04 数量缺失或与位号数不符
@@ -494,6 +611,11 @@ source:
   title: 项目清洗策略
   url: rules/smt-rules.md
   retrieved: 2026-12-27
+examples:
+  positive: "数量列缺失、位号有 3 个：数量推断为 3，并在清洗说明里标出请人工确认。"
+  negative: "数量为 2.5、0 或 abc：忽略并说明；既没有数量也没有位号：该行无效。"
+  method: "bomparse._parse_row：数量必须是正整数，推断只在位号可数时进行。"
+numeric_note: "数值限定：数量必须是正整数；数量缺失时按位号个数推断。来源：BOM 文件的通行写法，没有官方数值依据。不确定性：位号个数不等于装配数量的情形（如同一位号多件、DNP 标记）无法识别，所以推断结果一律标注请人工确认。"
 ```
 
 ## BOM-05 C 码格式、缺失与按型号匹配
@@ -515,6 +637,11 @@ source:
   title: 项目清洗策略
   url: rules/smt-rules.md
   retrieved: 2026-12-27
+examples:
+  positive: "c25804 规范为 C25804；纯数字 25804 补 C 前缀并提示人工确认。"
+  negative: "CXYZ：忽略并记 BOM-05 UNMEASURED（TC6 M09）；10 位数字的 C 码当前也会被忽略（见 numeric_note）。"
+  method: "bomparse._parse_row 用 ^C[0-9]{2,9}$ 匹配；没有 C 码时按型号在快照精确查找，只作线索，不自动采用。"
+numeric_note: "数值限定：C 码为 C 加 2 到 9 位数字。来源：项目 Week 2 自设，没有官方依据。2026-12-27 对本地 jlcparts 快照的统计显示 C 码数字部分 4 至 10 位均存在，10 位占约 3.6%（235,453/6,511,372），所以当前正则会把 10 位 C 码当成格式不合法并忽略。不确定性：这些 10 位编号是否都可用于装配未核实；当前处理方式是记 UNMEASURED，不会误判为通过。"
 ```
 
 ---
@@ -543,6 +670,10 @@ source:
   title: 属性比对的覆盖范围限制
   url: docs/week2-mvp.md
   retrieved: 2026-12-27
+examples:
+  positive: "封装相同、关键参数满足：建议验证。"
+  negative: "封装不同或参数缺失：需人工复核；任何档位都不是「可直接替换」。"
+  method: "alts.find_alternatives 与 categories.compare_alternative 比对属性；档位只有两档，每个候选带固定警示语。"
 ```
 
 ## LCY-01 生命周期未核实
@@ -564,6 +695,10 @@ source:
   title: Week 2 任务书硬性约束
   url: docs/week2-mvp.md
   retrieved: 2026-12-27
+examples:
+  positive: "每行与全局都输出「无来源，未核实」。"
+  negative: "代码或模型推断在产或停产：不允许；BOM 备注声称停产时，行级 LCY-01 记 UNMEASURED（门控），整份 BOM 的全局 LCY-01 是永久 UNMEASURED、不计入退出码。"
+  method: "audit 写入固定文字；commentary.asserts_lifecycle 丢弃含生命周期断言的模型段落。"
 ```
 
 ---
@@ -588,6 +723,10 @@ source:
   title: 线性稳压器的压差定义；属性值来自 3b 接口 attributes
   url: docs/week2-mvp.md
   retrieved: 2026-12-27
+examples:
+  positive: "Vin−Vout 不小于压差属性：通过。"
+  negative: "Vin−Vout 小于压差：不通过，淘汰候选；压差测试电流低于需求电流：UNMEASURED。"
+  method: "categories.check_ldo 解析 Voltage Dropout 属性（含 @测试电流）。"
 ```
 
 ## LDO-02 最大输入电压
@@ -608,6 +747,10 @@ source:
   title: 属性字段 Voltage - Supply（来自 3b 接口 attributes）
   url: docs/week2-mvp.md
   retrieved: 2026-12-27
+examples:
+  positive: "需求输入电压不超过 Voltage - Supply 属性：通过。"
+  negative: "超过属性值：不通过；属性缺失：UNMEASURED。该字段的精确定义未经官方文档核实，按字段名解读。"
+  method: "categories.check_ldo 比较需求 Vin 与属性数值。"
 ```
 
 ## LDO-03 输出电流
@@ -628,6 +771,10 @@ source:
   title: 属性字段 Output Current（来自 3b 接口 attributes）
   url: docs/week2-mvp.md
   retrieved: 2026-12-27
+examples:
+  positive: "Output Current 属性不小于需求电流：通过。"
+  negative: "小于需求电流：不通过；属性缺失：UNMEASURED。"
+  method: "categories.check_ldo 比较属性与需求电流，额定值不含热降额。"
 ```
 
 ## LDO-04 耗散功率
@@ -649,6 +796,11 @@ source:
   title: 公式为工程恒等式，阈值为项目自设
   url: rules/smt-rules.md
   retrieved: 2026-12-27
+examples:
+  positive: "(Vin−Vout)×Iout 不超过 0.5 W：通过。"
+  negative: "超过 0.5 W：提示需要人工热设计复核，记为 UNMEASURED（咨询，不计入退出码）。"
+  method: "categories.check_ldo 计算 P=(Vin−Vout)×Iout；阈值取自 check.params.warn_watts。"
+numeric_note: "数值限定：0.5 W。来源：项目经验阈值，用于提示小封装线性稳压器的发热风险，没有对任何具体封装做热阻标定。不确定性：允许耗散随封装、铜箔面积、环境温度差异很大，可能相差数倍；超过阈值只表示需要查数据手册，不代表不可用。可在 check.params.warn_watts 修改。"
 ```
 
 ---
@@ -675,4 +827,8 @@ source:
   title: Week 2 任务书（基础库优先）与 FEE-01、PRC-02
   url: docs/week2-mvp.md
   retrieved: 2026-12-27
+examples:
+  positive: "候选按基础库、优选扩展库、封装一致、库存余量、替代费、单价、库存的顺序排序，每个因子带证据编号。"
+  negative: "没有任何候选通过硬约束与实时核实：RNK-01 FAIL，并说明没有放宽约束。"
+  method: "select.run_select 的排序键与 check.params.order 一致，报告逐因子列出依据。"
 ```

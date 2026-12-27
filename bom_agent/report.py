@@ -263,11 +263,12 @@ def render_md(rep):
     _md_llm(rep, out)
     w("## 附：引用的规则")
     w("")
-    w("| 规则 | 标题 | 来源类型 | 来源 |")
-    w("|---|---|---|---|")
+    w("| 规则 | 标题 | 来源类型 | 来源 | 官方原文摘录（逐字，与 rules/excerpts 对账） |")
+    w("|---|---|---|---|---|")
     for c in rep["rules_cited"]:
-        w("| %s | %s | %s | %s |" % (c["rule"], _esc(c["title"]), c["source_kind"],
-                                      _esc("%s（%s）" % (c["source_title"], c["source_url"]))))
+        w("| %s | %s | %s | %s | %s |" % (c["rule"], _esc(c["title"]), c["source_kind"],
+                                          _esc("%s（%s）" % (c["source_title"], c["source_url"])),
+                                          _esc(c.get("citation") or "—")))
     w("")
     w("## 附：已知限制与未核实项")
     w("")
