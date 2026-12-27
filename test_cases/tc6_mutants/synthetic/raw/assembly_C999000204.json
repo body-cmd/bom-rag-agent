@@ -1,0 +1,46 @@
+{
+ "route": "assembly",
+ "code": "C999000204",
+ "synthetic": true,
+ "request": {
+  "method": "POST",
+  "url": "https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList/v2",
+  "body": {
+   "keyword": "C999000204",
+   "currentPage": 1,
+   "pageSize": 10
+  }
+ },
+ "query_time": "2026-12-28 10:00:00 UTC+8",
+ "http_status": 200,
+ "error": null,
+ "body": {
+  "code": 200,
+  "message": "SYNTHETIC FIXTURE",
+  "data": {
+   "componentPageInfo": {
+    "total": 1,
+    "list": [
+     {
+      "synthetic": true,
+      "componentCode": "C999000204",
+      "componentModelEn": "SYN-R-NOPRICE",
+      "componentBrandEn": "SYN-BRAND",
+      "componentSpecificationEn": "0603",
+      "componentLibraryType": "base",
+      "preferredComponentFlag": false,
+      "stockCount": 90000,
+      "canPresaleNumber": 0,
+      "leastPatchNumber": 1,
+      "lossNumber": 0,
+      "firstSortName": "Synthetic",
+      "secondSortName": "Synthetic",
+      "lcscGoodsUrl": "https://example.invalid/synthetic/C999000204",
+      "componentPrices": [],
+      "attributes": []
+     }
+    ]
+   }
+  }
+ }
+}

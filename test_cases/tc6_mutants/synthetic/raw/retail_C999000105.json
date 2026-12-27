@@ -1,0 +1,36 @@
+{
+ "route": "retail",
+ "code": "C999000105",
+ "synthetic": true,
+ "request": {
+  "method": "GET",
+  "url": "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode=C999000105",
+  "body": null
+ },
+ "query_time": "2026-12-28 10:00:00 UTC+8",
+ "http_status": 200,
+ "error": null,
+ "body": {
+  "code": 200,
+  "msg": "SYNTHETIC FIXTURE",
+  "ok": true,
+  "result": {
+   "productCode": "C999000105",
+   "stockNumber": 210007,
+   "productPriceList": [
+    {
+     "ladder": 1,
+     "usdPrice": 0.02
+    },
+    {
+     "ladder": 10,
+     "usdPrice": 0.016
+    },
+    {
+     "ladder": 100,
+     "usdPrice": 0.01
+    }
+   ]
+  }
+ }
+}

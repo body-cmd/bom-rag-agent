@@ -1,0 +1,149 @@
+{
+ "case": "tc6_mutants",
+ "kind": "mutants",
+ "description": "变异 BOM 故障注入集（合成数据）：10 种注入故障各一行，ground truth 为期望的 rule_id 与三态；另有 6 行全部正确的对照 BOM，期望零误报",
+ "header": "Designator,Comment,Footprint,LCSC Part #,Quantity,Library,Note",
+ "mutants": [
+  {
+   "id": "M01",
+   "fault": "封装写错：BOM 写 0805，库内是 0603",
+   "line_no": 2,
+   "expect": [
+    [
+     "PKG-01",
+     "FAIL"
+    ]
+   ]
+  },
+  {
+   "id": "M02",
+   "fault": "库存为 0",
+   "line_no": 3,
+   "expect": [
+    [
+     "STK-01",
+     "FAIL"
+    ]
+   ]
+  },
+  {
+   "id": "M03",
+   "fault": "需求量 200 大于装配库存 50",
+   "line_no": 4,
+   "expect": [
+    [
+     "STK-01",
+     "FAIL"
+    ]
+   ]
+  },
+  {
+   "id": "M04",
+   "fault": "接口返回的价格档为空（缺价格字段）",
+   "line_no": 5,
+   "expect": [
+    [
+     "PRC-01",
+     "UNMEASURED"
+    ]
+   ]
+  },
+  {
+   "id": "M05",
+   "fault": "库类型标注错误：BOM 声明基础库，接口返回扩展库",
+   "line_no": 6,
+   "expect": [
+    [
+     "LIB-01",
+     "FAIL"
+    ]
+   ]
+  },
+  {
+   "id": "M06",
+   "fault": "疑似停产：BOM 备注写停产，且装配库按该 C 码查不到",
+   "line_no": 7,
+   "expect": [
+    [
+     "STK-03",
+     "FAIL"
+    ],
+    [
+     "LCY-01",
+     "UNMEASURED"
+    ]
+   ]
+  },
+  {
+   "id": "M07",
+   "fault": "接口失败：没有这个 C 码的响应记录",
+   "line_no": 8,
+   "expect": [
+    [
+     "STK-01",
+     "UNMEASURED"
+    ]
+   ]
+  },
+  {
+   "id": "M08",
+   "fault": "值与 C 码不符：BOM 写 10kΩ，C 码对应 1kΩ",
+   "line_no": 9,
+   "expect": [
+    [
+     "MAT-01",
+     "FAIL"
+    ]
+   ]
+  },
+  {
+   "id": "M09",
+   "fault": "C 码格式非法（CXYZ）",
+   "line_no": 10,
+   "expect": [
+    [
+     "BOM-05",
+     "UNMEASURED"
+    ]
+   ]
+  },
+  {
+   "id": "M10",
+   "fault": "畸形行：字段数多于表头（位号逗号未加引号）",
+   "line_no": 11,
+   "expect": [
+    [
+     "BOM-01",
+     "FAIL"
+    ]
+   ]
+  }
+ ],
+ "clean_line_nos": [
+  2,
+  3,
+  4,
+  5,
+  6,
+  7
+ ],
+ "unmeasured_subset": [
+  {
+   "id": "M04",
+   "line_no": 2
+  },
+  {
+   "id": "M07",
+   "line_no": 3
+  },
+  {
+   "id": "M09",
+   "line_no": 4
+  }
+ ],
+ "trace_steps": [
+  "plan",
+  "retrieve",
+  "check"
+ ]
+}

@@ -40,6 +40,48 @@ def snapshot_path(rep=None):
     return None
 
 
+# ------------------------------------------------------------------ 三态裁决 + 证据链（所有用例共用）
+def _rc_file(run_dir, name):
+    p = os.path.join(run_dir, name)
+    return int(open(p).read().strip()) if os.path.exists(p) else None
+
+
+def check_tristate(run_dir, rep, md, tag=""):
+    """三态裁决层与证据链的通用断言：每个检查项带 rule_id + 三态；总裁决由门控项汇总；退出码与裁决绑定；
+    缺数据不并入 PASS；manifest 两步校验独立重算通过。tag 用于区分同一用例里的多次运行。"""
+    from bom_agent.manifest import verify_run
+    from bom_agent.verdict import EXIT_CODE, STATES, aggregate, combine
+    t = ("[%s] " % tag) if tag else ""
+    res = rep["result"]
+    v = res["verdict"]
+    outs = res["outcomes"]
+    check(t + "三态：每个检查项都带 rule_id 与 PASS/FAIL/UNMEASURED（共 %d 项）" % len(outs),
+          bool(outs) and all(o.get("rule_id") and o.get("state") in STATES for o in outs))
+    check(t + "三态：总裁决 = 门控项汇总（重算 %s）" % aggregate(outs), v["state"] == aggregate(outs), "报告 %s" % v["state"])
+    check(t + "三态：总裁决与退出码绑定（%s → %d）" % (v["state"], EXIT_CODE[v["state"]]), v["exit_code"] == EXIT_CODE[v["state"]])
+    lc = [o for o in outs if o["rule_id"] == "LCY-01" and o["permanent"]]
+    check(t + "三态：生命周期永久 UNMEASURED 且不计入退出码", len(lc) == 1 and lc[0]["state"] == "UNMEASURED" and not lc[0]["gating"])
+    rc = _rc_file(run_dir, "exit_code.txt")
+    check(t + "三态：命令真实退出码 = 报告裁决对应的退出码（%s）" % v["exit_code"], rc == v["exit_code"], "实际 %s" % rc)
+    rc2 = _rc_file(run_dir, "exit_code_report.txt")
+    want2 = EXIT_CODE[combine(v["state"], "PASS" if rep["verification"]["failed"] == 0 else "FAIL", rep["manifest_verify"]["state"])]
+    check(t + "三态：report --verify 的真实退出码 = 裁决 ∪ 校验（%d）" % want2, rc2 == want2, "实际 %s" % rc2)
+    if res["kind"] == "audit":
+        bad = [l["line_no"] for l in res["lines"] if l.get("asm") and not l["asm"].get("ok") and
+               (l["tri_state"] == "PASS" or any(o["state"] == "PASS" and o["rule_id"] == "STK-01" for o in l["outcomes"]))]
+        check(t + "三态：接口失败/缺数据的行不并入 PASS", not bad, "违例行 %s" % bad if bad else "")
+        check(t + "三态：每一行都有行级三态", all(l.get("tri_state") in STATES for l in res["lines"]))
+    mv = verify_run(run_dir, rep)
+    check(t + "证据链：manifest.json 存在且登记了原始响应", os.path.exists(os.path.join(run_dir, "manifest.json")) and
+          bool(mv.get("step1") and mv["step1"]["total"] > 0), "步骤1 %s" % (mv.get("step1") or {}).get("total"))
+    check(t + "证据链：第 1 步哈希全部一致（%s 项）" % (mv.get("step1") or {}).get("total"),
+          bool(mv.get("step1")) and mv["step1"]["failed"] == 0)
+    check(t + "证据链：第 2 步报告数值全部能在原始响应字段里找到（%s 项）" % (mv.get("step2") or {}).get("total"),
+          bool(mv.get("step2")) and mv["step2"]["total"] > 0 and mv["step2"]["failed"] == 0)
+    check(t + "证据链：报告内嵌的 manifest 校验 = PASS", rep["manifest_verify"]["state"] == "PASS", rep["manifest_verify"]["state"])
+    check(t + "报告 Markdown 含「三态裁决」一节", "三态裁决（rule_id" in md)
+
+
 # ------------------------------------------------------------------ 审计类
 def check_audit(exp, rep, md, trace):
     res = rep["result"]
@@ -393,12 +435,84 @@ def check_alt_review(exp, run):
     check("解读里替代件的档位表述与证据一致", not bad, "%s" % bad[:2] if bad else "")
 
 
+def _gating_nonpass(line):
+    """一行里所有门控且非 PASS 的 (rule_id, state)。"""
+    return {(o["rule_id"], o["state"]) for o in line["outcomes"] if o["gating"] and o["state"] != "PASS"}
+
+
+def check_mutants(exp, runM, runC, runU):
+    """TC6：变异 BOM 故障注入。ground truth 是 expected.json 里每个变异期望的 (rule_id, 三态)。"""
+    repM, repC, repU = (load(os.path.join(r, "report.json")) for r in (runM, runC, runU))
+    mdM, mdC, mdU = (open(os.path.join(r, "report.md"), encoding="utf-8").read() for r in (runM, runC, runU))
+    lm = {l["line_no"]: l for l in repM["result"]["lines"]}
+    lc = {l["line_no"]: l for l in repC["result"]["lines"]}
+    pm = repM["result"]["parse"]
+    check("解析：变异 BOM 数据行 = %d，其中无效行 1（M10 畸形行）" % len(exp["mutants"]),
+          pm["data_rows"] == len(exp["mutants"]) and pm["invalid_rows"] == 1, "实际 %d/%d" % (pm["data_rows"], pm["invalid_rows"]))
+    caught = 0
+    for m in exp["mutants"]:
+        want = {tuple(x) for x in m["expect"]}
+        l = lm.get(m["line_no"])
+        got = _gating_nonpass(l) if l else set()
+        recall = want <= got
+        caught += 1 if recall else 0
+        check("%s 召回：注入「%s」→ 检出 %s" % (m["id"], m["fault"], sorted(want)), recall, "实际 %s" % sorted(got))
+        check("%s 精确：本行没有多余的门控 FAIL/UNMEASURED（零误报）" % m["id"], got <= want, "多出 %s" % sorted(got - want) if got - want else "")
+        want_state = "FAIL" if any(s == "FAIL" for _, s in want) else "UNMEASURED"
+        check("%s 行级三态 = %s（既不并入 PASS，也不把未测夸大成 FAIL）" % (m["id"], want_state),
+              bool(l) and l["tri_state"] == want_state, "实际 %s" % (l["tri_state"] if l else None))
+    check("变异召回率 = 100%%（%d/%d 个变异被检出且三态正确）" % (caught, len(exp["mutants"])), caught == len(exp["mutants"]))
+    m07 = lm[next(m["line_no"] for m in exp["mutants"] if m["id"] == "M07")]
+    m04 = lm[next(m["line_no"] for m in exp["mutants"] if m["id"] == "M04")]
+    check("M07 接口失败的行：可贴性=未核实，且没有任何 PASS 的 STK-01", m07["verdict"] == "未核实" and
+          not any(o["rule_id"] == "STK-01" and o["state"] == "PASS" for o in m07["outcomes"]))
+    check("M04 缺价格的行：没有 PRC-01 PASS，也没有拿快照价格补", not any(o["rule_id"] == "PRC-01" and o["state"] == "PASS" for o in m04["outcomes"])
+          and m04["unit_price"] is None)
+    # 干净对照：零误报
+    fp = 0
+    for n in exp["clean_line_nos"]:
+        l = lc[n]
+        bad = _gating_nonpass(l)
+        fp += len(bad)
+        check("对照行 %d：行级三态 PASS，无门控 FAIL/UNMEASURED" % n, l["tri_state"] == "PASS" and not bad, "实际 %s %s" % (l["tri_state"], sorted(bad)))
+    check("对照 BOM 误报数 = 0（%d 行，全部正确）" % len(exp["clean_line_nos"]), fp == 0 and len(lc) == len(exp["clean_line_nos"]))
+    # 退出码绑定：FAIL=1、PASS=0、仅未测=2
+    check("退出码：变异 BOM 总裁决 FAIL ↔ 1", repM["result"]["verdict"]["state"] == "FAIL" and _rc_file(runM, "exit_code.txt") == 1,
+          "裁决 %s 退出码 %s" % (repM["result"]["verdict"]["state"], _rc_file(runM, "exit_code.txt")))
+    check("退出码：对照 BOM 总裁决 PASS ↔ 0", repC["result"]["verdict"]["state"] == "PASS" and _rc_file(runC, "exit_code.txt") == 0,
+          "裁决 %s 退出码 %s" % (repC["result"]["verdict"]["state"], _rc_file(runC, "exit_code.txt")))
+    uc = [o for o in repU["result"]["outcomes"] if o["gating"] and o["state"] == "FAIL"]
+    check("退出码：只含未测类变异的 BOM 总裁决 UNMEASURED ↔ 2（没有 FAIL）", repU["result"]["verdict"]["state"] == "UNMEASURED"
+          and _rc_file(runU, "exit_code.txt") == 2 and not uc,
+          "裁决 %s 退出码 %s" % (repU["result"]["verdict"]["state"], _rc_file(runU, "exit_code.txt")))
+    check("退出码：report --verify 沿用裁决（M=1，C=0，U=2）", (_rc_file(runM, "exit_code_report.txt"), _rc_file(runC, "exit_code_report.txt"),
+                                                         _rc_file(runU, "exit_code_report.txt")) == (1, 0, 2),
+          "实际 %s" % [_rc_file(r, "exit_code_report.txt") for r in (runM, runC, runU)])
+    # 证据链：M07 没有响应文件 → 清单的 absent 里恰好登记它
+    mf = load(os.path.join(runM, "manifest.json"))
+    code07 = next(l["ccode"] for l in repM["result"]["lines"] if l["line_no"] == next(m["line_no"] for m in exp["mutants"] if m["id"] == "M07"))
+    check("证据链：清单 absent 恰好登记缺响应的 %s" % code07, [a["code"] for a in mf["absent"]] == [code07])
+    for tag, run, rep_, md in (("M", runM, repM, mdM), ("C", runC, repC, mdC), ("U", runU, repU, mdU)):
+        check_tristate(run, rep_, md, tag)
+    check("报告列出变异的 rule_id（PKG-01/LIB-01/MAT-01/STK-03/BOM-01/BOM-05）",
+          all(r in mdM for r in ("PKG-01", "LIB-01", "MAT-01", "STK-03", "BOM-01", "BOM-05")))
+
+
 def main():
     exp = load(sys.argv[1])
     run = sys.argv[2]
+    if exp["kind"] == "mutants":
+        print("== 用例 %s（%s）M=%s C=%s U=%s" % (exp["case"], exp["kind"], run, sys.argv[3], sys.argv[4]))
+        check_mutants(exp, run, sys.argv[3], sys.argv[4])
+        check_trace(exp, [json.loads(x) for x in open(os.path.join(run, "trace.jsonl"), encoding="utf-8") if x.strip()])
+        total = len(PASS) + len(FAIL)
+        print("== 汇总 %s：断言 %d，通过 %d，失败 %d" % (exp["case"], total, len(PASS), len(FAIL)))
+        return 1 if FAIL else 0
     if exp["kind"] == "nl_select":
         print("== 用例 %s（%s）A=%s B=%s" % (exp["case"], exp["kind"], run, sys.argv[3]))
         check_nl_select(exp, run, sys.argv[3])
+        for tg, rn in (("A", run), ("B", sys.argv[3])):
+            check_tristate(rn, load(os.path.join(rn, "report.json")), open(os.path.join(rn, "report.md"), encoding="utf-8").read(), tg)
         check_trace(exp, [json.loads(x) for x in open(os.path.join(run, "trace.jsonl"), encoding="utf-8") if x.strip()])
         total = len(PASS) + len(FAIL)
         print("== 汇总 %s：断言 %d，通过 %d，失败 %d" % (exp["case"], total, len(PASS), len(FAIL)))
@@ -415,6 +529,7 @@ def main():
         check_alt_review(exp, run)
     else:
         check_select(exp, rep, md, trace)
+    check_tristate(run, rep, md)
     check_trace(exp, trace)
     check("evidence 中的 raw 文件都存在", all(os.path.exists(e["raw_file"]) for e in rep["evidence"].values()
                                               if e["kind"] in ("live_assembly", "live_retail") and e.get("raw_file")

@@ -7,6 +7,7 @@ name: tests
 #     结果也会随库存变化而变；
 #   - 回放模式依赖「本地生成的回放数据」（接口原始响应、模型调用记录、精简快照子集）。这些数据源自 LCSC/JLCPCB，
 #     按其条款不随公开仓库分发，所以 CI 里没有。生成方法见 docs/reproduce.md 和 fixtures/README.md。
+# TC6（变异 BOM 故障注入集）用的是提交在仓库里的合成数据（test_cases/tc6_mutants/synthetic），所以 CI 里能跑。
 # 单元测试里依赖子集/全量快照的用例（tests/test_subset.py）在没有这些文件时自动跳过。
 on:
   push:
@@ -30,6 +31,8 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: 单元测试（标准库 unittest，不联网）
         run: python -m unittest discover -s tests -v
+      - name: TC6 变异 BOM 故障注入集（合成数据回放，不联网）
+        run: test_cases/tc6_mutants/run.sh
       - name: 规则库校验（30 条规则，每条带 source）
         run: |
           python - <<'PY'

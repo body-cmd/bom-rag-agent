@@ -1,0 +1,62 @@
+{
+ "route": "assembly",
+ "code": "C999000103",
+ "synthetic": true,
+ "request": {
+  "method": "POST",
+  "url": "https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList/v2",
+  "body": {
+   "keyword": "C999000103",
+   "currentPage": 1,
+   "pageSize": 10
+  }
+ },
+ "query_time": "2026-12-28 10:00:00 UTC+8",
+ "http_status": 200,
+ "error": null,
+ "body": {
+  "code": 200,
+  "message": "SYNTHETIC FIXTURE",
+  "data": {
+   "componentPageInfo": {
+    "total": 1,
+    "list": [
+     {
+      "synthetic": true,
+      "componentCode": "C999000103",
+      "componentModelEn": "SYN-LDO33",
+      "componentBrandEn": "SYN-BRAND",
+      "componentSpecificationEn": "SOT-23-5",
+      "componentLibraryType": "expand",
+      "preferredComponentFlag": true,
+      "stockCount": 5000,
+      "canPresaleNumber": 0,
+      "leastPatchNumber": 1,
+      "lossNumber": 0,
+      "firstSortName": "Synthetic",
+      "secondSortName": "Synthetic",
+      "lcscGoodsUrl": "https://example.invalid/synthetic/C999000103",
+      "componentPrices": [
+       {
+        "startNumber": 1,
+        "endNumber": 9,
+        "productPrice": 0.01
+       },
+       {
+        "startNumber": 10,
+        "endNumber": 99,
+        "productPrice": 0.008
+       },
+       {
+        "startNumber": 100,
+        "endNumber": -1,
+        "productPrice": 0.005
+       }
+      ],
+      "attributes": []
+     }
+    ]
+   }
+  }
+ }
+}

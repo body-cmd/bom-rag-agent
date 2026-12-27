@@ -1,0 +1,4 @@
+Designator,Comment,Footprint,LCSC Part #,Quantity,Library,Note
+R13,SYN-R-NOPRICE,0603,C999000204,1,base,
+U12,SYN-IC-DOWN,SOIC-8,C999000207,1,base,
+U13,SYN-IC-BADCODE,SOIC-8,CXYZ,1,base,
