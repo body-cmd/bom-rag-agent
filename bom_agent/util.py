@@ -4,7 +4,7 @@ import re
 from decimal import Decimal, InvalidOperation
 
 BJ = datetime.timezone(datetime.timedelta(hours=8))
-VERSION = "0.1.0-mvp"
+VERSION = "0.1.0"
 TOOL_UA = "bom-agent/0.1 (read-only; no login; contest-mvp)"
 
 
