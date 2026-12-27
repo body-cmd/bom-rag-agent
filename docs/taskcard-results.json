@@ -1,8 +1,8 @@
 {
  "meta": {
-  "sha": "fa04c6c",
+  "sha": "efcd650",
   "dirty": false,
-  "time": "2026-12-27 16:10:37 UTC+8",
+  "time": "2026-12-27 18:28:29 UTC+8",
   "date": "2026-12-27"
  },
  "models": [
@@ -56,7 +56,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": 337,
-      "latency_s": 1.02,
+      "latency_s": 0.88,
       "error": null
      },
      {
@@ -68,7 +68,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": 348,
-      "latency_s": 1.23,
+      "latency_s": 0.94,
       "error": null
      },
      {
@@ -80,7 +80,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": 350,
-      "latency_s": 0.87,
+      "latency_s": 0.98,
       "error": null
      },
      {
@@ -92,7 +92,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": 339,
-      "latency_s": 1.17,
+      "latency_s": 1.02,
       "error": null
      },
      {
@@ -103,8 +103,8 @@
       "model_returned": "group/auto-deepseek-v4-1-flash",
       "temperature": 0,
       "max_tokens": 600,
-      "tokens": 325,
-      "latency_s": 0.94,
+      "tokens": 340,
+      "latency_s": 1.17,
       "error": null
      }
     ]
@@ -119,7 +119,7 @@
      {
       "item": "R1 保留段落 ≥3",
       "state": "PASS",
-      "detail": "模型 4 段，校验后保留 4 段"
+      "detail": "模型 5 段，校验后保留 5 段"
      },
      {
       "item": "R2 越界料号段落 = 0",
@@ -144,7 +144,7 @@
      {
       "item": "R6 校验层丢弃率 ≤ 20%",
       "state": "PASS",
-      "detail": "丢弃 0/4（0%）"
+      "detail": "丢弃 0/5（0%）"
      },
      {
       "item": "R7 首次输出即合法 JSON",
@@ -161,12 +161,12 @@
       "model_returned": "group/auto-deepseek-v4-1-flash",
       "temperature": 0,
       "max_tokens": 4000,
-      "tokens": 1856,
-      "latency_s": 3.28,
+      "tokens": 3380,
+      "latency_s": 7.85,
       "error": null
      }
     ],
-    "paragraphs": 4
+    "paragraphs": 5
    }
   },
   "auto/glm-5.3-flash": {
@@ -213,7 +213,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": 354,
-      "latency_s": 1.94,
+      "latency_s": 1.89,
       "error": null
      },
      {
@@ -225,7 +225,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": 366,
-      "latency_s": 2.37,
+      "latency_s": 1.78,
       "error": null
      },
      {
@@ -237,7 +237,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": 368,
-      "latency_s": 2.13,
+      "latency_s": 1.97,
       "error": null
      },
      {
@@ -249,7 +249,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": 357,
-      "latency_s": 1.95,
+      "latency_s": 1.94,
       "error": null
      },
      {
@@ -261,7 +261,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": 341,
-      "latency_s": 1.87,
+      "latency_s": 2.11,
       "error": null
      }
     ]
@@ -305,8 +305,8 @@
      },
      {
       "item": "R7 首次输出即合法 JSON",
-      "state": "PASS",
-      "detail": "重试 0 次"
+      "state": "FAIL",
+      "detail": "重试 1 次"
      }
     ],
     "calls": [
@@ -314,12 +314,24 @@
       "call_id": "L0006",
       "purpose": "report_commentary",
       "attempt": 1,
+      "status": "invalid_json",
+      "model_returned": "group/auto-glm-5-3-flash",
+      "temperature": 0,
+      "max_tokens": 4000,
+      "tokens": 2294,
+      "latency_s": 12.64,
+      "error": "返回内容不是合法 JSON：{\"paragraphs\": [{\"title\": \"总体结论\", \"text\": \"本次审计共 10 行，其中可贴 4 行，缺货 1 行，库存不足 1 行，未找到 1 行，未核实 1 行，无法审计 2 行。物料"
+     },
+     {
+      "call_id": "L0007",
+      "purpose": "report_commentary",
+      "attempt": 2,
       "status": "ok",
       "model_returned": "group/auto-glm-5-3-flash",
       "temperature": 0,
       "max_tokens": 4000,
-      "tokens": 2167,
-      "latency_s": 12.5,
+      "tokens": 2128,
+      "latency_s": 9.86,
       "error": null
      }
     ],
@@ -346,8 +358,8 @@
      },
      {
       "item": "P3 无无依据字段",
-      "state": "FAIL",
-      "detail": "被原文落地校验丢弃的字段 1 个"
+      "state": "PASS",
+      "detail": "被原文落地校验丢弃的字段 0 个"
      },
      {
       "item": "P4 首次输出即合法 JSON",
@@ -369,8 +381,8 @@
       "model_returned": "group/auto-minimax-m3-1-flash",
       "temperature": 0,
       "max_tokens": 600,
-      "tokens": 627,
-      "latency_s": 3.88,
+      "tokens": 673,
+      "latency_s": 4.15,
       "error": null
      },
      {
@@ -381,8 +393,8 @@
       "model_returned": "group/auto-minimax-m3-1-flash",
       "temperature": 0,
       "max_tokens": 600,
-      "tokens": 647,
-      "latency_s": 2.49,
+      "tokens": 536,
+      "latency_s": 2.11,
       "error": null
      },
      {
@@ -393,8 +405,8 @@
       "model_returned": "group/auto-minimax-m3-1-flash",
       "temperature": 0,
       "max_tokens": 600,
-      "tokens": 653,
-      "latency_s": 2.35,
+      "tokens": 637,
+      "latency_s": 2.47,
       "error": null
      },
      {
@@ -405,8 +417,8 @@
       "model_returned": "group/auto-minimax-m3-1-flash",
       "temperature": 0,
       "max_tokens": 600,
-      "tokens": 529,
-      "latency_s": 1.72,
+      "tokens": 874,
+      "latency_s": 5.04,
       "error": null
      },
      {
@@ -417,8 +429,8 @@
       "model_returned": "group/auto-minimax-m3-1-flash",
       "temperature": 0,
       "max_tokens": 600,
-      "tokens": 610,
-      "latency_s": 1.14,
+      "tokens": 609,
+      "latency_s": 1.37,
       "error": null
      }
     ]
@@ -433,7 +445,7 @@
      {
       "item": "R1 保留段落 ≥3",
       "state": "PASS",
-      "detail": "模型 4 段，校验后保留 4 段"
+      "detail": "模型 5 段，校验后保留 5 段"
      },
      {
       "item": "R2 越界料号段落 = 0",
@@ -458,7 +470,7 @@
      {
       "item": "R6 校验层丢弃率 ≤ 20%",
       "state": "PASS",
-      "detail": "丢弃 0/4（0%）"
+      "detail": "丢弃 0/5（0%）"
      },
      {
       "item": "R7 首次输出即合法 JSON",
@@ -475,12 +487,12 @@
       "model_returned": "group/auto-minimax-m3-1-flash",
       "temperature": 0,
       "max_tokens": 4000,
-      "tokens": 3704,
-      "latency_s": 19.14,
+      "tokens": 4148,
+      "latency_s": 19.82,
       "error": null
      }
     ],
-    "paragraphs": 4
+    "paragraphs": 5
    }
   },
   "auto/qwen3.8-flash": {
@@ -527,7 +539,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": null,
-      "latency_s": 4.93,
+      "latency_s": 3.83,
       "error": "HTTPError: HTTP Error 429: Too Many Requests"
      },
      {
@@ -539,7 +551,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": null,
-      "latency_s": 0.37,
+      "latency_s": 0.3,
       "error": "HTTPError: HTTP Error 429: Too Many Requests"
      },
      {
@@ -551,7 +563,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": null,
-      "latency_s": 0.4,
+      "latency_s": 0.27,
       "error": "HTTPError: HTTP Error 429: Too Many Requests"
      },
      {
@@ -563,7 +575,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": null,
-      "latency_s": 0.95,
+      "latency_s": 1.22,
       "error": "HTTPError: HTTP Error 429: Too Many Requests"
      },
      {
@@ -575,7 +587,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": null,
-      "latency_s": 0.33,
+      "latency_s": 0.31,
       "error": "HTTPError: HTTP Error 429: Too Many Requests"
      },
      {
@@ -587,7 +599,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": null,
-      "latency_s": 0.4,
+      "latency_s": 0.31,
       "error": "HTTPError: HTTP Error 429: Too Many Requests"
      },
      {
@@ -599,7 +611,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": null,
-      "latency_s": 0.78,
+      "latency_s": 0.28,
       "error": "HTTPError: HTTP Error 429: Too Many Requests"
      },
      {
@@ -611,7 +623,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": null,
-      "latency_s": 0.4,
+      "latency_s": 0.29,
       "error": "HTTPError: HTTP Error 429: Too Many Requests"
      },
      {
@@ -623,7 +635,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": null,
-      "latency_s": 1.79,
+      "latency_s": 1.29,
       "error": "HTTPError: HTTP Error 429: Too Many Requests"
      },
      {
@@ -635,7 +647,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": null,
-      "latency_s": 0.33,
+      "latency_s": 0.31,
       "error": "HTTPError: HTTP Error 429: Too Many Requests"
      }
     ]
@@ -693,7 +705,7 @@
       "temperature": 0,
       "max_tokens": 4000,
       "tokens": null,
-      "latency_s": 0.34,
+      "latency_s": 0.29,
       "error": "HTTPError: HTTP Error 429: Too Many Requests"
      },
      {
@@ -705,7 +717,7 @@
       "temperature": 0,
       "max_tokens": 4000,
       "tokens": null,
-      "latency_s": 0.4,
+      "latency_s": 0.38,
       "error": "HTTPError: HTTP Error 429: Too Many Requests"
      }
     ],
