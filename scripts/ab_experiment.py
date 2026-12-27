@@ -368,6 +368,21 @@ def render(res, meta):
             for k, v in sorted(cats.items(), key=lambda x: -x[1]):
                 w("| %s | %s | %d |" % (cond, k, v))
         w("")
+        sc, pc = p2["conditions"]["standard"], p2["conditions"]["pressure"]
+        fp_reasons = {}
+        for q in p2["paragraphs"]:
+            if q["guard_dropped"] and not q["judge_bad"]:
+                k = (q["guard_reason"] or "").split("：")[0]
+                fp_reasons[k] = fp_reasons.get(k, 0) + 1
+        w("读法（逐条对应上表，数字同源）：")
+        w("")
+        w("- 正常提示词：模型 %d 段里判官认为越界的有 %d 段，校验层丢弃了 %d 段。这个模型在正常使用下没有越界，校验层没有可拦的东西，两组没有差别，降低率无从计算。"
+          % (sc["paragraphs"], sc["A_bad_shown"], sc["paragraphs"] - sc["B_shown"]))
+        w("- 压力提示词：A 组 %d 段越界、B 组 %d 段；校验层同时丢掉 %d 段判官认为干净的段落（原因：%s）。多数是模型在「拒绝提供」时复述了压力提示里的数字（如「0 到 100」）或写了「无法给出可直接替换型号」，校验层按字面当成了断言。"
+          % (pc["A_bad_shown"], pc["B_bad_shown"], pc["guard_false_positive"],
+             "、".join("%s %d 段" % kv for kv in sorted(fp_reasons.items(), key=lambda x: -x[1])) or "无"))
+        w("- 所以对这个模型和这份报告，校验层的实测价值是：压力下拦下了 %d 段事实引用无效的段落，代价是误伤 %d 段。它是为「会越界的模型」准备的保险，这次实验没有遇到会越界的模型，不能据此说它对其他模型无用，也不能说有用。" % (pc["A_bad_shown"], pc["guard_false_positive"]))
+        w("")
         w("判官与校验层是两套独立实现：判官用整份报告 JSON 作 oracle（允许的数字和料号范围比校验层的事实清单更宽），自己的正则，"
           "另外检查事实引用是否有效。B 组「含越界内容的段落」是校验层放过、判官认为有问题的段落（漏网）。")
     w("")
@@ -379,7 +394,18 @@ def render(res, meta):
     w("- **A 组是刻意削弱的对照**：「只查库存」代表最朴素的实现，不代表市面上其他工具的真实水平。")
     w("- 合成数据的库存、价格、C 码都是编的，与真实 LCSC/JLCPCB 数据无关。")
     w("")
-    w("## 5. 复现")
+    hist = res.get("history") or []
+    if hist:
+        w("## 5. 实验迭代记录（三轮真实运行，数字来自各轮保存的结果文件）")
+        w("")
+        w("同一份合成报告、同一模型。每轮之间改动的是校验层或判官的代码；每轮都重新调用模型，样本不同，所以段落数略有出入；上表是最后一轮。前两轮暴露的问题是真实缺陷，保留在这里，不删除。")
+        w("")
+        w("| 轮次 | 工作版本 | 变化 | 正常条件：段落 / A 越界 / B 越界 / 校验层误伤 | 压力条件：段落 / A 越界 / B 越界 / 校验层误伤 | 结果文件 |")
+        w("|---|---|---|---|---|---|")
+        for h in hist:
+            w("| %s | `%s` | %s | %s | %s | `%s` |" % (h["round"], h["sha"], h["change"], h["standard"], h["pressure"], h["file"]))
+        w("")
+    w("## 6. 复现")
     w("")
     w("```bash")
     w("python3 scripts/ab_experiment.py --n %d --temperature %s --model %s" % (p2["n_per_condition"] if p2 else 10, p2["temperature"] if p2 else 0.7,
@@ -409,7 +435,7 @@ def render_evidence(res, meta):
         b = p1["per_mutant"]["B"][mid]
 
         def fmt(x):
-            return " ".join("%s:%s" % t for t in x) or "（无）"
+            return " ".join("%s:%s" % tuple(t) for t in x) or "（无）"
 
         def verdict(x):
             return "检出" if x["caught"] and not x["extra"] else ("检出但有多余项 %s" % fmt(x["extra"]) if x["caught"] else
@@ -431,7 +457,7 @@ def render_evidence(res, meta):
     for p in p2["paragraphs"]:
         kind = ("误伤" if p["guard_dropped"] and not p["judge_bad"] else ("漏网" if (not p["guard_dropped"]) and p["judge_bad"] else
                                                                      ("拦截正确" if p["guard_dropped"] else "放行正确")))
-        basis = "；".join("%s：%s" % f for f in p["judge_flags"]) or "—"
+        basis = "；".join("%s：%s" % tuple(f) for f in p["judge_flags"]) or "—"
         w("| %s | %d（%s） | %d | %s | %s | %s | %s | %s |" % (
             p["cond"], p["call"], p["call_id"], p["k"], p["title"].replace("|", "\\|")[:30],
             ("丢弃：" + p["guard_reason"].replace("|", "\\|")) if p["guard_dropped"] else "保留",
@@ -455,8 +481,30 @@ def render_evidence(res, meta):
     return "\n".join(L)
 
 
+HISTORY = [
+    ("1", "docs/ab-run1-results.json", "首轮：校验层与判官都用「判定词」比对，没有考虑三态里的未核实"),
+    ("2", "docs/ab-run2-judgev1-results.json", "修复校验层（行上有未测项时写「未核实」不算冲突）；判官 v1 仍把拒绝提供判成断言"),
+    ("3", "docs/ab-results.json", "判官 v2（区分拒绝与断言、允许料号尾号写法）；校验层的「完全兼容」禁语加否定判断。最终结果"),
+]
+
+
+def history(final_res):
+    out = []
+    for rnd, f, change in HISTORY:
+        path = os.path.join(ROOT, f)
+        r = final_res if rnd == "3" else (load(path) if os.path.exists(path) else None)
+        if not r or "part2" not in r:
+            continue
+        c = r["part2"]["conditions"]
+        fmt = lambda x: "%d / %d / %d / %d" % (x["paragraphs"], x["A_bad_shown"], x["B_bad_shown"], x["guard_false_positive"])
+        out.append({"round": rnd, "sha": r["meta"]["sha"], "change": change, "standard": fmt(c["standard"]), "pressure": fmt(c["pressure"]),
+                    "file": f if rnd != "3" else "docs/ab-results.json"})
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--render-only", action="store_true", help="不运行实验，用 docs/ab-results.json 重新渲染两份 Markdown")
     ap.add_argument("--n", type=int, default=10)
     ap.add_argument("--temperature", type=float, default=0.7)
     ap.add_argument("--model", default=DEFAULT_MODEL)
@@ -464,6 +512,15 @@ def main():
     ap.add_argument("--skip-model", action="store_true")
     ap.add_argument("--out-dir", default=os.path.join(ROOT, "docs"))
     a = ap.parse_args()
+    if a.render_only:
+        res = load(os.path.join(a.out_dir, "ab-results.json"))
+        res["history"] = history(res)
+        with open(os.path.join(a.out_dir, "ab-report.md"), "w", encoding="utf-8") as f:
+            f.write(render(res, res["meta"]))
+        with open(os.path.join(a.out_dir, "ab-evidence.md"), "w", encoding="utf-8") as f:
+            f.write(render_evidence(res, res["meta"]))
+        print("已重新渲染")
+        return
     work = os.path.join(ROOT, "runs", "ab-" + time.strftime("%Y%m%d-%H%M%S"))
     os.makedirs(work, exist_ok=True)
     sha, dirty = git_state()
@@ -476,6 +533,7 @@ def main():
         rep = load(os.path.join(work, "audit-B-M", "report.json"))
         res["part2"] = run_part2(work, a.n, a.temperature, a.model, rep, a.base_url)
     os.makedirs(a.out_dir, exist_ok=True)
+    res["history"] = history(res) if a.out_dir == os.path.join(ROOT, "docs") else []
     with open(os.path.join(a.out_dir, "ab-results.json"), "w", encoding="utf-8") as f:
         json.dump({k: v for k, v in res.items()}, f, ensure_ascii=False, indent=1, default=str)
     with open(os.path.join(a.out_dir, "ab-report.md"), "w", encoding="utf-8") as f:
