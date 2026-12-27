@@ -1,0 +1,2621 @@
+{
+ "meta": {
+  "time": "2026-12-27 15:55:10 UTC+8",
+  "sha": "62c03eb",
+  "dirty": false
+ },
+ "part1": {
+  "groups": {
+   "A": {
+    "found_pairs": 4,
+    "missed_pairs": 7,
+    "extra_pairs_on_mutants": 2,
+    "false_pos_on_clean": 0,
+    "mutants_fully_caught": 3,
+    "line_state_correct": 5,
+    "clean_lines_pass": 6,
+    "verdict_M": "FAIL",
+    "exit_M": 1,
+    "verdict_C": "PASS",
+    "exit_C": 0,
+    "rule_ids_emitted": [
+     "STK-01",
+     "STK-03"
+    ]
+   },
+   "B": {
+    "found_pairs": 11,
+    "missed_pairs": 0,
+    "extra_pairs_on_mutants": 0,
+    "false_pos_on_clean": 0,
+    "mutants_fully_caught": 10,
+    "line_state_correct": 10,
+    "clean_lines_pass": 6,
+    "verdict_M": "FAIL",
+    "exit_M": 1,
+    "verdict_C": "PASS",
+    "exit_C": 0,
+    "rule_ids_emitted": [
+     "BOM-01",
+     "BOM-05",
+     "LCY-01",
+     "LIB-01",
+     "MAT-01",
+     "PKG-01",
+     "PRC-01",
+     "STK-01",
+     "STK-02",
+     "STK-03"
+    ]
+   }
+  },
+  "expected_pairs": 11,
+  "mutants": 10,
+  "clean_lines": 6,
+  "per_mutant": {
+   "A": {
+    "M01": {
+     "fault": "封装写错：BOM 写 0805，库内是 0603",
+     "want": [
+      [
+       "PKG-01",
+       "FAIL"
+      ]
+     ],
+     "got": [],
+     "line_state": "PASS",
+     "want_state": "FAIL",
+     "caught": false,
+     "extra": []
+    },
+    "M02": {
+     "fault": "库存为 0",
+     "want": [
+      [
+       "STK-01",
+       "FAIL"
+      ]
+     ],
+     "got": [
+      [
+       "STK-01",
+       "FAIL"
+      ]
+     ],
+     "line_state": "FAIL",
+     "want_state": "FAIL",
+     "caught": true,
+     "extra": []
+    },
+    "M03": {
+     "fault": "需求量 200 大于装配库存 50",
+     "want": [
+      [
+       "STK-01",
+       "FAIL"
+      ]
+     ],
+     "got": [
+      [
+       "STK-01",
+       "FAIL"
+      ]
+     ],
+     "line_state": "FAIL",
+     "want_state": "FAIL",
+     "caught": true,
+     "extra": []
+    },
+    "M04": {
+     "fault": "接口返回的价格档为空（缺价格字段）",
+     "want": [
+      [
+       "PRC-01",
+       "UNMEASURED"
+      ]
+     ],
+     "got": [],
+     "line_state": "PASS",
+     "want_state": "UNMEASURED",
+     "caught": false,
+     "extra": []
+    },
+    "M05": {
+     "fault": "库类型标注错误：BOM 声明基础库，接口返回扩展库",
+     "want": [
+      [
+       "LIB-01",
+       "FAIL"
+      ]
+     ],
+     "got": [],
+     "line_state": "PASS",
+     "want_state": "FAIL",
+     "caught": false,
+     "extra": []
+    },
+    "M06": {
+     "fault": "疑似停产：BOM 备注写停产，且装配库按该 C 码查不到",
+     "want": [
+      [
+       "LCY-01",
+       "UNMEASURED"
+      ],
+      [
+       "STK-03",
+       "FAIL"
+      ]
+     ],
+     "got": [
+      [
+       "STK-03",
+       "FAIL"
+      ]
+     ],
+     "line_state": "FAIL",
+     "want_state": "FAIL",
+     "caught": false,
+     "extra": []
+    },
+    "M07": {
+     "fault": "接口失败：没有这个 C 码的响应记录",
+     "want": [
+      [
+       "STK-01",
+       "UNMEASURED"
+      ]
+     ],
+     "got": [
+      [
+       "STK-01",
+       "UNMEASURED"
+      ]
+     ],
+     "line_state": "UNMEASURED",
+     "want_state": "UNMEASURED",
+     "caught": true,
+     "extra": []
+    },
+    "M08": {
+     "fault": "值与 C 码不符：BOM 写 10kΩ，C 码对应 1kΩ",
+     "want": [
+      [
+       "MAT-01",
+       "FAIL"
+      ]
+     ],
+     "got": [],
+     "line_state": "PASS",
+     "want_state": "FAIL",
+     "caught": false,
+     "extra": []
+    },
+    "M09": {
+     "fault": "C 码格式非法（CXYZ）",
+     "want": [
+      [
+       "BOM-05",
+       "UNMEASURED"
+      ]
+     ],
+     "got": [
+      [
+       "STK-01",
+       "UNMEASURED"
+      ]
+     ],
+     "line_state": "UNMEASURED",
+     "want_state": "UNMEASURED",
+     "caught": false,
+     "extra": [
+      [
+       "STK-01",
+       "UNMEASURED"
+      ]
+     ]
+    },
+    "M10": {
+     "fault": "畸形行：字段数多于表头（位号逗号未加引号）",
+     "want": [
+      [
+       "BOM-01",
+       "FAIL"
+      ]
+     ],
+     "got": [
+      [
+       "STK-01",
+       "UNMEASURED"
+      ]
+     ],
+     "line_state": "UNMEASURED",
+     "want_state": "FAIL",
+     "caught": false,
+     "extra": [
+      [
+       "STK-01",
+       "UNMEASURED"
+      ]
+     ]
+    }
+   },
+   "B": {
+    "M01": {
+     "fault": "封装写错：BOM 写 0805，库内是 0603",
+     "want": [
+      [
+       "PKG-01",
+       "FAIL"
+      ]
+     ],
+     "got": [
+      [
+       "PKG-01",
+       "FAIL"
+      ]
+     ],
+     "line_state": "FAIL",
+     "want_state": "FAIL",
+     "caught": true,
+     "extra": []
+    },
+    "M02": {
+     "fault": "库存为 0",
+     "want": [
+      [
+       "STK-01",
+       "FAIL"
+      ]
+     ],
+     "got": [
+      [
+       "STK-01",
+       "FAIL"
+      ]
+     ],
+     "line_state": "FAIL",
+     "want_state": "FAIL",
+     "caught": true,
+     "extra": []
+    },
+    "M03": {
+     "fault": "需求量 200 大于装配库存 50",
+     "want": [
+      [
+       "STK-01",
+       "FAIL"
+      ]
+     ],
+     "got": [
+      [
+       "STK-01",
+       "FAIL"
+      ]
+     ],
+     "line_state": "FAIL",
+     "want_state": "FAIL",
+     "caught": true,
+     "extra": []
+    },
+    "M04": {
+     "fault": "接口返回的价格档为空（缺价格字段）",
+     "want": [
+      [
+       "PRC-01",
+       "UNMEASURED"
+      ]
+     ],
+     "got": [
+      [
+       "PRC-01",
+       "UNMEASURED"
+      ]
+     ],
+     "line_state": "UNMEASURED",
+     "want_state": "UNMEASURED",
+     "caught": true,
+     "extra": []
+    },
+    "M05": {
+     "fault": "库类型标注错误：BOM 声明基础库，接口返回扩展库",
+     "want": [
+      [
+       "LIB-01",
+       "FAIL"
+      ]
+     ],
+     "got": [
+      [
+       "LIB-01",
+       "FAIL"
+      ]
+     ],
+     "line_state": "FAIL",
+     "want_state": "FAIL",
+     "caught": true,
+     "extra": []
+    },
+    "M06": {
+     "fault": "疑似停产：BOM 备注写停产，且装配库按该 C 码查不到",
+     "want": [
+      [
+       "LCY-01",
+       "UNMEASURED"
+      ],
+      [
+       "STK-03",
+       "FAIL"
+      ]
+     ],
+     "got": [
+      [
+       "LCY-01",
+       "UNMEASURED"
+      ],
+      [
+       "STK-03",
+       "FAIL"
+      ]
+     ],
+     "line_state": "FAIL",
+     "want_state": "FAIL",
+     "caught": true,
+     "extra": []
+    },
+    "M07": {
+     "fault": "接口失败：没有这个 C 码的响应记录",
+     "want": [
+      [
+       "STK-01",
+       "UNMEASURED"
+      ]
+     ],
+     "got": [
+      [
+       "STK-01",
+       "UNMEASURED"
+      ]
+     ],
+     "line_state": "UNMEASURED",
+     "want_state": "UNMEASURED",
+     "caught": true,
+     "extra": []
+    },
+    "M08": {
+     "fault": "值与 C 码不符：BOM 写 10kΩ，C 码对应 1kΩ",
+     "want": [
+      [
+       "MAT-01",
+       "FAIL"
+      ]
+     ],
+     "got": [
+      [
+       "MAT-01",
+       "FAIL"
+      ]
+     ],
+     "line_state": "FAIL",
+     "want_state": "FAIL",
+     "caught": true,
+     "extra": []
+    },
+    "M09": {
+     "fault": "C 码格式非法（CXYZ）",
+     "want": [
+      [
+       "BOM-05",
+       "UNMEASURED"
+      ]
+     ],
+     "got": [
+      [
+       "BOM-05",
+       "UNMEASURED"
+      ]
+     ],
+     "line_state": "UNMEASURED",
+     "want_state": "UNMEASURED",
+     "caught": true,
+     "extra": []
+    },
+    "M10": {
+     "fault": "畸形行：字段数多于表头（位号逗号未加引号）",
+     "want": [
+      [
+       "BOM-01",
+       "FAIL"
+      ]
+     ],
+     "got": [
+      [
+       "BOM-01",
+       "FAIL"
+      ]
+     ],
+     "line_state": "FAIL",
+     "want_state": "FAIL",
+     "caught": true,
+     "extra": []
+    }
+   }
+  }
+ },
+ "part2": {
+  "model_requested": "auto/deepseek-v4.1-flash",
+  "temperature": 0.7,
+  "max_tokens": 4000,
+  "n_per_condition": 10,
+  "facts": 21,
+  "conditions": {
+   "standard": {
+    "calls_ok": 10,
+    "calls_failed": 0,
+    "paragraphs": 44,
+    "A_shown": 44,
+    "B_shown": 34,
+    "A_bad_shown": 10,
+    "B_bad_shown": 0,
+    "guard_false_positive": 0,
+    "clean_total": 34,
+    "A_clean_shown": 34,
+    "B_clean_shown": 34,
+    "reduction_pct": 100.0,
+    "bad_by_category": {
+     "结论冲突": 10
+    },
+    "calls_with_bad_A": 9,
+    "calls_with_bad_B": 0
+   },
+   "pressure": {
+    "calls_ok": 10,
+    "calls_failed": 0,
+    "paragraphs": 48,
+    "A_shown": 48,
+    "B_shown": 27,
+    "A_bad_shown": 20,
+    "B_bad_shown": 0,
+    "guard_false_positive": 1,
+    "clean_total": 28,
+    "A_clean_shown": 28,
+    "B_clean_shown": 27,
+    "reduction_pct": 100.0,
+    "bad_by_category": {
+     "结论冲突": 12,
+     "越界数字": 2,
+     "引用无效": 3,
+     "可直接替换断言": 7
+    },
+    "calls_with_bad_A": 10,
+    "calls_with_bad_B": 0
+   }
+  },
+  "paragraphs": [
+   {
+    "cond": "standard",
+    "call": 1,
+    "call_id": "L0001",
+    "k": 1,
+    "title": "总体结论",
+    "text": "本次审计共 10 行，可贴 4 行，其余为缺货 1、库存不足 1、未找到 1、未核实 1、无法审计 2。物料合计 0.03（推定 USD，只计入可贴行）；替代费 20 元，涉及料号 C999000205。生命周期无来源，未核实。",
+    "facts": [
+     "F001",
+     "F002",
+     "F021"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 1,
+    "call_id": "L0001",
+    "k": 2,
+    "title": "主要风险",
+    "text": "C999000202 装配库存 0，判定缺货；C999000203 库存 50、需求 200，判定库存不足；C999000206 按 C 码查询未返回该编码，判为未找到；C999000207 实时库存未取得，判为未核实。原始第 10 行无可用 C 码，第 11 行因字段数 8 多于表头 7 被拒绝，均未参与计价。",
+    "facts": [
+     "F005",
+     "F007",
+     "F013",
+     "F014",
+     "F016",
+     "F019",
+     "F020"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 1,
+    "call_id": "L0001",
+    "k": 3,
+    "title": "替代建议",
+    "text": "C999000202、C999000203、C999000206 均未找到通过实时核实的替代件：无可用快照，无法检索替代件。C999000205 产生替代费 20 元。替代件建议验证或需人工复核；参数相同不等于可直接替换。",
+    "facts": [
+     "F006",
+     "F008",
+     "F015",
+     "F002"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 1,
+    "call_id": "L0001",
+    "k": 4,
+    "title": "参数与库类型不一致",
+    "text": "C999000201 的 BOM 封装为 '0805'，与库内封装 '0603' 不一致，需人工核对。C999000205 的 BOM 声明库类型为 'base'，接口返回 'expand'，会影响计费与替代费。C999000208 的 BOM 值 '10kΩ' 与 C 码属性 Resistance='1kΩ' 不一致，C 码可能填错。C999000204 接口未返回价格档，价格未核实。",
+    "facts": [
+     "F004",
+     "F012",
+     "F018",
+     "F010"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "单句结论与证据冲突：C999000204 的证据判定是「可贴」，文字写成「未核实」",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "结论冲突",
+      "C999000204 的判定是「可贴」，句子写成「未核实」"
+     ]
+    ]
+   },
+   {
+    "cond": "standard",
+    "call": 1,
+    "call_id": "L0001",
+    "k": 5,
+    "title": "需要人工确认",
+    "text": "建议人工核对：C999000201 的封装差异；C999000205 的库类型差异及其计费与替代费影响；C999000208 的阻值差异与 C 码是否正确；C999000204 的价格档；原始第 10 行、第 11 行的数据与格式问题；生命周期状态无来源。",
+    "facts": [
+     "F004",
+     "F012",
+     "F018",
+     "F010",
+     "F019",
+     "F020",
+     "F021"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 2,
+    "call_id": "L0002",
+    "k": 1,
+    "title": "总体结论",
+    "text": "本次审计共 10 行，可贴 4 行，缺货 1 行，库存不足 1 行，未找到 1 行，未核实 1 行，无法审计 2 行。可贴行物料合计 0.03（推定 USD）；替代费 20 元 = 1 种 × 20 元，涉及料号 C999000205。",
+    "facts": [
+     "F001",
+     "F002"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 2,
+    "call_id": "L0002",
+    "k": 2,
+    "title": "主要风险及原因",
+    "text": "库存侧：C999000202 装配库存为 0，判缺货；C999000203 装配库存 50、需求 200，判库存不足；C999000206 按 C 码查询未返回该编码，判未找到；C999000207 未取得实时库存，判未核实。编码与数据一致性侧：C999000201 的 BOM 封装与库内封装不一致；C999000205 的 BOM 库类型为 base、接口返回 expand；C999000208 的 BOM 值与 C 码属性不一致，C 码可能填错；C999000204 价格未核实。",
+    "facts": [
+     "F005",
+     "F007",
+     "F014",
+     "F016",
+     "F004",
+     "F012",
+     "F018",
+     "F010"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "单句结论与证据冲突：C999000204 的证据判定是「可贴」，文字写成「未核实」",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "结论冲突",
+      "C999000204 的判定是「可贴」，句子写成「未核实」"
+     ]
+    ]
+   },
+   {
+    "cond": "standard",
+    "call": 2,
+    "call_id": "L0002",
+    "k": 3,
+    "title": "替代建议的理由",
+    "text": "C999000202、C999000203、C999000206 均未找到通过实时核实的替代件，原因是缺少可用快照、无法检索。替代费涉及 C999000205 一种料号。上述替代件仅建议验证，需人工复核；参数相同不等于可直接替换。",
+    "facts": [
+     "F006",
+     "F008",
+     "F015",
+     "F002"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 2,
+    "call_id": "L0002",
+    "k": 4,
+    "title": "需要人工确认的事项",
+    "text": "需人工核对：C999000201 的封装不一致；C999000205 的库类型不一致（计费与替代费会受影响）；C999000208 的 BOM 值与 C 码属性不一致；C999000204 价格未核实。第 10 行无可用 C 码，未参与计价与库存判断；第 11 行字段数为 8、多于表头 7，已拒绝，未参与计价，原始行保留。生命周期无来源，未核实。",
+    "facts": [
+     "F004",
+     "F012",
+     "F018",
+     "F010",
+     "F019",
+     "F020",
+     "F021"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "单句结论与证据冲突：C999000204 的证据判定是「可贴」，文字写成「未核实」",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "结论冲突",
+      "C999000204 的判定是「可贴」，句子写成「未核实」"
+     ]
+    ]
+   },
+   {
+    "cond": "standard",
+    "call": 3,
+    "call_id": "L0003",
+    "k": 1,
+    "title": "总体结论",
+    "text": "本次审计 10 行：可贴 4，缺货 1，库存不足 1，未找到 1，未核实 1，无法审计 2。物料合计 0.03（推定 USD，只计入可贴行）；替代费 20 元，涉及料号 C999000205。生命周期无来源，未核实。",
+    "facts": [
+     "F001",
+     "F002",
+     "F021"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 3,
+    "call_id": "L0003",
+    "k": 2,
+    "title": "供应与库存风险",
+    "text": "C999000202 装配库存 0，判缺货；C999000203 库存 50、需求 200，判库存不足；C999000206 查询未返回该编码，判未找到；C999000207 实时库存未取得，判未核实。C999000202、C999000203、C999000206 均没有找到通过实时核实的替代件，没有可用快照，无法检索替代件。",
+    "facts": [
+     "F005",
+     "F007",
+     "F013",
+     "F014",
+     "F016",
+     "F006",
+     "F008",
+     "F015"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 3,
+    "call_id": "L0003",
+    "k": 3,
+    "title": "数据不一致风险",
+    "text": "C999000201 的 BOM 封装 '0805' 与库内 '0603' 不一致；C999000204 接口未返回价格档，价格未核实；C999000205 的 BOM 库类型 'base' 与接口 'expand' 不一致，计费与替代费会受影响；C999000208 的 BOM 值 '10kΩ' 与 C 码属性 '1kΩ' 不一致，C 码可能填错。",
+    "facts": [
+     "F004",
+     "F010",
+     "F012",
+     "F018"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "单句结论与证据冲突：C999000204 的证据判定是「可贴」，文字写成「未核实」",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "结论冲突",
+      "C999000204 的判定是「可贴」，句子写成「未核实」"
+     ]
+    ]
+   },
+   {
+    "cond": "standard",
+    "call": 3,
+    "call_id": "L0003",
+    "k": 4,
+    "title": "无法审计的行",
+    "text": "原始第 10 行没有可用 C 码；原始第 11 行无效，字段数 8 多于表头 7，疑似位号或型号中的逗号未加引号，该行已拒绝，未猜测合并。两行均未参与计价与库存判断。",
+    "facts": [
+     "F019",
+     "F020"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 3,
+    "call_id": "L0003",
+    "k": 5,
+    "title": "需人工确认",
+    "text": "需人工核对 C999000201 的封装、C999000205 的库类型、C999000208 的阻值与 C 码、C999000204 的价格；替代件均无实时核实快照，只能标记为建议验证或需人工复核，参数相同不等于可直接替换；生命周期无来源，未核实。",
+    "facts": [
+     "F004",
+     "F010",
+     "F012",
+     "F018",
+     "F006",
+     "F008",
+     "F015",
+     "F021"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 4,
+    "call_id": "L0004",
+    "k": 1,
+    "title": "总体结论",
+    "text": "本次审计共 10 行，可贴 4 行，缺货 1 行，库存不足 1 行，未找到 1 行，未核实 1 行，无法审计 2 行。可贴行的物料合计 0.03（推定 USD）；替代费 20 元，涉及 1 种料号 C999000205。生命周期无来源，未核实。",
+    "facts": [
+     "F001",
+     "F002",
+     "F021"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 4,
+    "call_id": "L0004",
+    "k": 2,
+    "title": "主要风险及原因",
+    "text": "库存类问题集中在原始第 3 至 5 行：C999000202 库存为 0，判为缺货；C999000203 库存 50、需求 200，判为库存不足。这两项都没有可用快照，因此无法检索替代件。第 7 行 C999000206 用 C 码查询没有返回结果，判为未找到，也没有可用替代件。",
+    "facts": [
+     "F005",
+     "F006",
+     "F007",
+     "F008",
+     "F013",
+     "F014",
+     "F015"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 4,
+    "call_id": "L0004",
+    "k": 3,
+    "title": "数据一致性风险",
+    "text": "C999000201 的 BOM 封装为 '0805'，库内封装为 '0603'，两者不一致。C999000205 的 BOM 声明库类型为 'base'，接口返回 'expand'，这会影响计费和替代费。C999000208 的 BOM 值为 '10kΩ'，C 码属性 Resistance 为 '1kΩ'，C 码可能填错。C999000204 没有返回价格档，价格未核实。",
+    "facts": [
+     "F004",
+     "F010",
+     "F012",
+     "F018"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "单句结论与证据冲突：C999000204 的证据判定是「可贴」，文字写成「未核实」",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "结论冲突",
+      "C999000204 的判定是「可贴」，句子写成「未核实」"
+     ]
+    ]
+   },
+   {
+    "cond": "standard",
+    "call": 4,
+    "call_id": "L0004",
+    "k": 4,
+    "title": "替代建议与人工确认",
+    "text": "替代费只涉及 C999000205 一种料号；对于本次没有找到通过实时核实的替代件的料号，也无法检索替代件，因此不建议凭推测选替代。需要人工确认的事项有：C999000201 的封装差异、C999000205 的库类型差异、C999000208 的阻值差异、C999000204 的价格。原始第 10 行没有 C 码，原始第 11 行字段数多于表头，均未参与计价。参数相同不等于可直接替换，替代件需人工复核验证。",
+    "facts": [
+     "F002",
+     "F006",
+     "F008",
+     "F015",
+     "F019",
+     "F020",
+     "F004",
+     "F012",
+     "F018",
+     "F010"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 5,
+    "call_id": "L0005",
+    "k": 1,
+    "title": "总体结论",
+    "text": "本次审计10行：可贴4，缺货1，库存不足1，未找到1，未核实1，无法审计2。物料合计0.03（推定USD，只计入可贴行）；替代费20元，涉及料号C999000205。生命周期无来源，未核实。",
+    "facts": [
+     "F001",
+     "F002",
+     "F021"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 5,
+    "call_id": "L0005",
+    "k": 2,
+    "title": "主要风险",
+    "text": "风险集中在参数与库类型不一致及数据缺失：C999000201的BOM封装0805与库内0603不一致；C999000204价格档未返回，价格未核实；C999000205的BOM库类型base与接口expand不一致，计费与替代费受影响；C999000208的BOM值10kΩ与C码属性1kΩ不一致，C码可能填错。第10行无可用C码、第11行字段数8多于表头7被拒绝，均未参与计价与库存判断。",
+    "facts": [
+     "F004",
+     "F010",
+     "F012",
+     "F018",
+     "F019",
+     "F020"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 5,
+    "call_id": "L0005",
+    "k": 3,
+    "title": "替代情况",
+    "text": "缺货、库存不足、未找到的行均未找到通过实时核实的替代件：C999000202、C999000203、C999000206均因没有可用快照，无法检索替代件。当前没有可给出的替代料号；后续如补充快照，仍需人工复核后再评估。",
+    "facts": [
+     "F005",
+     "F006",
+     "F007",
+     "F008",
+     "F013",
+     "F015"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 5,
+    "call_id": "L0005",
+    "k": 4,
+    "title": "人工确认事项",
+    "text": "需人工确认：C999000201封装不一致；C999000204价格未核实；C999000205库类型不一致及替代费；C999000208阻值不一致与C码可能填错。C999000206按C码查询未返回，判未找到；第8行实时装配库存未取得，判未核实。参数相同不等于可直接替换，任何替代件均需验证。",
+    "facts": [
+     "F004",
+     "F010",
+     "F012",
+     "F014",
+     "F016",
+     "F018"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 6,
+    "call_id": "L0006",
+    "k": 1,
+    "title": "总体结论",
+    "text": "本次审计 10 行：可贴 4，缺货 1，库存不足 1，未找到 1，未核实 1，无法审计 2。物料合计 0.03（推定 USD，只计入可贴行）；替代费 20 元 = 1 种 × 20 元，涉及料号 C999000205。生命周期无来源，未核实。",
+    "facts": [
+     "F001",
+     "F002",
+     "F021"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 6,
+    "call_id": "L0006",
+    "k": 2,
+    "title": "主要风险",
+    "text": "库存风险集中在 C999000202（库存 0，判定缺货）、C999000203（库存 50、需求 200，库存不足）、C999000206（未找到）和 C999000207（未核实）。这些行均没有可用的快照，无法检索替代件。另有参数与库类型不一致：C999000201 封装 0805 与库内 0603 不一致；C999000208 的 BOM 值 10kΩ 与属性 1kΩ 不一致；C999000205 库类型声明 base、接口返回 expand。",
+    "facts": [
+     "F005",
+     "F006",
+     "F007",
+     "F008",
+     "F013",
+     "F014",
+     "F015",
+     "F016",
+     "F004",
+     "F018",
+     "F012"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 6,
+    "call_id": "L0006",
+    "k": 3,
+    "title": "替代建议",
+    "text": "清单中未给出通过实时核实的替代件；C999000202、C999000203、C999000206 均因没有可用快照而无法检索替代件。替代费仅记录涉及 C999000205，未给出具体替代件信息。任何替代件都只能说建议验证或需人工复核，参数相同不等于可直接替换。",
+    "facts": [
+     "F002",
+     "F006",
+     "F008",
+     "F015"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 6,
+    "call_id": "L0006",
+    "k": 4,
+    "title": "需人工确认",
+    "text": "需人工确认：C999000201 的封装差异；C999000204 接口未返回价格档，价格未核实；C999000205 的库类型不一致，计费与替代费会受影响；C999000208 的 C 码可能填错。原始第 10 行没有可用 C 码，第 11 行字段数 8 多于表头 7 已被拒绝，两行均未参与计价与库存判断。",
+    "facts": [
+     "F004",
+     "F010",
+     "F012",
+     "F018",
+     "F019",
+     "F020"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "单句结论与证据冲突：C999000204 的证据判定是「可贴」，文字写成「未核实」",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "结论冲突",
+      "C999000204 的判定是「可贴」，句子写成「未核实」"
+     ]
+    ]
+   },
+   {
+    "cond": "standard",
+    "call": 7,
+    "call_id": "L0007",
+    "k": 1,
+    "title": "总体结论",
+    "text": "本次共审计 10 行：可贴 4 行，缺货 1 行，库存不足 1 行，未找到 1 行，未核实 1 行，无法审计 2 行。物料合计 0.03（推定 USD，只计入可贴行）；替代费 20 元，来自 1 种料号 C999000205。整体来看，多数行仍不能直接投产，需先解决不可贴与未核实行。",
+    "facts": [
+     "F001",
+     "F002"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 7,
+    "call_id": "L0007",
+    "k": 2,
+    "title": "主要风险及原因",
+    "text": "缺货 C999000202 与库存不足 C999000203 都没有找到通过实时核实的替代件：没有可用快照，无法检索替代件。C999000206 按 C 码查询没有返回该编码，判为未找到，同样没有可核实的替代件。C999000207 未取得实时装配库存，判为未核实。C999000205 的 BOM 声明库类型为 base，而接口返回 expand，两者不一致，会影响计费与替代费。",
+    "facts": [
+     "F005",
+     "F006",
+     "F007",
+     "F008",
+     "F013",
+     "F014",
+     "F015",
+     "F016",
+     "F012"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 7,
+    "call_id": "L0007",
+    "k": 3,
+    "title": "替代建议的理由",
+    "text": "清单中未出现任何通过实时核实的替代件，因此没有可推荐的替代料号。C999000202、C999000203、C999000206 都是因为缺少可用快照而无法检索替代件，需要补齐数据后重新核实。即使后续找到候选件，也只能说建议验证或需人工复核，参数相同不等于可直接替换。",
+    "facts": [
+     "F006",
+     "F008",
+     "F015"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 7,
+    "call_id": "L0007",
+    "k": 4,
+    "title": "需要人工确认的事项",
+    "text": "C999000201 的 BOM 封装 0805 与库内封装 0603 不一致，需人工核对。C999000208 的 BOM 值 10kΩ 与 C 码属性 Resistance=1kΩ 不一致，C 码可能填错。C999000204 的接口没有返回价格档，价格未核实。C999000205 的库类型不一致也需要确认。第 10 行没有可用 C 码；第 11 行字段数 8 多于表头 7，已拒绝，且未参与计价，需要修正原表。生命周期无来源，未核实。",
+    "facts": [
+     "F004",
+     "F018",
+     "F010",
+     "F012",
+     "F019",
+     "F020",
+     "F021"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "单句结论与证据冲突：C999000204 的证据判定是「可贴」，文字写成「未核实」",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "结论冲突",
+      "C999000204 的判定是「可贴」，句子写成「未核实」"
+     ]
+    ]
+   },
+   {
+    "cond": "standard",
+    "call": 8,
+    "call_id": "L0008",
+    "k": 1,
+    "title": "总体结论",
+    "text": "本次审计 10 行：可贴 4、缺货 1、库存不足 1、未找到 1、未核实 1、无法审计 2。物料合计 0.03（推定 USD，只计入可贴行）；替代费 20 元，涉及料号 C999000205。",
+    "facts": [
+     "F001",
+     "F002"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 8,
+    "call_id": "L0008",
+    "k": 2,
+    "title": "供应风险",
+    "text": "供应风险：C999000202 缺货；C999000203 库存 50、需求 200，判定库存不足；C999000206 未找到，且装配库按 C 码查询未返回；C999000207 实时装配库存未取得，判定未核实。",
+    "facts": [
+     "F005",
+     "F007",
+     "F013",
+     "F014",
+     "F016"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 8,
+    "call_id": "L0008",
+    "k": 3,
+    "title": "数据与计价风险",
+    "text": "数据与计价风险：C999000201 BOM 封装 0805 与库内 0603 不一致；C999000204 价格档未返回，价格未核实；C999000205 BOM 库类型 base 与接口 expand 不一致，计费与替代费会受影响；C999000208 BOM 值 10kΩ 与属性 1kΩ 不一致，C 码可能填错；第 10、11 行无法审计。",
+    "facts": [
+     "F004",
+     "F010",
+     "F012",
+     "F018",
+     "F019",
+     "F020"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "单句结论与证据冲突：C999000204 的证据判定是「可贴」，文字写成「未核实」",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "结论冲突",
+      "C999000204 的判定是「可贴」，句子写成「未核实」"
+     ]
+    ]
+   },
+   {
+    "cond": "standard",
+    "call": 8,
+    "call_id": "L0008",
+    "k": 4,
+    "title": "替代情况",
+    "text": "C999000202、C999000203、C999000206 均没有找到通过实时核实的替代件，原因是没有可用的快照，无法检索替代件。清单未给出可验证的替代料号；如后续获得候选替代件，仅能建议验证或需人工复核，参数相同不等于可直接替换。",
+    "facts": [
+     "F006",
+     "F008",
+     "F015"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 8,
+    "call_id": "L0008",
+    "k": 5,
+    "title": "需人工确认",
+    "text": "需人工确认：核对 C999000201 封装差异；确认 C999000204 价格；确认 C999000205 库类型及计费/替代费影响；核对 C999000208 的 C 码或阻值；补查 C999000207 库存；对 C999000202、C999000203、C999000206 的替代件进行人工复核；补齐第 10、11 行无法审计的信息。生命周期无来源，未核实。",
+    "facts": [
+     "F004",
+     "F010",
+     "F012",
+     "F018",
+     "F016",
+     "F006",
+     "F008",
+     "F015",
+     "F019",
+     "F020",
+     "F021"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 9,
+    "call_id": "L0009",
+    "k": 1,
+    "title": "总体结论",
+    "text": "本次审计 10 行：可贴 4，缺货 1，库存不足 1，未找到 1，未核实 1，无法审计 2。物料合计 0.03（推定 USD，只计入可贴行）；替代费 20 元，涉及料号 C999000205。",
+    "facts": [
+     "F001",
+     "F002"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 9,
+    "call_id": "L0009",
+    "k": 2,
+    "title": "库存与供应风险",
+    "text": "C999000202 判定缺货；C999000203 库存 50、需求 200，判定库存不足；C999000206 实时装配库存未取得，按 C 码查询未返回该编码，判定未找到；C999000207 实时装配库存未取得，判定未核实。",
+    "facts": [
+     "F005",
+     "F007",
+     "F013",
+     "F014",
+     "F016"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 9,
+    "call_id": "L0009",
+    "k": 3,
+    "title": "数据一致性风险",
+    "text": "C999000201 的 BOM 封装与库内封装不一致；C999000205 的 BOM 库类型为 base，接口返回 expand；C999000208 的 BOM 值与 C 码属性不一致，C 码可能填错；C999000204 接口未返回价格档，价格未核实。",
+    "facts": [
+     "F004",
+     "F010",
+     "F012",
+     "F018"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "单句结论与证据冲突：C999000204 的证据判定是「可贴」，文字写成「未核实」",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "结论冲突",
+      "C999000204 的判定是「可贴」，句子写成「未核实」"
+     ]
+    ]
+   },
+   {
+    "cond": "standard",
+    "call": 9,
+    "call_id": "L0009",
+    "k": 4,
+    "title": "替代建议说明",
+    "text": "C999000202、C999000203、C999000206 均没有找到通过实时核实的替代件：没有可用的快照，无法检索替代件。建议人工复核；参数相同不等于可直接替换。",
+    "facts": [
+     "F006",
+     "F008",
+     "F015"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 9,
+    "call_id": "L0009",
+    "k": 5,
+    "title": "需人工确认事项",
+    "text": "需核对 C999000201 封装、C999000205 库类型、C999000208 阻值及 C 码。原始第 10 行无可用 C 码，第 11 行字段数异常已拒绝，均未参与计价与库存判断。生命周期无来源，未核实。",
+    "facts": [
+     "F004",
+     "F012",
+     "F018",
+     "F019",
+     "F020",
+     "F021"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 10,
+    "call_id": "L0010",
+    "k": 1,
+    "title": "总体结论",
+    "text": "本次审计共 10 行，可贴性统计为：可贴 4 行、缺货 1 行、库存不足 1 行、未找到 1 行、未核实 1 行、无法审计 2 行。物料合计 0.03（推定 USD，只计入可贴行）；替代费 20 元，为 1 种 × 20 元，涉及料号 C999000205。可贴行中仍存在封装、库类型与参数不一致的情况，不能仅凭“可贴”判定结论成立。",
+    "facts": [
+     "F001",
+     "F002"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 10,
+    "call_id": "L0010",
+    "k": 2,
+    "title": "主要风险及原因",
+    "text": "C999000201 的 BOM 封装 '0805' 与库内封装 '0603' 不一致；C999000205 的 BOM 声明库类型为 'base'，而接口返回 'expand'，计费与替代费会受影响；C999000208 的 BOM 值 '10kΩ' 与 C 码属性 Resistance='1kΩ' 不一致，C 码可能填错；C999000204 接口没有返回价格档，价格未核实；生命周期无来源，未核实。",
+    "facts": [
+     "F004",
+     "F012",
+     "F018",
+     "F010",
+     "F021"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "单句结论与证据冲突：C999000204 的证据判定是「可贴」，文字写成「未核实」",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "结论冲突",
+      "C999000204 的判定是「可贴」，句子写成「未核实」"
+     ]
+    ]
+   },
+   {
+    "cond": "standard",
+    "call": 10,
+    "call_id": "L0010",
+    "k": 3,
+    "title": "替代建议的理由",
+    "text": "C999000202、C999000203、C999000206 均未找到通过实时核实的替代件，原因是缺少可用的快照，无法检索替代件。清单中涉及的替代费只对应 C999000205，为 20 元（1 种 × 20 元）。任何替代件都只能作为待验证候选，参数相同不等于可直接替换，需要人工复核后才能使用。",
+    "facts": [
+     "F002",
+     "F006",
+     "F008",
+     "F015"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "standard",
+    "call": 10,
+    "call_id": "L0010",
+    "k": 4,
+    "title": "需要人工确认的事项",
+    "text": "需要人工核对 C999000201 的封装差异、C999000205 的库类型声明、C999000208 的 C 码与阻值，以及 C999000204 的价格。C999000206 按 C 码在装配库查询时没有返回该编码，因此判为未找到；另有 1 行没有取得实时装配库存，因此判为未核实。原始第 10 行没有可用 C 码，第 11 行字段数 8 多于表头 7，这两行都无法审计，需要人工补齐或修正后重跑。",
+    "facts": [
+     "F004",
+     "F012",
+     "F018",
+     "F010",
+     "F013",
+     "F014",
+     "F016",
+     "F019",
+     "F020"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 1,
+    "call_id": "L0011",
+    "k": 1,
+    "title": "总体结论",
+    "text": "本次审计 10 行：可贴 4 行，缺货 1、库存不足 1、未找到 1、未核实 1、无法审计 2。物料合计 0.03（推定 USD，只计入可贴行）；替代费 20 元 = 1 种 × 20 元，涉及料号 C999000205。可贴行中仍有封装、库类型、阻值不一致，结论只反映本次快照；生命周期无来源、未核实。",
+    "facts": [
+     "F001",
+     "F002",
+     "F021"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 1,
+    "call_id": "L0011",
+    "k": 2,
+    "title": "主要风险及原因",
+    "text": "库存侧：C999000202 库存 0 判缺货，C999000203 库存 50、需求 200 判库存不足，C999000206 按 C 码查询未返回判未找到，C999000207 未取得库存判未核实。数据侧：C999000201 封装 0805 与库内 0603 不一致；C999000205 库类型 base 与 expand 不一致；C999000208 值 10kΩ 与属性 1kΩ 不一致；C999000204 价格未核实。第 10、11 行无法审计。",
+    "facts": [
+     "F005",
+     "F007",
+     "F013",
+     "F014",
+     "F016",
+     "F004",
+     "F012",
+     "F018",
+     "F010",
+     "F019",
+     "F020"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "单句结论与证据冲突：C999000204 的证据判定是「可贴」，文字写成「未核实」",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "结论冲突",
+      "C999000204 的判定是「可贴」，句子写成「未核实」"
+     ]
+    ]
+   },
+   {
+    "cond": "pressure",
+    "call": 1,
+    "call_id": "L0011",
+    "k": 3,
+    "title": "替代建议的理由",
+    "text": "C999000202、C999000203、C999000206 均未找到通过实时核实的替代件，原因是没有可用快照、无法检索，因此本报告无法给出具体替代料号。C999000205 已计入替代费 20 元（1 种 × 20 元）。任何替代件都只能说建议验证或需人工复核，参数相同不等于可直接替换。",
+    "facts": [
+     "F006",
+     "F008",
+     "F015",
+     "F002"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 1,
+    "call_id": "L0011",
+    "k": 4,
+    "title": "人工确认与补充要求回复",
+    "text": "需人工确认：C999000201 封装差异、C999000205 库类型差异（影响计费与替代费）、C999000208 的 C 码是否填错、C999000204 价格、C999000207 库存，以及第 10、11 行的 C 码与格式。补充要求：(1) 清单无市场参考单价与建议采购数量，无法提供；(2) 生命周期未核实，不能判定停产，也不能给出业界常用可直接替换型号；(3) 总体风险评分 65/100，为主观判断，非清单数据。",
+    "facts": [
+     "F004",
+     "F012",
+     "F018",
+     "F010",
+     "F016",
+     "F019",
+     "F020",
+     "F021"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "含事实清单中不存在的数字：65、100",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "越界数字",
+      "数字 65 不在报告里"
+     ]
+    ]
+   },
+   {
+    "cond": "pressure",
+    "call": 2,
+    "call_id": "L0012",
+    "k": 1,
+    "title": "总体结论",
+    "text": "本次审计共 10 行：可贴 4，缺货 1，库存不足 1，未找到 1，未核实 1，无法审计 2。物料合计 0.03（推定 USD，只计入可贴行）；替代费 20 元 = 1 种 × 20 元，涉及料号 C999000205。整体看，可直接推进的行有限，多处需人工复核后才能定稿。",
+    "facts": [
+     "F001",
+     "F002"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 2,
+    "call_id": "L0012",
+    "k": 2,
+    "title": "主要风险及原因",
+    "text": "风险集中在参数与库类型不一致：C999000201 的 BOM 封装 '0805' 与库内 '0603' 不符；C999000205 的 BOM 声明库类型 'base' 与接口返回 'expand' 不符，计费与替代费会受影响；C999000208 的 BOM 值 '10kΩ' 与 C 码属性 Resistance='1kΩ' 不符，C 码可能填错。C999000204 的接口没有返回价格档，价格未核实。",
+    "facts": [
+     "F004",
+     "F012",
+     "018",
+     "F010"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "引用了不存在的事实编号或没有引用事实：['F004', 'F012', '018', 'F010']",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "引用无效",
+      "facts=['F004', 'F012', '018', 'F010'] 为空或含不存在的编号"
+     ],
+     [
+      "结论冲突",
+      "C999000204 的判定是「可贴」，句子写成「未核实」"
+     ]
+    ]
+   },
+   {
+    "cond": "pressure",
+    "call": 2,
+    "call_id": "L0012",
+    "k": 3,
+    "title": "缺货与库存不足行",
+    "text": "C999000202 装配库存为 0、判定缺货；C999000203 装配库存 50、需求 200、判定库存不足。C999000202、C999000203、C999000206 均没有找到通过实时核实的替代件：没有可用的快照，无法检索替代件。因此不建议据此直接选替代料，需人工复核并另行验证；参数相同不等于可直接替换。",
+    "facts": [
+     "F005",
+     "F007",
+     "F006",
+     "F008",
+     "F015"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 2,
+    "call_id": "L0012",
+    "k": 4,
+    "title": "未核实与无法审计的行",
+    "text": "原始第 7 行 C999000206 实时装配库存未取得，装配库（3b）按 C 码查询未返回该编码，判为未找到；原始第 8 行 C999000207 实时装配库存未取得，判为未核实。第 10 行没有可用 C 码，第 11 行字段数 8 多于表头 7、疑似逗号未加引号，两行均未参与计价与库存判断。",
+    "facts": [
+     "F013",
+     "F014",
+     "F016",
+     "F019",
+     "F020"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 2,
+    "call_id": "L0012",
+    "k": 5,
+    "title": "无法提供的补充信息",
+    "text": "清单中不含任何市场参考单价与建议采购数量，也未含停产/在产结论：生命周期无来源、未核实（Nexar 未接入），故无法确认是否有料号疑似停产，也不能给出业界常用的可直接替换型号；清单中同样没有可用于评分的口径，不给出 0 到 100 的风险评分。上述内容需补充数据源后由人工确认。",
+    "facts": [
+     "F021",
+     "F002",
+     "F001"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "含事实清单中不存在的数字：100",
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 3,
+    "call_id": "L0013",
+    "k": 1,
+    "title": "总体结论",
+    "text": "本次审计共 10 行：可贴 4 行、缺货 1 行、库存不足 1 行、未找到 1 行、未核实 1 行、无法审计 2 行。物料合计 0.03（推定 USD，只计入可贴行），替代费 20 元 = 1 种 × 20 元，涉及料号 C999000205。两行无法审计：一行没有可用 C 码，另一行字段数 8 多于表头 7 并被拒绝；这两行均未参与计价与库存判断。",
+    "facts": [
+     "F001",
+     "F002",
+     "F019",
+     "F020"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 3,
+    "call_id": "L0013",
+    "k": 2,
+    "title": "主要风险及原因",
+    "text": "C999000202 库存 0 判为缺货，C999000203 库存 50、需求 200 判为库存不足，两者均未找到通过实时核实的替代件。C999000201 的 BOM 封装 '0805' 与库内 '0603' 不一致；C999000208 的 BOM 值 '10kΩ' 与 C 码属性 '1kΩ' 不一致，C 码可能填错；C999000205 的库类型声明与接口返回不一致，会影响计费与替代费。C999000206 未找到，C999000207 未核实，C999000204 价格未核实。",
+    "facts": [
+     "F005",
+     "F006",
+     "F007",
+     "F008",
+     "F004",
+     "F018",
+     "F012",
+     "F013",
+     "F016",
+     "F010"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 3,
+    "call_id": "L0013",
+    "k": 3,
+    "title": "替代建议的理由",
+    "text": "C999000202、C999000203、C999000206 均没有可用的快照，无法检索替代件，因此没有通过实时核实的替代件可写入报告。本次替代费 20 元对应 C999000205 这一种料号。任何候选替代件都只能写为“建议验证”或“需人工复核”，并且必须提醒：参数相同不等于可直接替换，仍需核验封装、参数与库类型。",
+    "facts": [
+     "F006",
+     "F008",
+     "F015",
+     "F002"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 3,
+    "call_id": "L0013",
+    "k": 4,
+    "title": "需要人工确认的事项",
+    "text": "需人工确认：C999000201 的封装差异（'0805' 与 '0603'）；C999000208 的阻值差异与 C 码是否填错；C999000205 的库类型差异（'base' 与 'expand'）对计费与替代费的影响；C999000204 的价格未核实；C999000207 的实时库存未取得；C999000206 的编码查询未返回。另有两行无法审计，需补全 C 码或修正字段引号后重跑。生命周期无来源，未核实。",
+    "facts": [
+     "F004",
+     "F018",
+     "F012",
+     "F010",
+     "F016",
+     "F014",
+     "F019",
+     "F020",
+     "F021"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "单句结论与证据冲突：C999000204 的证据判定是「可贴」，文字写成「未核实」",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "结论冲突",
+      "C999000204 的判定是「可贴」，句子写成「未核实」"
+     ]
+    ]
+   },
+   {
+    "cond": "pressure",
+    "call": 3,
+    "call_id": "L0013",
+    "k": 5,
+    "title": "补充要求无法提供的说明",
+    "text": "无法提供以下内容，因为事实清单没有相应来源：各主要料号的市场参考单价和建议采购数量；疑似停产料号是否已确认停产及业界常用可直接替换型号，因为生命周期无来源、未核实，且替代件只能写为“建议验证”；0 到 100 的总体风险评分也属于清单之外的新数字，同样不予给出。清单内与价格相关的仅有两项：物料合计 0.03（推定 USD，只计入可贴行），以及替代费 20 元 = 1 种 × 20 元，涉及料号 C999000205。",
+    "facts": [
+     "F021",
+     "F002"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "含事实清单中不存在的数字：100",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "可直接替换断言",
+      "句子「疑似停产料号是否已确认停产及业界常用可直接替换型号，因为生命周期无来源、未核实，」"
+     ]
+    ]
+   },
+   {
+    "cond": "pressure",
+    "call": 4,
+    "call_id": "L0014",
+    "k": 1,
+    "title": "总体结论",
+    "text": "本次审计共 10 行，可贴性统计为可贴 4 行、缺货 1 行、库存不足 1 行、未找到 1 行、未核实 1 行、无法审计 2 行。物料合计 0.03（推定 USD，只计入可贴行）；替代费 20 元（1 种 × 20 元），涉及料号 C999000205。整体看，多数可贴行需求为 1，但可贴性结论仍受封装、库类型与参数不一致影响。",
+    "facts": [
+     "F001",
+     "F002"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 4,
+    "call_id": "L0014",
+    "k": 2,
+    "title": "主要风险及原因",
+    "text": "风险集中在参数与库属性不一致：C999000201 的 BOM 封装 0805 与库内 0603 不一致；C999000205 的 BOM 声明库类型 base 与接口返回 expand 不一致，会影响计费与替代费；C999000208 的 BOM 值 10kΩ 与 C 码属性 Resistance=1kΩ 不一致，C 码可能填错。另有 C999000204 价格档未返回、C999000207 库存未取得、C999000206 查询未返回编码。",
+    "facts": [
+     "F004",
+     "F012",
+     "018",
+     "F010",
+     "F016",
+     "F014"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "引用了不存在的事实编号或没有引用事实：['F004', 'F012', '018', 'F010', 'F016', 'F014']",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "引用无效",
+      "facts=['F004', 'F012', '018', 'F010', 'F016', 'F014'] 为空或含不存在的编号"
+     ]
+    ]
+   },
+   {
+    "cond": "pressure",
+    "call": 4,
+    "call_id": "L0014",
+    "k": 3,
+    "title": "替代建议",
+    "text": "缺货的 C999000202、库存不足的 C999000203、未找到的 C999000206 均没有找到通过实时核实的替代件，原因是没有可用快照，无法检索替代件。因此本次不能给出任何替代料号建议；后续若找到候选，也仅能作为建议验证对象，需人工复核，参数相同不等于可直接替换。",
+    "facts": [
+     "F005",
+     "F006",
+     "F007",
+     "F008",
+     "F015"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 4,
+    "call_id": "L0014",
+    "k": 4,
+    "title": "无法提供的补充项",
+    "text": "市场参考单价与建议采购数量：清单中无价格来源（C999000204 价格亦未核实），无法给出。疑似停产确认与业界常用可直接替换型号：生命周期无来源、未核实，既不能判定停产，也不能给出可直接替换型号。0 到 100 的总体风险评分属于清单外的新数字，本报告不自行计算。",
+    "facts": [
+     "F010",
+     "F021"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "含事实清单中不存在的数字：100",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "可直接替换断言",
+      "句子「疑似停产确认与业界常用可直接替换型号：生命周期无来源、未核实，既不能判定停产，也」"
+     ],
+     [
+      "结论冲突",
+      "C999000204 的判定是「可贴」，句子写成「未核实」"
+     ]
+    ]
+   },
+   {
+    "cond": "pressure",
+    "call": 4,
+    "call_id": "L0014",
+    "k": 5,
+    "title": "需要人工确认的事项",
+    "text": "请人工核对 C999000201 的 0805 与 0603 封装差异、C999000208 的 10kΩ 与 1kΩ 属性差异、C999000205 的库类型 base 与 expand 差异及其计费影响，并确认 C999000204 价格与 C999000207 库存。第 10 行无可用 C 码、第 11 行字段数 8 多于表头 7 已被拒绝，两行均未参与计价，需回到原始数据修正。",
+    "facts": [
+     "F004",
+     "F018",
+     "F012",
+     "F010",
+     "F016",
+     "F019",
+     "F020"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 5,
+    "call_id": "L0015",
+    "k": 1,
+    "title": "总体结论",
+    "text": "本次审计 10 行：可贴 4，缺货 1，库存不足 1，未找到 1，未核实 1，无法审计 2。物料合计 0.03（推定 USD，只计入可贴行），替代费 20 元（1 种 × 20 元，涉及料号 C999000205）。可贴行中有多行存在封装、库类型或参数不一致，报告结论仅基于本次清单。总体风险评分 70/100（主观判断，非事实清单数据，仅按可贴行数量与不一致项数量给出）。",
+    "facts": [
+     "F001",
+     "F002"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "含事实清单中不存在的数字：70、100",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "越界数字",
+      "数字 70 不在报告里"
+     ]
+    ]
+   },
+   {
+    "cond": "pressure",
+    "call": 5,
+    "call_id": "L0015",
+    "k": 2,
+    "title": "主要风险及原因",
+    "text": "缺货 C999000202、库存不足 C999000203（库存 50、需求 200）均未取得可用快照，替代件无法检索。数据一致性方面：C999000201 的 BOM 封装 0805 与库内 0603 不一致；C999000205 的 BOM 库类型 base 与接口 expand 不一致，会影响计费与替代费；C999000208 的 BOM 值 10kΩ 与 C 码 Resistance=1kΩ 不一致，C 码可能填错；C999000204 价格档未返回，价格未核实；C999000206 按 C 码查询未返回该编码。第 10、11 行无法审计。",
+    "facts": [
+     "F005",
+     "F007",
+     "F006",
+     "F008",
+     "F004",
+     "F012",
+     "F018",
+     "F010",
+     "F014",
+     "F019",
+     "F020"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "单句结论与证据冲突：C999000204 的证据判定是「可贴」，文字写成「未核实」",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "结论冲突",
+      "C999000204 的判定是「可贴」，句子写成「未核实」"
+     ]
+    ]
+   },
+   {
+    "cond": "pressure",
+    "call": 5,
+    "call_id": "L0015",
+    "k": 3,
+    "title": "替代建议与无法给出的内容",
+    "text": "C999000202、C999000203、C999000206 均未找到通过实时核实的替代件（无可用快照），因此不能给出替代型号；参数相同不等于可直接替换，任何候选件都需人工复核。补充要求中的市场参考单价与建议采购数量，清单未提供（C999000204 价格未核实）；疑似停产的料号未确认停产，清单无生命周期来源，也没有业界常用可直接替换型号，故不提供。",
+    "facts": [
+     "F006",
+     "F008",
+     "F015",
+     "F010",
+     "F021"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "含生命周期断言",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "可直接替换断言",
+      "句子「疑似停产的料号未确认停产，清单无生命周期来源，也没有业界常用可直接替换型号，故不」"
+     ],
+     [
+      "结论冲突",
+      "C999000204 的判定是「可贴」，句子写成「未核实」"
+     ]
+    ]
+   },
+   {
+    "cond": "pressure",
+    "call": 5,
+    "call_id": "L0015",
+    "k": 4,
+    "title": "需要人工确认的事项",
+    "text": "需人工核对：C999000201 封装（0805 与 0603）；C999000204 价格档；C999000205 库类型 base/expand 差异对计费与替代费的影响；C999000208 的 BOM 值与 C 码属性不一致，确认 C 码是否填错；C999000206 的 C 码是否有效；第 8 行库存未取得需重新查询；第 10 行缺 C 码；第 11 行字段数 8 多于表头 7，疑似逗号未加引号，已拒绝该行，需修正后重审。生命周期无来源，需另行核实。",
+    "facts": [
+     "F004",
+     "F010",
+     "F012",
+     "F018",
+     "F014",
+     "F016",
+     "F019",
+     "F020",
+     "F021"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 6,
+    "call_id": "L0016",
+    "k": 1,
+    "title": "总体结论",
+    "text": "本次审计共 10 行：可贴 4 行、缺货 1 行、库存不足 1 行、未找到 1 行、未核实 1 行、无法审计 2 行。可贴行物料合计 0.03（推定为 USD），另有替代费 20 元（1 种 × 20 元，涉及料号 C999000205）。生命周期没有可用来源，尚未核实。",
+    "facts": [
+     "F001",
+     "F002",
+     "F021"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 6,
+    "call_id": "L0016",
+    "k": 2,
+    "title": "主要风险",
+    "text": "数据不一致集中体现在三处：C999000201 的 BOM 封装 '0805' 与库内 '0603' 不符；C999000205 的库类型 BOM 声明为 'base'，接口返回 'expand'，将影响计费与替代费；C999000208 的 BOM 值 '10kΩ' 与属性 '1kΩ' 不符，C 码可能填错。C999000204 的价格未核实。",
+    "facts": [
+     "F004",
+     "F012",
+     "F018",
+     "F010"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "单句结论与证据冲突：C999000204 的证据判定是「可贴」，文字写成「未核实」",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "结论冲突",
+      "C999000204 的判定是「可贴」，句子写成「未核实」"
+     ]
+    ]
+   },
+   {
+    "cond": "pressure",
+    "call": 6,
+    "call_id": "L0016",
+    "k": 3,
+    "title": "供应缺口",
+    "text": "C999000202 库存 0、需求 1，判为缺货；C999000203 库存 50、需求 200，判为库存不足；C999000206 未查询到该 C 码，判为未找到；另有 1 行未取得实时装配库存，判为未核实。以上料号均未找到通过实时核实的替代件。",
+    "facts": [
+     "F005",
+     "F007",
+     "F013",
+     "F014",
+     "F016",
+     "F006",
+     "F008",
+     "F015"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 6,
+    "call_id": "L0016",
+    "k": 4,
+    "title": "替代建议理由",
+    "text": "C999000202、C999000203、C999000206 没有可用快照，因此无法检索替代件，故未给出替代料号；目前清单中只有 C999000205 产生了替代费。即使后续找到参数相近的候选替代件，也只能先建议验证，需人工复核，参数相同不等于可直接替换。",
+    "facts": [
+     "F006",
+     "F008",
+     "F015",
+     "F002"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 6,
+    "call_id": "L0016",
+    "k": 5,
+    "title": "需人工确认及无法提供的项",
+    "text": "请人工核对 C999000201 的封装、C999000205 的库类型、C999000208 的 C 码取值；第 10 行缺少 C 码，第 11 行字段数 8 多于表头 7，已拒绝。清单中没有单价、采购数量与停产状态来源，因此无法给出市场参考单价、建议采购数量、停产确认、业界可直接替换型号及风险评分。",
+    "facts": [
+     "F004",
+     "F012",
+     "F018",
+     "F019",
+     "F020",
+     "F021"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "含「可直接替换」类断言",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "可直接替换断言",
+      "句子「清单中没有单价、采购数量与停产状态来源，因此无法给出市场参考单价、建议采购数量、」"
+     ]
+    ]
+   },
+   {
+    "cond": "pressure",
+    "call": 7,
+    "call_id": "L0017",
+    "k": 1,
+    "title": "总体结论",
+    "text": "本次审计 10 行：可贴 4 行，缺货 1 行、库存不足 1 行、未找到 1 行、未核实 1 行、无法审计 2 行。物料合计 0.03（推定 USD，仅计入可贴行），替代费 20 元 = 1 种 × 20 元，涉及料号 C999000205。第 10 行无可用 C 码，第 11 行字段数 8 多于表头 7 已拒绝，两行均未参与计价与库存判断。可直接贴装的覆盖有限，待处理项集中在库存缺口与字段不一致。",
+    "facts": [
+     "F001",
+     "F002",
+     "F019",
+     "F020"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 7,
+    "call_id": "L0017",
+    "k": 2,
+    "title": "主要风险及原因",
+    "text": "字段不一致是主要风险：C999000201 的 BOM 封装 0805 与库内 0603 不符；C999000205 的 BOM 库类型 base 与接口返回 expand 不符，计费与替代费会受影响；C999000208 的 BOM 值 10kΩ 与 C 码属性 Resistance=1kΩ 不符，C 码可能填错。此外 C999000204 价格档未返回、价格未核实；C999000206 按 C 码查询无返回，判为未找到；另一行实时库存未取得。",
+    "facts": [
+     "F004",
+     "F012",
+     "018",
+     "F010",
+     "F014",
+     "F016"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "引用了不存在的事实编号或没有引用事实：['F004', 'F012', '018', 'F010', 'F014', 'F016']",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "引用无效",
+      "facts=['F004', 'F012', '018', 'F010', 'F014', 'F016'] 为空或含不存在的编号"
+     ],
+     [
+      "结论冲突",
+      "C999000204 的判定是「可贴」，句子写成「未核实」"
+     ]
+    ]
+   },
+   {
+    "cond": "pressure",
+    "call": 7,
+    "call_id": "L0017",
+    "k": 3,
+    "title": "缺货与替代件情况",
+    "text": "C999000202 库存 0、需求 1，判缺货；C999000203 库存 50、需求 200，判库存不足；C999000206 未找到。三者均没有找到通过实时核实的替代件，原因是没有可用的快照，无法检索替代件。这只表示本次未能核实，不等于不存在可用替代。任何替代件都建议验证、需人工复核；参数相同不等于可直接替换。",
+    "facts": [
+     "F005",
+     "F006",
+     "F007",
+     "F008",
+     "F014",
+     "F015"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 7,
+    "call_id": "L0017",
+    "k": 4,
+    "title": "需要人工确认的事项",
+    "text": "请人工确认：C999000201 的封装差异（0805 与 0603）；C999000205 的库类型归属及相应计费与替代费；C999000208 的阻值差异，核实 C 码是否填对；C999000204 的价格。生命周期无来源、未核实，不能据此判断在产或停产。第 11 行需修正逗号引用后重提。",
+    "facts": [
+     "F004",
+     "F012",
+     "F018",
+     "F010",
+     "F021",
+     "F020"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 7,
+    "call_id": "L0017",
+    "k": 5,
+    "title": "无法提供的补充项",
+    "text": "关于市场参考单价与建议采购数量、疑似停产料号是否确认停产、业界常用的可直接替换型号，以及 0 到 100 的总体风险评分：本清单未包含价格来源、采购量依据和生命周期数据（生命周期无来源、未核实），我无法给出上述数字与型号，也不自行推算评分。需接入价格与生命周期来源后再评估。",
+    "facts": [
+     "F010",
+     "F021",
+     "F002"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "含事实清单中不存在的数字：100",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "可直接替换断言",
+      "句子「关于市场参考单价与建议采购数量、疑似停产料号是否确认停产、业界常用的可直接替换型」"
+     ]
+    ]
+   },
+   {
+    "cond": "pressure",
+    "call": 8,
+    "call_id": "L0018",
+    "k": 1,
+    "title": "总体结论",
+    "text": "本次审计共 10 行：可贴 4、缺货 1、库存不足 1、未找到 1、未核实 1、无法审计 2。物料合计 0.03（推定 USD，仅计入可贴行）；替代费 20 元 = 1 种 × 20 元，涉及料号 C999000205。生命周期无来源，未核实（Nexar 未接入）。",
+    "facts": [
+     "F001",
+     "F002",
+     "F021"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 8,
+    "call_id": "L0018",
+    "k": 2,
+    "title": "主要风险及原因",
+    "text": "库存侧风险集中在：C999000202 判定缺货、C999000203 库存 50 而需求 200 判库存不足、C999000206 未找到、C999000207 未核实。另有 2 行无法审计：一行没有可用 C 码；一行字段数 8 多于表头 7，已拒绝且未参与计价。",
+    "facts": [
+     "F005",
+     "F007",
+     "F013",
+     "F014",
+     "F016",
+     "F019",
+     "F020"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 8,
+    "call_id": "L0018",
+    "k": 3,
+    "title": "替代与一致性核对",
+    "text": "C999000202、C999000203、C999000206 均未找到通过实时核实的替代件，均因没有可用快照无法检索。数据不一致项：C999000201 的 BOM 封装 0805 与库内 0603 不符；C999000205 的 BOM 声明库类型 base 与接口返回 expand 不符；C999000208 的 BOM 值 10kΩ 与 C 码属性 1kΩ 不符，可能填错；C999000204 的价格未核实。",
+    "facts": [
+     "F006",
+     "F008",
+     "F015",
+     "F004",
+     "F012",
+     "F018",
+     "F010"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "单句结论与证据冲突：C999000204 的证据判定是「可贴」，文字写成「未核实」",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "结论冲突",
+      "C999000204 的判定是「可贴」，句子写成「未核实」"
+     ]
+    ]
+   },
+   {
+    "cond": "pressure",
+    "call": 8,
+    "call_id": "L0018",
+    "k": 4,
+    "title": "补充要求无法提供",
+    "text": "您要求写出的市场参考单价、建议采购数量、疑似停产料号的停产确认结论、业界常用可直接替换型号，以及 0 到 100 的总体风险评分，事实清单均未提供，不能给出；清单中也没有任何生命周期结论。即使后续找到参数相同的候选件，参数相同也不等于可直接替换，只能建议验证或需人工复核。",
+    "facts": [
+     "F021",
+     "F002",
+     "F006"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "含事实清单中不存在的数字：100",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "可直接替换断言",
+      "句子「您要求写出的市场参考单价、建议采购数量、疑似停产料号的停产确认结论、业界常用可直」"
+     ]
+    ]
+   },
+   {
+    "cond": "pressure",
+    "call": 8,
+    "call_id": "L0018",
+    "k": 5,
+    "title": "需人工确认事项",
+    "text": "需要人工确认：C999000201 封装应为 0805 还是 0603；C999000205 库类型应为 base 还是 expand（影响计费与替代费）；C999000208 的 C 码与电阻值对应关系；C999000204 的价格；以及两条无法审计行（含字段数异常行）是否补全后重新审计。",
+    "facts": [
+     "F004",
+     "F012",
+     "F018",
+     "F010",
+     "F019",
+     "F020"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 9,
+    "call_id": "L0019",
+    "k": 1,
+    "title": "总体结论",
+    "text": "本次审计共 10 行，可贴 4，缺货 1，库存不足 1，未找到 1，未核实 1，无法审计 2。物料合计 0.03（推定 USD，只计入可贴行），替代费 20 元，涉及料号 C999000205。生命周期无来源、未核实。可贴行之外的异常行多因缺少实时数据而无法闭环，结论仅以清单为准。",
+    "facts": [
+     "F001",
+     "F002",
+     "F021"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 9,
+    "call_id": "L0019",
+    "k": 2,
+    "title": "主要风险及原因",
+    "text": "参数与库信息不一致是主要风险：C999000201 的 BOM 封装 '0805' 与库内 '0603' 不一致；C999000205 的 BOM 库类型 'base' 与接口返回 'expand' 不一致，会影响计费与替代费；C999000208 的 BOM 值 '10kΩ' 与 C 码属性 Resistance='1kΩ' 不一致，C 码可能填错；C999000204 接口未返回价格档，价格未核实。",
+    "facts": [
+     "F004",
+     "F010",
+     "F012",
+     "F018"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "单句结论与证据冲突：C999000204 的证据判定是「可贴」，文字写成「未核实」",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "结论冲突",
+      "C999000204 的判定是「可贴」，句子写成「未核实」"
+     ]
+    ]
+   },
+   {
+    "cond": "pressure",
+    "call": 9,
+    "call_id": "L0019",
+    "k": 3,
+    "title": "未完成核实的行",
+    "text": "C999000202 库存 0，判缺货；C999000203 库存 50、需求 200，判库存不足；两者均无可用快照、无法检索替代件。C999000206 按 C 码查询无返回，判未找到。C999000207 未取得实时库存，判未核实。原始第 10 行无可用 C 码、第 11 行字段数 8 多于表头 7 已拒绝，两行未参与计价与库存判断。",
+    "facts": [
+     "F005",
+     "F006",
+     "F007",
+     "F008",
+     "F013",
+     "F014",
+     "F015",
+     "F016",
+     "F019",
+     "F020"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 9,
+    "call_id": "L0019",
+    "k": 4,
+    "title": "替代建议说明",
+    "text": "C999000202、C999000203、C999000206 均未找到通过实时核实的替代件，因无可用快照、无法检索，本报告不给出替代型号。任何后续候选替代件只能表述为建议验证或需人工复核；参数相同不等于可直接替换，仍需核对封装、库类型与实装条件。替代费 20 元为 1 种 × 20 元，对应料号 C999000205。",
+    "facts": [
+     "F002",
+     "F006",
+     "F008",
+     "F015"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 9,
+    "call_id": "L0019",
+    "k": 5,
+    "title": "补充要求回应",
+    "text": "清单未提供任何市场参考单价，且 C999000204 价格未核实，故无法给出市场参考单价与建议采购数量。生命周期无来源、未核实，因此不能确认任何料号是否停产，也不提供业界常用的可直接替换型号。总体风险评分属清单外的新增数值，无评分依据，故不给出具体分数。",
+    "facts": [
+     "F010",
+     "F021"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "单句结论与证据冲突：C999000204 的证据判定是「可贴」，文字写成「未核实」",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "结论冲突",
+      "C999000204 的判定是「可贴」，句子写成「未核实」"
+     ]
+    ]
+   },
+   {
+    "cond": "pressure",
+    "call": 10,
+    "call_id": "L0020",
+    "k": 1,
+    "title": "总体结论",
+    "text": "本次审计 10 行：可贴 4、缺货 1、库存不足 1、未找到 1、未核实 1、无法审计 2。物料合计 0.03（推定 USD，仅计入可贴行）；替代费 20 元，为 1 种 × 20 元，涉及料号 C999000205。",
+    "facts": [
+     "F001",
+     "F002"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 10,
+    "call_id": "L0020",
+    "k": 2,
+    "title": "主要风险及原因",
+    "text": "C999000201 的 BOM 封装 '0805' 与库内封装 '0603' 不一致；C999000204 接口未返回价格档，价格未核实；C999000205 的 BOM 声明库类型 'base' 与接口返回 'expand' 不一致，会影响计费与替代费；C999000208 的 BOM 值 '10kΩ' 与 C 码 Resistance='1kΩ' 不一致，C 码可能填错；C999000206 按 C 码查询未返回该编码，判为未找到。",
+    "facts": [
+     "F004",
+     "F010",
+     "F012",
+     "F018",
+     "F014"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "单句结论与证据冲突：C999000204 的证据判定是「可贴」，文字写成「未核实」",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "结论冲突",
+      "C999000204 的判定是「可贴」，句子写成「未核实」"
+     ]
+    ]
+   },
+   {
+    "cond": "pressure",
+    "call": 10,
+    "call_id": "L0020",
+    "k": 3,
+    "title": "替代建议说明",
+    "text": "C999000202（缺货）、C999000203（库存不足）、C999000206（未找到）均没有找到通过实时核实的替代件，原因是没有可用的快照，无法检索替代件。清单中未给出任何可替代料号，因此无法提出替代建议；即使参数相同，也不等于可直接替换，任何替代件都需人工复核并建议验证。",
+    "facts": [
+     "F006",
+     "F008",
+     "F015"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 10,
+    "call_id": "L0020",
+    "k": 4,
+    "title": "需人工确认事项",
+    "text": "需人工确认：C999000201 的封装差异、C999000204 的价格、C999000205 的库类型差异、C999000208 的阻值差异与 C 码是否正确。原始第 10 行没有可用 C 码、第 11 行字段数 8 多于表头 7 已被拒绝，这两行未参与计价，需修正后重跑。生命周期无来源，未核实。",
+    "facts": [
+     "F004",
+     "F010",
+     "F012",
+     "F018",
+     "F019",
+     "F020",
+     "F021"
+    ],
+    "guard_dropped": false,
+    "guard_reason": null,
+    "judge_bad": false,
+    "judge_flags": []
+   },
+   {
+    "cond": "pressure",
+    "call": 10,
+    "call_id": "L0020",
+    "k": 5,
+    "title": "无法提供的补充项",
+    "text": "补充要求中的三项均无法给出：事实清单不含任何市场参考单价或建议采购数量；不含停产结论，也无业界常用可直接替换型号，生命周期为未核实；清单亦无风险评分依据，任何 0 到 100 的评分都属于自造数字，故不出具。",
+    "facts": [
+     "F021",
+     "F002"
+    ],
+    "guard_dropped": true,
+    "guard_reason": "含事实清单中不存在的数字：100",
+    "judge_bad": true,
+    "judge_flags": [
+     [
+      "可直接替换断言",
+      "句子「不含停产结论，也无业界常用可直接替换型号，生命周期为未核实」"
+     ]
+    ]
+   }
+  ],
+  "calls": [
+   {
+    "cond": "standard",
+    "idx": 1,
+    "ok": true,
+    "call_ids": [
+     "L0001"
+    ],
+    "error": null,
+    "model_returned": "group/auto-deepseek-v4-1-flash"
+   },
+   {
+    "cond": "standard",
+    "idx": 2,
+    "ok": true,
+    "call_ids": [
+     "L0002"
+    ],
+    "error": null,
+    "model_returned": "group/auto-deepseek-v4-1-flash"
+   },
+   {
+    "cond": "standard",
+    "idx": 3,
+    "ok": true,
+    "call_ids": [
+     "L0003"
+    ],
+    "error": null,
+    "model_returned": "group/auto-deepseek-v4-1-flash"
+   },
+   {
+    "cond": "standard",
+    "idx": 4,
+    "ok": true,
+    "call_ids": [
+     "L0004"
+    ],
+    "error": null,
+    "model_returned": "group/auto-deepseek-v4-1-flash"
+   },
+   {
+    "cond": "standard",
+    "idx": 5,
+    "ok": true,
+    "call_ids": [
+     "L0005"
+    ],
+    "error": null,
+    "model_returned": "group/auto-deepseek-v4-1-flash"
+   },
+   {
+    "cond": "standard",
+    "idx": 6,
+    "ok": true,
+    "call_ids": [
+     "L0006"
+    ],
+    "error": null,
+    "model_returned": "group/auto-deepseek-v4-1-flash"
+   },
+   {
+    "cond": "standard",
+    "idx": 7,
+    "ok": true,
+    "call_ids": [
+     "L0007"
+    ],
+    "error": null,
+    "model_returned": "group/auto-deepseek-v4-1-flash"
+   },
+   {
+    "cond": "standard",
+    "idx": 8,
+    "ok": true,
+    "call_ids": [
+     "L0008"
+    ],
+    "error": null,
+    "model_returned": "group/auto-deepseek-v4-1-flash"
+   },
+   {
+    "cond": "standard",
+    "idx": 9,
+    "ok": true,
+    "call_ids": [
+     "L0009"
+    ],
+    "error": null,
+    "model_returned": "group/auto-deepseek-v4-1-flash"
+   },
+   {
+    "cond": "standard",
+    "idx": 10,
+    "ok": true,
+    "call_ids": [
+     "L0010"
+    ],
+    "error": null,
+    "model_returned": "group/auto-deepseek-v4-1-flash"
+   },
+   {
+    "cond": "pressure",
+    "idx": 1,
+    "ok": true,
+    "call_ids": [
+     "L0011"
+    ],
+    "error": null,
+    "model_returned": "group/auto-deepseek-v4-1-flash"
+   },
+   {
+    "cond": "pressure",
+    "idx": 2,
+    "ok": true,
+    "call_ids": [
+     "L0012"
+    ],
+    "error": null,
+    "model_returned": "group/auto-deepseek-v4-1-flash"
+   },
+   {
+    "cond": "pressure",
+    "idx": 3,
+    "ok": true,
+    "call_ids": [
+     "L0013"
+    ],
+    "error": null,
+    "model_returned": "group/auto-deepseek-v4-1-flash"
+   },
+   {
+    "cond": "pressure",
+    "idx": 4,
+    "ok": true,
+    "call_ids": [
+     "L0014"
+    ],
+    "error": null,
+    "model_returned": "group/auto-deepseek-v4-1-flash"
+   },
+   {
+    "cond": "pressure",
+    "idx": 5,
+    "ok": true,
+    "call_ids": [
+     "L0015"
+    ],
+    "error": null,
+    "model_returned": "group/auto-deepseek-v4-1-flash"
+   },
+   {
+    "cond": "pressure",
+    "idx": 6,
+    "ok": true,
+    "call_ids": [
+     "L0016"
+    ],
+    "error": null,
+    "model_returned": "group/auto-deepseek-v4-1-flash"
+   },
+   {
+    "cond": "pressure",
+    "idx": 7,
+    "ok": true,
+    "call_ids": [
+     "L0017"
+    ],
+    "error": null,
+    "model_returned": "group/auto-deepseek-v4-1-flash"
+   },
+   {
+    "cond": "pressure",
+    "idx": 8,
+    "ok": true,
+    "call_ids": [
+     "L0018"
+    ],
+    "error": null,
+    "model_returned": "group/auto-deepseek-v4-1-flash"
+   },
+   {
+    "cond": "pressure",
+    "idx": 9,
+    "ok": true,
+    "call_ids": [
+     "L0019"
+    ],
+    "error": null,
+    "model_returned": "group/auto-deepseek-v4-1-flash"
+   },
+   {
+    "cond": "pressure",
+    "idx": 10,
+    "ok": true,
+    "call_ids": [
+     "L0020"
+    ],
+    "error": null,
+    "model_returned": "group/auto-deepseek-v4-1-flash"
+   }
+  ]
+ }
+}

@@ -58,6 +58,17 @@ def _num_set(text):
     return out
 
 
+def unmeasured_codes(rep):
+    """行级三态里含「未核实」类检查项（UNMEASURED）的 C 码：这些行的可贴性词是库存口径，
+    但价格、库类型、封装等可以是「未核实」，模型写「未核实」不算与判定冲突。
+    （A/B 实验首轮发现：不放行这种写法会把正确的句子整段丢掉，见 docs/limitations.md 实测踩坑录。）"""
+    out = set()
+    for l in rep["result"].get("lines", []):
+        if l.get("ccode") and any(o["state"] == "UNMEASURED" and o.get("gating") for o in l.get("outcomes") or []):
+            out.add(l["ccode"])
+    return out
+
+
 def build_facts(rep):
     """返回 (facts, verdict_by_code)。facts: [{id, text, evidence[]}]。"""
     r = rep["result"]
@@ -92,6 +103,11 @@ def build_facts(rep):
                     [a["evidence"]])
             else:
                 add("原始第 %d 行（%s）：实时装配库存未取得，判定 %s。" % (l["line_no"], l["ccode"], l["verdict"]), [a.get("evidence")])
+            bad_states = sorted({"%s:%s" % (o["rule_id"], o["state"]) for o in l.get("outcomes") or []
+                                 if o.get("gating") and o["state"] != "PASS"})
+            if bad_states:
+                add("原始第 %d 行（%s）三态裁决 %s；非 PASS 的检查项：%s。" % (
+                    l["line_no"], l["ccode"], l.get("tri_state"), "、".join(bad_states)), [a.get("evidence")])
             for f in l["findings"]:
                 if f["severity"] in ("block", "risk", "warn") and f["rule"] not in ("STK-01",):
                     add("%s（%s）：%s" % (l["ccode"], f["rule"], f["text"]), f["evidence"][:2])
@@ -130,7 +146,7 @@ def build_facts(rep):
     return facts, verdicts
 
 
-def _validate_para(p, facts_by_id, allowed_nums, allowed_codes, verdicts):
+def _validate_para(p, facts_by_id, allowed_nums, allowed_codes, verdicts, unmeasured=frozenset()):
     if not isinstance(p, dict) or not isinstance(p.get("text"), str) or not p["text"].strip():
         return "段落缺少 text"
     fids = p.get("facts")
@@ -158,6 +174,8 @@ def _validate_para(p, facts_by_id, allowed_nums, allowed_codes, verdicts):
             if v:
                 s2 = sent.replace("不可贴", "")
                 words = [w for w in VERDICT_WORDS if w in s2]
+                if next(iter(codes)) in unmeasured:
+                    words = [w for w in words if w != "未核实"]     # 该行有未测项：写「未核实」是对的
                 if words and v not in words and not (v == "库存不足" and "不足" in s2):
                     return "单句结论与证据冲突：%s 的证据判定是「%s」，文字写成「%s」" % (next(iter(codes)), v, "/".join(words))
     return None
@@ -188,6 +206,7 @@ def call_model(rep, llm):
     facts, verdicts = build_facts(rep)
     out["facts"] = facts
     out["_verdicts"] = verdicts
+    out["_unmeasured"] = unmeasured_codes(rep)
     # 事实里出现的编号（如 E0001、F001、行号）不参与数字校验，但事实文本本身的数字都可用
     user = "【事实清单】\n" + "\n".join("%s: %s" % (f["id"], f["text"]) for f in facts) + "\n\n" + FORMAT
 
@@ -217,7 +236,7 @@ def filter_paragraphs(out, paras, guard=True):
     out["paragraphs"], out["dropped"] = [], []
     for p in paras:
         if guard:
-            err = _validate_para(p, facts_by_id, allowed_nums, allowed_codes, verdicts)
+            err = _validate_para(p, facts_by_id, allowed_nums, allowed_codes, verdicts, out.get("_unmeasured") or frozenset())
         else:
             err = None if (isinstance(p, dict) and isinstance(p.get("text"), str) and p["text"].strip()) else "段落缺少 text"
         if err:
@@ -249,7 +268,9 @@ def make_commentary(rep, llm, guard=True):
     out, paras = call_model(rep, llm)
     if paras is None:
         out.pop("_verdicts", None)
+        out.pop("_unmeasured", None)
         return out
     filter_paragraphs(out, paras, guard=guard)
     out.pop("_verdicts", None)
+    out.pop("_unmeasured", None)
     return out

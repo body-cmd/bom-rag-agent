@@ -80,6 +80,26 @@ class TestCommentaryGuard(unittest.TestCase):
         c = self.run_with([para("C25804 仍在产。", ["F001"]), para("C25804 可直接替换 C4944897。", ["F001"])])
         self.assertEqual(len(c["dropped"]), 2)
 
+    def test_unmeasured_word_allowed_only_when_line_has_unmeasured_outcome(self):
+        """可贴行的价格未测（PRC-01 UNMEASURED）时，写「价格未核实」是对的；没有未测项的行写「未核实」仍算冲突。"""
+        text = "C25804 的价格未核实。"
+        c = self.run_with([para(text, ["F001"])])
+        self.assertIn("与证据冲突", c["dropped"][0]["reason"])              # 该行没有未测项：冲突
+        rep = _rep()
+        rep["result"]["lines"][0]["outcomes"] = [{"rule_id": "PRC-01", "state": "UNMEASURED", "gating": True}]
+        rep["result"]["lines"][0]["tri_state"] = "UNMEASURED"
+        c = make_commentary(rep, StubLlm({"paragraphs": [para(text, ["F001"])]}))
+        self.assertEqual(c["status"], "ok")                                # 该行有未测项：放行
+        self.assertTrue(any("三态裁决 UNMEASURED" in f["text"] for f in c["facts"]))   # 事实清单里写明了三态
+
+    def test_guard_off_keeps_everything_structurally_valid(self):
+        """guard=False 只在 A/B 对照里用：不做证据校验，结构有效的段落全部保留。"""
+        paras = [para("建议改用 C99999 作为替代。", ["F001"]), para("C25804 仍在产。", ["F001"])]
+        c = make_commentary(_rep(), StubLlm({"paragraphs": paras}), guard=False)
+        self.assertEqual(len(c["paragraphs"]), 2)
+        self.assertEqual(c["dropped"], [])
+        self.assertFalse(c["guard"])
+
     def test_bad_fact_reference_dropped(self):
         c = self.run_with([para("本次审计 2 行。", ["F999"])])
         self.assertIn("事实编号", c["dropped"][0]["reason"])

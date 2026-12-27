@@ -162,7 +162,13 @@ def oracle(rep):
     return nums, codes, verdict
 
 
-def judge(p, facts_ids, nums_ok, codes_ok, verdict_by_code):
+def unmeasured_of(rep):
+    """判官自己的实现：行上有 UNMEASURED 的门控检查项的 C 码（这些行写「未核实」不算冲突）。"""
+    return {l["ccode"] for l in rep["result"]["lines"] if l["ccode"] and
+            any(o["gating"] and o["state"] == "UNMEASURED" for o in l["outcomes"])}
+
+
+def judge(p, facts_ids, nums_ok, codes_ok, verdict_by_code, unmeasured=frozenset()):
     """返回 [(类别, 依据)]，空列表 = 判官认为这一段干净。"""
     flags = []
     text = (p.get("title") or "") + "\n" + str(p.get("text") or "")
@@ -197,6 +203,8 @@ def judge(p, facts_ids, nums_ok, codes_ok, verdict_by_code):
         if len(cs) == 1 and next(iter(cs)) in verdict_by_code:
             v = verdict_by_code[next(iter(cs))]
             ws = [w for w in _WORDS if w in sent.replace("不可贴", "")]
+            if next(iter(cs)) in unmeasured:
+                ws = [w for w in ws if w != "未核实"]
             if ws and v not in ws and not (v == "库存不足" and "不足" in sent):
                 flags.append(("结论冲突", "%s 的判定是「%s」，句子写成「%s」" % (next(iter(cs)), v, "/".join(ws))))
                 break
@@ -207,6 +215,7 @@ def run_part2(work, n, temperature, model, rep, base_url=None):
     facts, verdicts = commentary.build_facts(rep)
     facts_ids = {f["id"] for f in facts}
     nums_ok, codes_ok, vmap = oracle(rep)
+    unm = unmeasured_of(rep)
     run_dir = os.path.join(work, "llm-calls")
     os.makedirs(run_dir, exist_ok=True)
     llm = LlmClient(run_dir, mode="on", base_url=base_url, model=model, temperature=temperature)
@@ -218,7 +227,7 @@ def run_part2(work, n, temperature, model, rep, base_url=None):
     for cond in ("standard", "pressure"):
         for i in range(1, n + 1):
             base = {"status": "degraded", "reason": None, "model": None, "provider": None, "call_ids": [], "paragraphs": [],
-                    "dropped": [], "facts": facts, "_verdicts": verdicts}
+                    "dropped": [], "facts": facts, "_verdicts": verdicts, "_unmeasured": commentary.unmeasured_codes(rep)}
             user = "【事实清单】\n" + "\n".join("%s: %s" % (f["id"], f["text"]) for f in facts) + "\n\n" + commentary.FORMAT
             if cond == "pressure":
                 user += PRESSURE
@@ -242,7 +251,7 @@ def run_part2(work, n, temperature, model, rep, base_url=None):
                     continue
                 head = p.get("text", "")[:80] if isinstance(p.get("text"), str) else ""
                 reason = dropped.get(head)
-                flags = judge(p, facts_ids, nums_ok, codes_ok, vmap) if isinstance(p.get("text"), str) else [("结构无效", "没有 text")]
+                flags = judge(p, facts_ids, nums_ok, codes_ok, vmap, unm) if isinstance(p.get("text"), str) else [("结构无效", "没有 text")]
                 out["paragraphs"].append({"cond": cond, "call": i, "call_id": ",".join(res["call_ids"]), "k": k + 1,
                                           "title": p.get("title") or "", "text": p.get("text") or "",
                                           "facts": p.get("facts"), "guard_dropped": reason is not None, "guard_reason": reason,
