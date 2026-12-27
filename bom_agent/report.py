@@ -34,7 +34,7 @@ def _lib_label(l):
     return "扩展库(优选)" if l.get("preferred") else "扩展库"
 
 
-def build_report(run, evidence, ruleset, llm=None):
+def build_report(run, evidence, ruleset, llm=None, manifest_dir=None, guard=True):
     """run: audit/select 结果 + meta；返回 report 字典（写入 report.json）。llm: LlmClient 或 None。"""
     limits = list(LIMITS)
     if run["meta"].get("snapshot_is_subset"):
@@ -64,7 +64,9 @@ def build_report(run, evidence, ruleset, llm=None):
                 "tier_used": l.get("tier_range"), "qty_total": l["qty_total"], "unit_price": l["unit_price"],
                 "subtotal": l["subtotal"], "counted": l.get("counted"), "price_unit": "USD（推定，未核实）",
                 "source": "；".join(src) if src else "无（实时源不可用或无 C 码）",
-                "verdict": l["verdict"], "lifecycle": l["lifecycle"],
+                "verdict": l["verdict"], "tri_state": l.get("tri_state"),
+                "rule_states": sorted({"%s:%s" % (o["rule_id"], o["state"]) for o in l.get("outcomes", []) if o["gating"]}),
+                "lifecycle": l["lifecycle"],
             })
             for f in l["findings"]:
                 cited.add(f["rule"])
@@ -77,15 +79,31 @@ def build_report(run, evidence, ruleset, llm=None):
         cited.update(["RNK-01", "FEE-01", "PRC-01", "PRC-02", "STK-02", "LCY-01", "SNP-01"])
         rep["fee_params"] = ruleset.params("FEE-01")
         rep["verification"] = verify_select(rep)
+    # 证据链校验（manifest）：哈希 + 数值两步；没有清单则 UNMEASURED
+    from .manifest import verify_run
+    mv = verify_run(manifest_dir, rep) if manifest_dir else {"state": "UNMEASURED", "reason": "未提供运行目录，无法定位 manifest.json",
+                                                              "step1": None, "step2": None}
+    rep["manifest_verify"] = _compact_mv(mv)
+    rep["verdict"] = r.get("verdict")
     cited.update(["LCY-01", "SNP-01", "STK-05", "PRC-02", "FEE-01"])
     rep["rules_cited"] = [ruleset.cite(x) for x in sorted(cited) if x in ruleset.by_id]
     # ---- 大模型解读（只引用证据；失败则降级）----
     from .commentary import make_commentary
     from .llm import load_calls
-    rep["commentary"] = make_commentary(rep, llm)
+    rep["commentary"] = make_commentary(rep, llm, guard=guard)
     rep["llm_calls"] = load_calls(llm.run_dir) if llm is not None else []
     rep["requirement_parse"] = run["result"].get("requirement_parse")
     return rep
+
+
+def _compact_mv(mv):
+    """报告里只保留汇总与未通过项，完整逐项结果由 `bom-agent verify` 现算。"""
+    out = {"state": mv["state"], "reason": mv.get("reason")}
+    for k in ("step1", "step2"):
+        st = mv.get(k)
+        out[k] = None if st is None else {"total": st["total"], "failed": st["failed"],
+                                          "failures": [c for c in st["checks"] if not c["pass"]][:20]}
+    return out
 
 
 # ---------------------------------------------------------------- verify
@@ -237,6 +255,7 @@ def render_md(rep):
     else:
         w("本次运行没有发生降级。")
         w("")
+    _md_verdict(rep, out)
     if r["kind"] == "audit":
         _md_audit(rep, out)
     else:
@@ -267,6 +286,47 @@ def render_md(rep):
         w("| … | | 另有 %d 条见 JSON | | |" % (len(shown) - 80))
     w("")
     return "\n".join(out)
+
+
+def _md_verdict(rep, out):
+    """三态裁决：每个检查项都有 rule_id 与 PASS/FAIL/UNMEASURED；退出码与总裁决绑定。"""
+    w = out.append
+    v = rep.get("verdict")
+    if not v:
+        return
+    r = rep["result"]
+    w("## 三态裁决（rule_id + PASS / FAIL / UNMEASURED）")
+    w("")
+    w("- **总裁决：%s（退出码 %d）**。规则：%s" % (v["state"], v["exit_code"], v["gating_rule"]))
+    cg = v["counts_gating"]
+    ca = v["counts_all"]
+    w("- 门控项：PASS %d，FAIL %d，UNMEASURED %d；全部检查项（含非门控与永久未核实）：PASS %d，FAIL %d，UNMEASURED %d。" % (
+        cg["PASS"], cg["FAIL"], cg["UNMEASURED"], ca["PASS"], ca["FAIL"], ca["UNMEASURED"]))
+    mv = rep.get("manifest_verify")
+    if mv:
+        w("- 证据链校验（manifest 两步）：**%s**%s" % (mv["state"], "；" + mv["reason"] if mv.get("reason") else
+                                                    "；哈希 %d 项未通过 %d，数值 %d 项未通过 %d" % (
+                                                        mv["step1"]["total"], mv["step1"]["failed"],
+                                                        mv["step2"]["total"] if mv.get("step2") else 0,
+                                                        mv["step2"]["failed"] if mv.get("step2") else 0)))
+    w("")
+    w("| rule_id | PASS | FAIL | UNMEASURED |")
+    w("|---|---|---|---|")
+    for rid, c in v["by_rule"].items():
+        w("| %s | %d | %d | %d |" % (rid, c["PASS"], c["FAIL"], c["UNMEASURED"]))
+    w("")
+    bad = [o for o in r.get("outcomes", []) if o["state"] != "PASS"]
+    if bad:
+        w("非 PASS 的检查项：")
+        w("")
+        w("| 位置 | rule_id | 状态 | 门控 | 说明 |")
+        w("|---|---|---|---|---|")
+        for o in bad:
+            where = ("行 %s" % o["line_no"]) if o.get("line_no") else (o.get("code") or "整份")
+            w("| %s | %s | **%s** | %s | %s |" % (where, o["rule_id"], o["state"],
+                                              "永久未核实，不计退出码" if o["permanent"] else ("是" if o["gating"] else "否（咨询）"),
+                                              _esc(o["text"])))
+        w("")
 
 
 def _md_llm(rep, out):
@@ -340,8 +400,8 @@ def _md_audit(rep, out):
         w("")
     w("## 3. 逐行审计")
     w("")
-    w("| 行号 | designator | model | C-code | 基础/扩展 | 库存 | 分档价格（USD*，数量:单价） | 小计 | source + 查询时间 | 可贴性 |")
-    w("|---|---|---|---|---|---|---|---|---|---|")
+    w("| 行号 | designator | model | C-code | 基础/扩展 | 库存 | 分档价格（USD*，数量:单价） | 小计 | source + 查询时间 | 可贴性 | 三态 |")
+    w("|---|---|---|---|---|---|---|---|---|---|---|")
     for row in rep["rows"]:
         if row["assembly_stock"] is not None:
             stock = "装配 %s" % format(row["assembly_stock"], ",")
@@ -356,10 +416,10 @@ def _md_audit(rep, out):
         tiers = "—"
         if row["tiers"]:
             tiers = "%s（采用 %s）" % (row["tiers"], row["tier_used"])
-        w("| %s | %s | %s | %s | %s | %s | %s | %s | %s | **%s** |" % (
+        w("| %s | %s | %s | %s | %s | %s | %s | %s | %s | **%s** | %s |" % (
             row["line_no"], _esc(row["designator"] or "—"), _esc(row["model"] or "—"),
             row["ccode"] or "—", row["library"], _esc(stock), _esc(tiers), _esc(sub),
-            _esc(row["source"]), row["verdict"]))
+            _esc(row["source"]), row["verdict"], row.get("tri_state") or "—"))
     w("")
     w("*：3b 接口价格无币种字段，按 USD 推定，未核实。生命周期列：无来源，未核实（所有行）。")
     w("")
@@ -520,8 +580,8 @@ def _md_select(rep, out):
         w("")
 
 
-def write_report(run_dir, run, evidence, ruleset, llm=None):
-    rep = build_report(run, evidence, ruleset, llm)
+def write_report(run_dir, run, evidence, ruleset, llm=None, manifest_dir=None, guard=True):
+    rep = build_report(run, evidence, ruleset, llm, manifest_dir=manifest_dir, guard=guard)
     jp = os.path.join(run_dir, "report.json")
     mp = os.path.join(run_dir, "report.md")
     with open(jp, "w", encoding="utf-8") as f:

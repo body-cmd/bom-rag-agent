@@ -23,6 +23,9 @@ ALIASES = {
               "c编码", "立创编号", "商城编号", "立创商城编号", "jlcpcb part #", "jlcpcb part",
               "supplier part", "supplier part number", "供应商编号", "供应商料号"],
     "qty": ["quantity", "qty", "数量", "count", "用量"],
+    # 可选列：用户声明的库类型（用于与接口比对）、备注（用于识别「疑似停产」声明）
+    "library": ["library", "library type", "lib type", "库类型", "基础/扩展", "基础扩展"],
+    "note": ["note", "notes", "备注", "remark", "remarks"],
 }
 
 
@@ -138,7 +141,7 @@ def parse_bom(path, delimiter=None):
 
 def _invalid_row(line_no, rawtext, reason, rule):
     return {"line_no": line_no, "raw": rawtext, "designators": [], "model": "", "footprint": "",
-            "ccode": None, "ccode_raw": "", "qty": None, "status": "invalid",
+            "ccode": None, "ccode_raw": "", "qty": None, "library": "", "note": "", "status": "invalid",
             "notes": [{"rule": rule, "field": "row", "text": reason}], "reason": reason}
 
 
@@ -163,6 +166,8 @@ def _parse_row(line_no, rawtext, row, header, ncols, all_designators):
     footprint = _cell(row, header, "footprint", notes) or ""
     cc_raw = _cell(row, header, "ccode", notes) or ""
     qty_raw = _cell(row, header, "qty", notes) or ""
+    library = _cell(row, header, "library", notes) or ""
+    note = _cell(row, header, "note", notes) or ""
     if len(row) < ncols:
         notes.append({"rule": "BOM-01", "field": "row",
                       "text": "字段数 %d 少于表头 %d，缺少的字段按空处理" % (len(row), ncols)})
@@ -228,4 +233,5 @@ def _parse_row(line_no, rawtext, row, header, ncols, all_designators):
         status = "ok_cleaned"
     return {"line_no": line_no, "raw": rawtext, "designators": designators, "model": model,
             "footprint": footprint, "ccode": ccode, "ccode_raw": cc_raw, "qty": qty,
+            "library": library, "note": note,
             "status": status, "notes": notes, "reason": reason}

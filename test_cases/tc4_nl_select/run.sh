@@ -10,9 +10,9 @@ mode=live; fxargs=(); record=0
 ts="$(date +%Y%m%d-%H%M%S)"
 A="$ROOT/runs/test-tc4_nl_select-$mode-$ts-A"; B="$ROOT/runs/test-tc4_nl_select-$mode-$ts-B"
 echo "== 模式：$mode；A（自然语言+模型）：$A；B（结构化对照）：$B"
-"$ROOT/bom-agent" select --req "$(cat "$HERE/input_req.txt")" --qty 100 --llm on --out "$A" "${fxargs[@]}" || exit 1
-"$ROOT/bom-agent" report --run "$A" --verify --llm auto "${fxargs[@]}" || exit 1
-"$ROOT/bom-agent" select --req "$HERE/../tc2_ldo_select/input_req.yaml" --qty 100 --llm off --out "$B" "${fxargs[@]}" || exit 1
-"$ROOT/bom-agent" report --run "$B" --verify --llm off || exit 1
+"$ROOT/bom-agent" select --req "$(cat "$HERE/input_req.txt")" --qty 100 --llm on --out "$A" "${fxargs[@]}"; verdict_ok $? select-A "$A" exit_code.txt || exit 1
+"$ROOT/bom-agent" report --run "$A" --verify --llm auto "${fxargs[@]}"; verdict_ok $? report-A "$A" exit_code_report.txt || exit 1
+"$ROOT/bom-agent" select --req "$HERE/../tc2_ldo_select/input_req.yaml" --qty 100 --llm off --out "$B" "${fxargs[@]}"; verdict_ok $? select-B "$B" exit_code.txt || exit 1
+"$ROOT/bom-agent" report --run "$B" --verify --llm off; verdict_ok $? report-B "$B" exit_code_report.txt || exit 1
 [ "$record" = 1 ] && _record "$A" "$HERE"
 python3 "$ROOT/test_cases/check.py" "$HERE/expected.json" "$A" "$B"

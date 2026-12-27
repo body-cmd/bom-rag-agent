@@ -9,7 +9,11 @@ from . import official
 from .audit import Ctx, run_audit
 from .bomparse import BomError
 from .cli_table import table, wlen
-from .live import LiveClient, MIN_INTERVAL
+from . import readonly
+from .live import LiveClient, MIN_INTERVAL, ReadOnlyViolation
+from .manifest import build_manifest, load_manifest, verify_run
+from .verdict import (EXIT_ENV, EXIT_INPUT, EXIT_INTERNAL, EXIT_USAGE, FAIL, PASS, UNMEASURED, combine, exit_code,
+                      outcome as O, aggregate)
 from .llm import LlmClient as _Llm, DEFAULT_MODEL
 from .nlparse import parse_nl, render_table
 from .report import write_report, verify
@@ -101,61 +105,73 @@ def _finish(run_dir, trace, result, ctx, live, snap, snap_err, replay, argv):
         json.dump(run, f, ensure_ascii=False, indent=1, default=str)
     with open(os.path.join(run_dir, "evidence.json"), "w", encoding="utf-8") as f:
         json.dump(trace.evidence, f, ensure_ascii=False, indent=1, default=str)
+    build_manifest(run_dir, trace.evidence)    # 原始响应的 SHA256 + 字段路径索引；供 bom-agent verify 校验
     trace.close()
     return run
 
 
 # ------------------------------------------------------------------ doctor
 def cmd_doctor(a):
+    """每个检查项都带 rule_id 与三态。接口失败 = UNMEASURED（不是 FAIL）；required 项决定退出码。"""
     run_dir = _run_dir("doctor", a.out)
     trace = Trace(run_dir)
     live = LiveClient(trace, os.path.join(run_dir, "raw"), min_interval=a.interval, enable_live=not a.no_network)
-    rows = []
+    items = []   # (rule_id, 名称, 状态, required, 详情)
     probe = "C25804"
-    res = {}
-    # 路 3b
+
+    def add(rid, name, state, required, detail):
+        items.append({"rule_id": rid, "name": name, "state": state, "required": required, "detail": detail})
+
     asm = live.assembly(probe)
     if asm["ok"] and asm["found"]:
-        rows.append(("路 3b 装配库存 jlcpcb.com", "可用", "查 %s：装配库存 %s，%s，%s，%s" % (
-            probe, format(asm["stock"], ","), asm["library_type"], asm["query_time"], asm["evidence"])))
+        add("DOC-3B", "路 3b 装配库存 jlcpcb.com", PASS, True, "查 %s：装配库存 %s，%s，%s，%s" % (
+            probe, format(asm["stock"], ","), asm["library_type"], asm["query_time"], asm["evidence"]))
     else:
-        rows.append(("路 3b 装配库存 jlcpcb.com", "不可用", "查 %s 失败：%s" % (probe, asm["error"] or "未找到")))
+        add("DOC-3B", "路 3b 装配库存 jlcpcb.com", UNMEASURED, True, "查 %s 未得到结果：%s（接口失败记为 UNMEASURED，不是 FAIL）" % (
+            probe, asm["error"] or "未找到"))
     ret = live.retail(probe)
     if ret["ok"] and ret["found"]:
-        rows.append(("路 3a 零售库存 wmsc.lcsc.com", "可用", "查 %s：零售库存 %s（仅参考），%s，%s" % (
-            probe, format(ret["stock"], ","), ret["query_time"], ret["evidence"])))
+        add("DOC-3A", "路 3a 零售库存 wmsc.lcsc.com", PASS, False, "查 %s：零售库存 %s（仅参考），%s，%s" % (
+            probe, format(ret["stock"], ","), ret["query_time"], ret["evidence"]))
     else:
-        rows.append(("路 3a 零售库存 wmsc.lcsc.com", "不可用", "查 %s 失败：%s" % (probe, ret["error"] or "未找到")))
+        add("DOC-3A", "路 3a 零售库存 wmsc.lcsc.com", UNMEASURED, False, "查 %s 未得到结果：%s" % (probe, ret["error"] or "未找到"))
     snap, err = _open_snapshot(a.snapshot, trace)
     if snap:
         i = snap.info()
         row = snap.get(probe)
-        rows.append(("快照 jlcparts（检索）", "可用", "日期 %s；%s 行，有货 %s；按 C 码查 %s %s；%s" % (
+        add("DOC-SNAP", "快照 jlcparts（检索）", PASS, True, "日期 %s；%s 行，有货 %s；按 C 码查 %s %s；%s" % (
             i["snapshot_date"], format(i["rows"], ","), format(i["in_stock_rows"], ","), probe,
-            "命中" if row else "未命中", i["path"])))
+            "命中" if row else "未命中", i["path"]))
     else:
-        rows.append(("快照 jlcparts（检索）", "不可用", err))
+        add("DOC-SNAP", "快照 jlcparts（检索）", UNMEASURED, True, "快照不可用：%s" % err)
     o = official.status()
-    rows.append(("官方 Open API（备用）", o["label"], "缺少变量：%s；申请入口 %s；MVP 不构造签名请求" % (
-        ",".join(o["missing"]) or "无", o["apply_url"])))
+    add("DOC-OFFICIAL", "官方 Open API（备用）", UNMEASURED, False, "%s；缺少变量：%s；申请入口 %s；MVP 不构造签名请求" % (
+        o["label"], ",".join(o["missing"]) or "无", o["apply_url"]))
     rules = load_rules()
     errs = rules.validate()
-    rows.append(("规则库 rules/*.md", "可用" if not errs else "有错误", "%d 条规则；%s" % (
-        len(rules.rules), "校验通过" if not errs else "; ".join(errs[:3]))))
-    live_ok = asm["ok"] and asm["found"]
-    snap_ok = snap is not None
-    verdict = ("数据层就绪：实时装配库存可用 + 快照可用" if (live_ok and snap_ok) else
-               "数据层降级：" + ("实时装配库存不可用；" if not live_ok else "") + ("快照不可用；" if not snap_ok else ""))
-    out = {"time": fmt_ts(), "probe_code": probe, "checks": [dict(zip(("name", "status", "detail"), r)) for r in rows],
-           "verdict": verdict, "requests_made": live.requests_made, "run_dir": run_dir}
+    add("DOC-RULES", "规则库 rules/*.md", PASS if not errs else FAIL, True, "%d 条规则；%s" % (
+        len(rules.rules), "校验通过（含出处引文与摘录文件比对）" if not errs else "; ".join(errs[:3])))
+    ro = readonly.doctor_outcome()
+    add("DOC-READONLY", "只读契约自检", ro["state"], True, ro["text"])
+    req_out = [O(x["rule_id"], x["state"], x["detail"], gating=x["required"]) for x in items]
+    state = aggregate(req_out)
+    verdict = {PASS: "数据层就绪：必需项全部通过（实时装配库存、快照、规则库、只读自检）",
+               FAIL: "必需项有失败：" + "、".join(x["rule_id"] for x in items if x["required"] and x["state"] == FAIL),
+               UNMEASURED: "数据层降级（未测，不是失败）：" + "、".join(
+                   x["rule_id"] for x in items if x["required"] and x["state"] == UNMEASURED)}[state]
+    out = {"time": fmt_ts(), "probe_code": probe, "checks": items, "state": state, "exit_code": exit_code(state),
+           "verdict": verdict, "read_only": ro["report"], "requests_made": live.requests_made, "run_dir": run_dir}
     trace.close()
     if a.json:
-        print(json.dumps(out, ensure_ascii=False, indent=1))
+        print(json.dumps(out, ensure_ascii=False, indent=1, default=str))
     else:
         print("bom-agent doctor  %s" % out["time"])
-        print(table(["检查项", "状态", "详情"], [list(r) for r in rows]))
-        print("\n结论：%s（实时请求 %d 次，间隔 ≥ %.1fs，运行记录 %s）" % (verdict, live.requests_made, live.min_interval, run_dir))
-    return 0 if (live_ok and snap_ok) else 1
+        print(table(["rule_id", "检查项", "状态", "必需", "详情"],
+                    [[x["rule_id"], x["name"], x["state"], "是" if x["required"] else "否", x["detail"]] for x in items]))
+        print("\n只读声明：%s" % ro["text"])
+        print("结论：%s | 裁决 %s（退出码 %d；0=PASS 1=FAIL 2=UNMEASURED，>=64 为工具错误）| 实时请求 %d 次，间隔 ≥ %.1fs，运行记录 %s" % (
+            verdict, state, exit_code(state), live.requests_made, live.min_interval, run_dir))
+    return exit_code(state)
 
 
 # ------------------------------------------------------------------ audit
@@ -163,14 +179,17 @@ def _mk_ctx(a, trace, kind):
     run_dir = trace.out_dir
     live = LiveClient(trace, os.path.join(run_dir, "raw"), replay_dir=a.replay, min_interval=a.interval,
                       enable_retail=not getattr(a, "no_retail", False), enable_live=not a.no_live)
-    snap, snap_err = _open_snapshot(a.snapshot, trace, a.replay)
+    if getattr(a, "no_snapshot", False):
+        snap, snap_err = None, "已用 --no-snapshot 禁用快照"
+    else:
+        snap, snap_err = _open_snapshot(a.snapshot, trace, a.replay)
     rules = load_rules()
     errs = rules.validate()
     if errs:
         raise SystemExit("规则库校验失败：" + "; ".join(errs))
     fx = Decimal(str(a.fx)) if getattr(a, "fx", None) else None
     ctx = Ctx(rules, trace, live, snap, boards=getattr(a, "boards", 1), no_alt=getattr(a, "no_alt", False),
-              alt_extended=getattr(a, "alt_extended", False), fx=fx)
+              alt_extended=getattr(a, "alt_extended", False), fx=fx, rules_on=not getattr(a, "no_rules", False))
     if snap is None:
         ctx.degrade("快照不可用：%s。无法按型号补全 C 码、无法检索替代件。" % snap_err)
     elif snap.is_subset:
@@ -178,6 +197,8 @@ def _mk_ctx(a, trace, kind):
             format(snap.info()["rows"], ","), format(snap.info()["full_rows"], ",")))
     if a.no_live:
         ctx.degrade("已用 --no-live 禁用实时请求，所有库存/价格均为「未核实」。")
+    if not ctx.rules_on:
+        ctx.degrade("已用 --no-rules：只执行库存检查（STK-01/STK-03），其余规则不执行（A/B 对照的 A 组，不是正常运行模式）。")
     return ctx, live, snap, snap_err
 
 
@@ -189,10 +210,13 @@ def cmd_audit(a):
         result = run_audit(ctx, a.bom)
     except BomError as e:
         print("BOM 解析失败：%s" % e, file=sys.stderr)
-        return 2
+        return EXIT_INPUT
+    except FileNotFoundError as e:
+        print("找不到输入文件：%s" % e, file=sys.stderr)
+        return EXIT_ENV
     run = _finish(run_dir, trace, result, ctx, live, snap, snap_err, a.replay, sys.argv[1:] or ["audit"])
     _print_audit(result, run, run_dir)
-    return 0
+    return result["verdict"]["exit_code"]
 
 
 def _print_audit(r, run, run_dir):
@@ -203,9 +227,11 @@ def _print_audit(r, run, run_dir):
         if l.get("library_type") == "expand" and l.get("preferred"):
             lib = "扩展(优选)"
         stock = format(asm["stock"], ",") if asm.get("ok") and asm.get("found") else ("未核实" if l["ccode"] else "—")
+        bad = sorted({"%s:%s" % (o["rule_id"], o["state"]) for o in l.get("outcomes", [])
+                      if o["gating"] and o["state"] != PASS})
         rows.append([l["line_no"], ",".join(l["designators"])[:14] or "—", (l["model"] or "—")[:18],
-                     l["ccode"] or "—", lib, stock, l["verdict"]])
-    print(table(["行号", "位号", "型号", "C码", "库", "装配库存", "可贴性"], rows))
+                     l["ccode"] or "—", lib, stock, l["verdict"], l.get("tri_state") or "—", " ".join(bad) or "—"])
+    print(table(["行号", "位号", "型号", "C码", "库", "装配库存", "可贴性", "三态", "非 PASS 的 rule_id"], rows))
     t = r["totals"]
     f = t["fee"]
     names = {"route3b": "路3b装配库存", "route3a": "路3a零售库存", "snapshot": "快照", "official": "官方API"}
@@ -214,6 +240,10 @@ def _print_audit(r, run, run_dir):
         t["materials_usd_presumed"], t["priced_lines"], t["total_lines"], f["total_cny"], f["charged_count"],
         f["unit_cny"], "、".join(f["charged_codes"]) or "无", len(r["risks"]),
         ", ".join("%s:%d" % kv for kv in r["verdict_counts"].items())))
+    v = r["verdict"]
+    cg = v["counts_gating"]
+    print("三态裁决：%s（退出码 %d）| 门控项 PASS %d / FAIL %d / UNMEASURED %d | 永久未核实 LCY-01 不计入退出码" % (
+        v["state"], v["exit_code"], cg["PASS"], cg["FAIL"], cg["UNMEASURED"]))
     if run["degradations"]:
         print("降级：")
         for d in run["degradations"][:10]:
@@ -242,9 +272,7 @@ def cmd_select(a):
             req, parse_info = parse_nl(a.req, llm if llm.enabled() else None)
     except ReqError as e:
         print("需求解析失败：%s" % e, file=sys.stderr)
-        if parse_info is None:
-            pass
-        return 2
+        return EXIT_INPUT
     if parse_info is not None:
         if parse_info["used_llm"]:
             print("自然语言解析（模型 %s，调用 %s；请核对）：" % (parse_info["model"], ",".join(parse_info["call_ids"])))
@@ -264,7 +292,7 @@ def cmd_select(a):
     ctx, live, snap, snap_err = _mk_ctx(a, trace, "select")
     if snap is None:
         print("select 需要快照做候选检索：%s" % snap_err, file=sys.stderr)
-        return 2
+        return EXIT_ENV
     result = run_select(ctx, req)
     result["requirement_parse"] = parse_info
     run = _finish(run_dir, trace, result, ctx, live, snap, snap_err, a.replay, sys.argv[1:] or ["select"])
@@ -284,8 +312,12 @@ def cmd_select(a):
         print("\n注意：" + result["shortfall"])
     for d in run["degradations"][:10]:
         print("降级：" + d)
+    v = result["verdict"]
+    cg = v["counts_gating"]
+    print("三态裁决：%s（退出码 %d）| 门控项 PASS %d / FAIL %d / UNMEASURED %d | 永久未核实 LCY-01 不计入退出码" % (
+        v["state"], v["exit_code"], cg["PASS"], cg["FAIL"], cg["UNMEASURED"]))
     print("\n运行记录：%s\n生成报告：bom-agent report --run %s" % (run_dir, run_dir))
-    return 0
+    return v["exit_code"]
 
 
 # ------------------------------------------------------------------ report
@@ -301,7 +333,7 @@ def cmd_report(a):
     run_dir = os.path.abspath(a.run) if a.run else _latest_run()
     if not run_dir or not os.path.exists(os.path.join(run_dir, "run.json")):
         print("没有找到运行记录（run.json）。先运行 audit 或 select，或用 --run 指定目录。", file=sys.stderr)
-        return 2
+        return EXIT_ENV
     with open(os.path.join(run_dir, "run.json"), encoding="utf-8") as f:
         run = json.load(f)
     with open(os.path.join(run_dir, "evidence.json"), encoding="utf-8") as f:
@@ -314,29 +346,86 @@ def cmd_report(a):
         ok, why = llm.check_available()
         if not ok:
             print("--llm on 要求模型可用，但：%s" % why, file=sys.stderr)
-            return 2
-    mp, jp, rep = write_report(out_dir, run, evidence, rules, llm)
+            return EXIT_ENV
+    mp, jp, rep = write_report(out_dir, run, evidence, rules, llm, manifest_dir=run_dir, guard=not a.no_guard)
     print("Markdown 报告：%s\nJSON 报告：%s" % (mp, jp))
     c = rep["commentary"]
     print("模型解读：%s%s" % ({"ok": "已生成（全部通过证据校验）", "partial": "已生成（部分段落被丢弃）", "degraded": "降级为纯规则报告",
                             "off": "已关闭"}[c["status"]],
                            "（%s；%d 段，丢弃 %d 段）" % (c["model"], len(c["paragraphs"]), len(c["dropped"]))
                            if c["status"] in ("ok", "partial") else "：%s" % c["reason"]))
+    if a.no_guard:
+        print("警告：--no-guard 已关闭解读的证据校验（仅用于 A/B 对照实验，输出不得作为正式报告）")
+    v = rep["verdict"]
+    print("三态裁决：%s（退出码 %d）；rule_id 明细见报告「三态裁决」一节" % (v["state"], v["exit_code"]))
+    state = v["state"]
     if "verification" in rep:
-        v = rep["verification"]
+        vv = rep["verification"]
         print("独立重算校验：通过 %d / %d；替代费 报告 %s 元 / 重算 %s 元 → %s" % (
-            v["passed"], v["total"], v["fee_recompute"]["reported"], v["fee_recompute"]["recomputed"],
-            "一致" if v["fee_recompute"]["match"] else "不一致"))
-        if a.verify and v["failed"]:
-            for c in v["checks"]:
-                if not c["pass"]:
-                    print("  未通过：%s（%s）" % (c["name"], c["detail"]))
-            return 1
-    return 0
+            vv["passed"], vv["total"], vv["fee_recompute"]["reported"], vv["fee_recompute"]["recomputed"],
+            "一致" if vv["fee_recompute"]["match"] else "不一致"))
+        mv = rep["manifest_verify"]
+        if mv["step1"] is not None:
+            print("证据链校验（manifest）：%s；第 1 步哈希 %d 项未通过 %d；第 2 步数值 %d 项未通过 %d" % (
+                mv["state"], mv["step1"]["total"], mv["step1"]["failed"],
+                mv["step2"]["total"] if mv["step2"] else 0, mv["step2"]["failed"] if mv["step2"] else 0))
+        else:
+            print("证据链校验（manifest）：%s（%s）" % (mv["state"], mv["reason"]))
+        if a.verify:
+            vs = FAIL if vv["failed"] else PASS
+            for x in vv["checks"]:
+                if not x["pass"]:
+                    print("  未通过：%s（%s）" % (x["name"], x["detail"]))
+            for k in ("step1", "step2"):
+                for x in ((mv.get(k) or {}).get("failures") or []):
+                    print("  未通过：%s（%s）" % (x["name"], x["detail"]))
+            state = combine(state, vs, mv["state"])
+    return exit_code(state)
+
+
+def cmd_verify(a):
+    """证据链两步校验：1) 重算原始响应哈希；2) 报告里每个库存/价格数值都能在原始响应字段里找到。"""
+    run_dir = os.path.abspath(a.run) if a.run else _latest_run()
+    if not run_dir or not os.path.isdir(run_dir):
+        print("没有找到运行目录。用 --run 指定。", file=sys.stderr)
+        return EXIT_ENV
+    rp = os.path.abspath(a.report) if a.report else os.path.join(run_dir, "report.json")
+    rep = None
+    if os.path.exists(rp):
+        with open(rp, encoding="utf-8") as f:
+            rep = json.load(f)
+    res = verify_run(run_dir, rep)
+    state = res["state"]
+    print("bom-agent verify  运行目录 %s" % run_dir)
+    print("报告：%s" % (rp if rep is not None else "未找到（只做第 1 步）"))
+    for k, label in (("step1", "第 1 步 哈希（重算原始响应 SHA256）"), ("step2", "第 2 步 数值（报告库存/价格 ∈ 原始响应字段）")):
+        st = res.get(k)
+        if st is None:
+            print("%s：未执行" % label)
+            continue
+        print("%s：%d 项，通过 %d，未通过 %d" % (label, st["total"], st["total"] - st["failed"], st["failed"]))
+        for c in st["checks"]:
+            if not c["pass"]:
+                print("  FAIL  %s — %s" % (c["name"], c["detail"]))
+    if res.get("reason"):
+        print("说明：%s" % res["reason"])
+    print("裁决：%s（退出码 %d）" % (state, exit_code(state)))
+    return exit_code(state)
+
+
+class _Parser(argparse.ArgumentParser):
+    """用法错误退出码 64：argparse 默认的 2 与三态里的 UNMEASURED 冲突。"""
+
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        sys.stderr.write("%s: 用法错误: %s\n" % (self.prog, message))
+        raise SystemExit(EXIT_USAGE)
 
 
 def build_parser():
-    p = argparse.ArgumentParser(prog="bom-agent", description="BOM 选型 RAG Agent（只读；不登录、不下单）。")
+    p = _Parser(prog="bom-agent", description="BOM 选型 RAG Agent（只读；不登录、不下单）。\n"
+                "退出码：0=PASS 1=FAIL 2=UNMEASURED；64 用法错误，65 输入数据错误，66 环境缺失，70 内部错误。",
+                formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--version", action="version", version="bom-agent " + VERSION)
     sub = p.add_subparsers(dest="cmd", required=True)
 
@@ -366,6 +455,8 @@ def build_parser():
     au.add_argument("--boards", type=int, default=1, help="板数（需求量 = 每板数量 × 板数）")
     au.add_argument("--no-retail", action="store_true", help="不查 3a 零售库存")
     au.add_argument("--no-alt", action="store_true", help="不检索替代件")
+    au.add_argument("--no-rules", action="store_true", help="A/B 对照的 A 组：只检查库存（STK-01/STK-03），不执行其余规则")
+    au.add_argument("--no-snapshot", action="store_true", help="不使用快照（结果只取决于实时/回放记录；用于确定性测试）")
     au.add_argument("--alt-extended", action="store_true", help="为扩展库（需计费）行检索免替代费的候选")
     au.add_argument("--fx", type=float, help="用户提供的 CNY/USD 汇率（可选，仅用于折合展示）")
     common(au)
@@ -384,16 +475,33 @@ def build_parser():
     rp = sub.add_parser("report", help="由运行记录生成 Markdown + JSON 报告")
     rp.add_argument("--run", help="运行目录（默认最近一次）")
     rp.add_argument("--out", help="报告输出目录（默认写入运行目录）")
-    rp.add_argument("--verify", action="store_true", help="独立重算校验失败时返回非零")
+    rp.add_argument("--verify", action="store_true", help="独立重算 + manifest 两步校验；不通过时退出码 1，无法校验时 2")
+    rp.add_argument("--no-guard", action="store_true", help="A/B 对照的 A 组：关闭解读的证据校验（不得用于正式报告）")
     rp.add_argument("--replay", help="回放该目录 llm/ 里记录的模型调用（不访问模型）")
     llm_flags(rp)
     rp.set_defaults(fn=cmd_report)
+
+    vf = sub.add_parser("verify", help="证据链两步校验：原始响应哈希 + 报告数值回溯到原始字段")
+    vf.add_argument("--run", help="运行目录（默认最近一次）")
+    vf.add_argument("--report", help="要校验的报告 JSON（默认运行目录里的 report.json）")
+    vf.set_defaults(fn=cmd_verify)
     return p
 
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
-    return args.fn(args)
+    try:
+        return args.fn(args)
+    except ReadOnlyViolation as e:
+        print("只读契约拦截：%s" % e, file=sys.stderr)
+        return EXIT_INTERNAL
+    except KeyboardInterrupt:
+        return 130
+    except Exception:   # 未预期的异常：Python 默认退出码 1 会和 FAIL 混淆，统一成 70
+        import traceback
+        traceback.print_exc()
+        print("工具内部错误（退出码 70，不是裁决）", file=sys.stderr)
+        return EXIT_INTERNAL
 
 
 if __name__ == "__main__":

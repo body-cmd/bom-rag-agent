@@ -61,7 +61,7 @@ class TestSubset(unittest.TestCase):
             tc1 = os.path.join(ROOT, "test_cases", "tc1_stm32_audit")
             r = run(["audit", "--bom", os.path.join(tc1, "input_bom.csv"), "--replay", os.path.join(tc1, "fixtures"),
                      "--snapshot", sub, "--out", out], {"BOM_AGENT_SNAPSHOT": FULL})
-            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn(r.returncode, (0, 1, 2), r.stderr)   # 0/1/2 是三态裁决，不是错误
             run_json = load(os.path.join(out, "run.json"))
             self.assertTrue(run_json["meta"]["snapshot_is_subset"])
             self.assertEqual(run_json["meta"]["snapshot_path"], sub)
@@ -89,7 +89,7 @@ class TestSubset(unittest.TestCase):
             tc2 = os.path.join(ROOT, "test_cases", "tc2_ldo_select")
             r = run(["select", "--req", os.path.join(tc2, "input_req.yaml"), "--replay", os.path.join(tc2, "fixtures"),
                      "--snapshot", sub, "--llm", "off", "--out", out], {"BOM_AGENT_SNAPSHOT": FULL})
-            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn(r.returncode, (0, 1, 2), r.stderr)   # 0/1/2 是三态裁决，不是错误
             res = load(os.path.join(out, "run.json"))["result"]
             self.assertEqual(res["candidates"], [])
             self.assertEqual(res["retrieval"]["snapshot_rows"], 0)
@@ -104,7 +104,7 @@ class TestSubset(unittest.TestCase):
             out = os.path.join(tmp, "run")
             r = run(["audit", "--bom", os.path.join(tc1, "input_bom.csv"), "--replay", os.path.join(tc1, "fixtures"),
                      "--out", out], {"BOM_AGENT_SNAPSHOT": FULL})
-            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn(r.returncode, (0, 1, 2), r.stderr)   # 0/1/2 是三态裁决，不是错误
             meta = load(os.path.join(out, "run.json"))["meta"]
             self.assertTrue(meta["snapshot_is_subset"])
             self.assertEqual(os.path.realpath(meta["snapshot_path"]), os.path.realpath(SUBSET))

@@ -163,28 +163,31 @@ def _validate_para(p, facts_by_id, allowed_nums, allowed_codes, verdicts):
     return None
 
 
-def make_commentary(rep, llm):
-    """返回 commentary 字典：{status, model, call_ids, paragraphs[], dropped[], facts[], reason}。
+def allowed_sets(facts):
+    nums, codes = set(), set()
+    for f in facts:
+        nums |= _num_set(_CODE_RE.sub("", f["text"]))
+        codes |= set(_CODE_RE.findall(f["text"]))
+    return nums, codes
 
-    status: ok / partial（有段落被丢弃）/ degraded（模型不可用或全部丢弃）/ off。
+
+def call_model(rep, llm):
+    """第一步：调用模型，不做任何证据校验。返回 (out 骨架, 原始段落列表 | None)。
+
+    拆成两步是为了 A/B 对照：同一次模型输出，分别套用「校验关闭」与「校验开启」，除校验外其余完全相同。
     """
     out = {"status": "degraded", "reason": None, "model": None, "provider": None, "call_ids": [],
-           "paragraphs": [], "dropped": [], "facts": []}
+           "paragraphs": [], "dropped": [], "facts": [], "guard": True}
     if llm is None or not llm.enabled():
         out.update(status="off", reason="已用 --llm off 关闭模型解读")
-        return out
+        return out, None
     ok, why = llm.check_available()
     if not ok:
         out["reason"] = why
-        return out
+        return out, None
     facts, verdicts = build_facts(rep)
     out["facts"] = facts
-    facts_by_id = {f["id"]: f for f in facts}
-    allowed_nums = set()
-    allowed_codes = set()
-    for f in facts:
-        allowed_nums |= _num_set(_CODE_RE.sub("", f["text"]))
-        allowed_codes |= set(_CODE_RE.findall(f["text"]))
+    out["_verdicts"] = verdicts
     # 事实里出现的编号（如 E0001、F001、行号）不参与数字校验，但事实文本本身的数字都可用
     user = "【事实清单】\n" + "\n".join("%s: %s" % (f["id"], f["text"]) for f in facts) + "\n\n" + FORMAT
 
@@ -200,20 +203,53 @@ def make_commentary(rep, llm):
     out["provider"] = provider_label(llm.base_url, llm.model)
     if not res["ok"]:
         out["reason"] = "模型调用失败：%s" % res["error"]
-        return out
-    for p in res["data"]["paragraphs"]:
-        err = _validate_para(p, facts_by_id, allowed_nums, allowed_codes, verdicts)
+        return out, None
+    return out, res["data"]["paragraphs"]
+
+
+def filter_paragraphs(out, paras, guard=True):
+    """第二步：逐段过滤。guard=False 时只做结构检查（段落是对象且有文字），不核对证据（A 组）。"""
+    facts = out["facts"]
+    facts_by_id = {f["id"]: f for f in facts}
+    allowed_nums, allowed_codes = allowed_sets(facts)
+    verdicts = out.get("_verdicts") or {}
+    out["guard"] = guard
+    out["paragraphs"], out["dropped"] = [], []
+    for p in paras:
+        if guard:
+            err = _validate_para(p, facts_by_id, allowed_nums, allowed_codes, verdicts)
+        else:
+            err = None if (isinstance(p, dict) and isinstance(p.get("text"), str) and p["text"].strip()) else "段落缺少 text"
         if err:
             out["dropped"].append({"title": (p or {}).get("title") if isinstance(p, dict) else None,
                                    "reason": err, "text_head": (p.get("text", "")[:80] if isinstance(p, dict) else "")})
             continue
         ev = []
-        for fid in p["facts"]:
-            ev += facts_by_id[fid]["evidence"]
-        out["paragraphs"].append({"title": p.get("title") or "", "text": p["text"].strip(), "facts": p["facts"],
+        fids = p.get("facts") if isinstance(p.get("facts"), list) else []
+        for fid in fids:
+            if fid in facts_by_id:
+                ev += facts_by_id[fid]["evidence"]
+        out["paragraphs"].append({"title": p.get("title") or "", "text": p["text"].strip(), "facts": fids,
                                   "evidence": sorted(set(ev))})
     if not out["paragraphs"]:
-        out["reason"] = "模型的 %d 段输出全部未通过证据校验，已全部丢弃" % len(res["data"]["paragraphs"])
+        out["status"] = "degraded"
+        out["reason"] = "模型的 %d 段输出全部未通过证据校验，已全部丢弃" % len(paras)
+    else:
+        out["status"] = "ok" if not out["dropped"] else "partial"
+        out["reason"] = None
+    return out
+
+
+def make_commentary(rep, llm, guard=True):
+    """返回 commentary 字典：{status, model, call_ids, paragraphs[], dropped[], facts[], reason, guard}。
+
+    status: ok / partial（有段落被丢弃）/ degraded（模型不可用或全部丢弃）/ off。
+    guard=False 只用于 A/B 对照实验（A 组），正常运行永远是 True。
+    """
+    out, paras = call_model(rep, llm)
+    if paras is None:
+        out.pop("_verdicts", None)
         return out
-    out["status"] = "ok" if not out["dropped"] else "partial"
+    filter_paragraphs(out, paras, guard=guard)
+    out.pop("_verdicts", None)
     return out

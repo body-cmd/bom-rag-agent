@@ -12,9 +12,10 @@ from decimal import Decimal
 
 from .alts import find_alternatives
 from .bomparse import parse_bom
-from .checks import check_line, F
+from .checks import check_line, F, EOL_RE
 from .pricing import compute_fee, pick_tier, subtotal, tier_text
 from .trace import sha256_file
+from .verdict import FAIL, PASS, UNMEASURED, outcome as O, line_state, summarize
 from .util import fmt_ts, ts_from_epoch
 
 LIFECYCLE = "无来源，未核实"
@@ -22,12 +23,13 @@ LIFECYCLE = "无来源，未核实"
 
 class Ctx:
     def __init__(self, rules, trace, live, snap, boards=1, no_alt=False, alt_extended=False,
-                 fx=None, command=None):
+                 fx=None, command=None, rules_on=True):
         self.rules, self.trace, self.live, self.snap = rules, trace, live, snap
         self.boards = boards
         self.no_alt = no_alt
         self.alt_extended = alt_extended
         self.fx = fx
+        self.rules_on = rules_on     # False = A/B 对照的 A 组：只检查库存
         self.command = command or []
         self._degr = []
         self._fails = {"3b": [], "3a": []}
@@ -109,18 +111,32 @@ def run_audit(ctx, bom_path):
                "model": r["model"], "footprint": r["footprint"], "ccode": r["ccode"],
                "qty_per_board": r["qty"], "qty_total": (_need(ctx, r["qty"]) if r["qty"] else None),
                "clean_notes": r["notes"], "parse_status": r["status"], "lifecycle": LIFECYCLE,
-               "verdict": None, "findings": [], "library_type": None, "preferred": None,
+               "verdict": None, "findings": [], "outcomes": [], "tri_state": None,
+               "library_declared": r.get("library") or None, "note": r.get("note") or None,
+               "library_type": None, "preferred": None,
                "asm": None, "retail": None, "unit_price": None, "tier_range": None,
                "subtotal": None, "alternatives": None, "suggestion": None, "counted": False}
         if r["status"] == "invalid":
             rec["verdict"] = "无法审计"
             rec["findings"].append(F("BOM-01", "risk", "该行无效：%s。已保留原始行，未参与计价。" % r["reason"], [ev_in]))
+            if ctx.rules_on:
+                rec["outcomes"].append(O("BOM-01", FAIL, "该行无效：%s" % r["reason"], evidence=[ev_in]))
+            else:
+                rec["outcomes"].append(O("STK-01", UNMEASURED, "该行无法解析，没有可查询库存的 C 码", evidence=[ev_in]))
+            rec["tri_state"] = line_state(rec["outcomes"])
             lines.append(rec)
             tr.event("check", "audit.line", {"line": r["line_no"]}, {"verdict": rec["verdict"]}, [ev_in])
             continue
         if not r["ccode"]:
             rec["verdict"] = "无法审计"
             rec["findings"].append(F("BOM-05", "risk", "没有可用 C 码，未参与计价与库存判断。", [ev_in]))
+            if ctx.rules_on:
+                rec["outcomes"].append(O("BOM-05", UNMEASURED, "没有可用 C 码（%s），库存、价格、库类型都无法判定" %
+                                         (r["reason"] or "C 码缺失或格式不合法"), evidence=[ev_in]))
+                if r.get("note") and EOL_RE.search(r["note"]):
+                    rec["outcomes"].append(O("LCY-01", UNMEASURED, "BOM 备注 %r 声称停产/不推荐新设计，无生命周期数据源" % r["note"]))
+            else:
+                rec["outcomes"].append(O("STK-01", UNMEASURED, "没有可用 C 码，库存无法查询", evidence=[ev_in]))
             if ctx.snap and r["model"]:
                 hits = ctx.snap.find_by_model(r["model"], limit=5)
                 if hits:
@@ -134,6 +150,7 @@ def run_audit(ctx, bom_path):
                         [hits[0]["evidence"]]))
                 else:
                     rec["findings"].append(F("BOM-05", "info", "快照中按型号 %r 精确匹配无结果。" % r["model"], []))
+            rec["tri_state"] = line_state(rec["outcomes"])
             lines.append(rec)
             tr.event("check", "audit.line", {"line": r["line_no"]}, {"verdict": rec["verdict"]}, [ev_in])
             continue
@@ -141,8 +158,9 @@ def run_audit(ctx, bom_path):
         code = r["ccode"]
         info = per_code[code]
         need_total = need_by_code[code]
-        verdict, fs, _ = check_line(ctx.rules, r, info["asm"], info["retail"], info["snap"],
-                                    need_total, rec["qty_total"], ctx.boards)
+        verdict, fs, extra = check_line(ctx.rules, r, info["asm"], info["retail"], info["snap"],
+                                        need_total, rec["qty_total"], ctx.boards, rules_on=ctx.rules_on)
+        rec["outcomes"] = list(extra["outcomes"])
         if ctx.snap is not None and ctx.snap.is_subset and info["snap"] is None:
             fs.append(F("SNP-01", "info", "精简快照子集中没有该料号，快照元数据（THT 标志、与实时的一致性比对）未核实。", []))
         rec["verdict"], rec["findings"] = verdict, fs
@@ -172,8 +190,15 @@ def run_audit(ctx, bom_path):
                     "PRC-01", "info",
                     "价格档位按该 C 码累计需求 %d 取档 %s，单价 %s（推定 USD）。" %
                     (need_total, rec["tier_range"], tp[2]), [asm["evidence"]]))
+                if ctx.rules_on:
+                    rec["outcomes"].append(O("PRC-01", PASS, "价格档 %s 单价 %s（币种为推定 USD，未核实）" % (rec["tier_range"], tp[2]),
+                                             evidence=[asm["evidence"]]))
             else:
                 rec["findings"].append(F("PRC-01", "warn", "接口没有返回价格档，价格未核实。", [asm["evidence"]]))
+                if ctx.rules_on:
+                    rec["outcomes"].append(O("PRC-01", UNMEASURED, "接口没有返回价格档（或需求量不在任何档内），价格无法判定",
+                                             evidence=[asm["evidence"]]))
+        rec["tri_state"] = line_state(rec["outcomes"])
         tr.event("check", "audit.line", {"line": r["line_no"], "code": code},
                  {"verdict": verdict, "findings": [f["rule"] for f in fs]},
                  [e for f in fs for e in f["evidence"]])
@@ -214,6 +239,13 @@ def run_audit(ctx, bom_path):
                               "verdict": l["verdict"], **f})
     sev_order = {"block": 0, "risk": 1, "warn": 2}
     risks.sort(key=lambda x: (sev_order.get(x["severity"], 9), x["line_no"]))
+    all_outs = []
+    for l in lines:
+        for o in l["outcomes"]:
+            all_outs.append(dict(o, line_no=l["line_no"], ccode=l["ccode"], designators=l["designators"]))
+    if ctx.rules_on:
+        all_outs.append(O("LCY-01", UNMEASURED, "生命周期（在产/停产）没有数据源（Nexar 未接入），整份 BOM 永久未核实；"
+                          "不计入退出码，否则所有运行的退出码都会固定为 2", permanent=True, line_no=None, ccode=None, designators=[]))
     result = {
         "kind": "audit", "started_at": started, "finished_at": fmt_ts(),
         "inputs": {"bom": os.path.abspath(bom_path), "sha256": sha256_file(bom_path), "boards": ctx.boards},
@@ -232,6 +264,8 @@ def run_audit(ctx, bom_path):
         },
         "risks": risks,
         "verdict_counts": _count([l["verdict"] for l in lines]),
+        "outcomes": all_outs, "verdict": summarize(all_outs),
+        "mode": {"rules_on": ctx.rules_on},
     }
     tr.event("summarize", "audit.summary", {"lines": len(lines)},
              {"verdicts": result["verdict_counts"], "materials": str(materials),

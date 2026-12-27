@@ -5,7 +5,9 @@
 
 合规：只读；不登录；每次请求用全新无 cookie 连接；请求间隔 >= 0.5 秒（默认 0.6）；
 每个请求只发 1 次，不重试；同一路由连续失败 3 次后熔断，本次运行不再请求该路由（降级）。
-不触碰订单、购物车、账号接口。User-Agent 如实标明工具身份，不伪装浏览器。
+不触碰订单、购物车、账号接口：运行时有端点白名单（assert_request_allowed），doctor 带静态自检（readonly.py）。
+注意：3b 端点路径里含 shoppingCart / order 字样，那是该站接口的命名空间；实际调用的是 selectSmtComponentList（只读查询，
+请求体只有关键词和分页），工具不会调用任何新增/修改/提交类接口。User-Agent 如实标明工具身份，不伪装浏览器。
 """
 import json
 import os
@@ -24,6 +26,29 @@ URL_ASSEMBLY = ("https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/"
 MIN_INTERVAL = 0.6          # 秒，要求 >= 0.5
 MAX_CONSECUTIVE_FAILS = 3
 CODE_RE = re.compile(r"^C\d{2,9}$")
+
+# 运行时只读白名单：_http 只放行这两个端点，其余一律抛 ReadOnlyViolation（不发请求）。
+# 方法也受限：3b 只允许 POST 到固定 URL（请求体只有 keyword/currentPage/pageSize 的查询），3a 只允许 GET 商品详情。
+READONLY_ENDPOINTS = (
+    ("POST", "exact", URL_ASSEMBLY),
+    ("GET", "prefix", URL_RETAIL % ""),
+)
+
+
+class ReadOnlyViolation(RuntimeError):
+    """试图访问白名单之外的地址或使用白名单之外的方法。"""
+
+
+def assert_request_allowed(method, url):
+    for m, mode, target in READONLY_ENDPOINTS:
+        if method != m:
+            continue
+        if mode == "exact" and url == target:
+            return
+        if mode == "prefix" and url.startswith(target) and CODE_RE.match(url[len(target):] or ""):
+            return
+    raise ReadOnlyViolation("只读契约：不允许 %s %s（白名单只有 3a 商品详情 GET 与 3b 装配库存查询 POST）" % (method, url[:120]))
+
 
 # 响应里可能夹带带签名/令牌的临时链接，落盘前清除
 _SIGNED_RE = re.compile(r"(x-oss-security-token|x-oss-signature|X-Amz-Signature|Signature=)", re.I)
@@ -72,6 +97,7 @@ class LiveClient:
             self._last = time.time()
 
     def _http(self, method, url, body=None, headers=None):
+        assert_request_allowed(method, url)   # 先检查白名单，再限速、再发请求
         self._wait()
         self.requests_made += 1
         hdrs = {"User-Agent": TOOL_UA, "Accept": "application/json"}

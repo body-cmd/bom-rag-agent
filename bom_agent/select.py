@@ -13,6 +13,7 @@ from .alts import CAUTION
 from .categories import SPECS, check_ldo, compare_alternative
 from .pricing import pick_tier
 from .util import fmt_ts, norm_model, norm_package, ts_from_epoch
+from .verdict import FAIL, PASS, UNMEASURED, outcome as O, summarize
 
 VERIFY_BUDGET = 8      # 先核实的候选数
 HARD_CAP = 20          # 通过数不足时最多继续核实到的候选数
@@ -207,7 +208,22 @@ def run_select(ctx, req):
             if d.get(k) is not None:
                 d[k] = str(d[k])
         res_ser.append(d)
+    state_of = {"pass": PASS, "fail": FAIL, "unverified": UNMEASURED}
+    outs = []
+    for c in top:
+        for k in c["constraints"]:
+            outs.append(O(k["rule"], state_of[k["result"]], "%s：需求 %s，实际 %s（%s）" % (
+                k["name"], k["required"], k["actual"], k["note"]), evidence=[k.get("evidence")], code=c["code"], rank=c["rank"]))
+        if c["live_verified"]:
+            outs.append(O("STK-01", PASS, "装配库存 %s ≥ 需求 %d" % (c["stock"], qty), evidence=[c["evidence"]["live"]],
+                          code=c["code"], rank=c["rank"]))
+        else:
+            outs.append(O("STK-01", UNMEASURED, "没有实时装配库存，库存、价格、库类型都未核实", evidence=[c["evidence"]["live"]],
+                          code=c["code"], rank=c["rank"]))
+    outs.append(O("RNK-01", PASS if top else FAIL, ("给出 %d 个带引用排序的候选" % len(top)) if top else "没有任何候选通过全部硬约束与实时核实"))
+    outs.append(O("LCY-01", UNMEASURED, "生命周期没有数据源（Nexar 未接入），永久未核实；不计入退出码", permanent=True))
     return {
+        "outcomes": outs, "verdict": summarize(outs),
         "kind": "select", "started_at": started, "finished_at": fmt_ts(),
         "requirement": {k: (str(v) if isinstance(v, Decimal) else v) for k, v in req.items() if k != "raw"},
         "requirement_raw": req["raw"],
