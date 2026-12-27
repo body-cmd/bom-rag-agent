@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """多模型验证：同一批自然语言需求，用多个模型解析，与人工标注的期望对照。只解析，不检索，不访问元器件接口。
 
-用法：multi_model_check.py [输出 Markdown 路径]
+用法：multi_model_check.py [输出 Markdown 路径] [--models id1,id2]   --models 只测指定模型（默认测全部 4 个）
 每次模型调用都有运行记录（runs/multi-model-<时间>/llm_calls.jsonl）。
 """
 import os
@@ -40,7 +40,13 @@ def same(a, b):
 
 
 def main():
-    out_md = sys.argv[1] if len(sys.argv) > 1 else None
+    args = [a for a in sys.argv[1:]]
+    models = MODELS
+    if "--models" in args:
+        i = args.index("--models")
+        models = args[i + 1].split(",")
+        del args[i:i + 2]
+    out_md = args[0] if args else None
     run_dir = os.path.join(ROOT, "runs", "multi-model-" + now_bj().strftime("%Y%m%d-%H%M%S"))
     os.makedirs(run_dir, exist_ok=True)
     lines = ["# 多模型验证：自然语言需求解析", "",
@@ -49,7 +55,7 @@ def main():
              "| 需求 | 模型 | 返回模型 | 调用 | 字段匹配 | 不一致字段 | 备注 |", "|---|---|---|---|---|---|---|"]
     total = ok = 0
     for text, exp in CASES:
-        for m in MODELS:
+        for m in models:
             llm = LlmClient(run_dir, model=m)
             time.sleep(1.5)
             try:

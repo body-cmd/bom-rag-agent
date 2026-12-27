@@ -135,9 +135,11 @@ L0002 report_commentary 2026-12-27 12:59:15 UTC+8  auto/deepseek-v4.1-flash -> g
 
 ## 5. 多模型验证记录
 
+逐模型台账（模型 id、验证日期、两处接入点各自结果、qwen 重试记录）见 `docs/multi-model-ledger.md`。
+
 | 记录 | 内容 | 结果 |
 |---|---|---|
-| `docs/week3-evidence/multi_model_parse.md` | 4 条自然语言需求（含 1 条反例）× 4 个模型的需求解析 | deepseek-v4.1-flash、glm-5.3-flash、minimax-m3.1-flash 全部字段与人工标注一致；反例（原文没写器件类别）所有模型都未能让程序编造类别，程序按预期拒绝并要求补充；qwen3.8-flash 网关返回 HTTP 429，降级为纯规则 |
+| `docs/week3-evidence/multi_model_parse.md` | 5 条需求（4 条正例 + 1 条反例）× 4 个模型的需求解析 | deepseek-v4.1-flash、glm-5.3-flash、minimax-m3.1-flash 正例全部字段与人工标注一致；反例（原文没写器件类别）所有模型都未能让程序编造类别，程序按预期拒绝并要求补充；qwen3.8-flash 网关返回 HTTP 429，降级为纯规则 |
 | `docs/week3-evidence/multi_model_commentary.md` | 同一份 TC5 事实清单 × 4 个模型的解读段 | 三个可用模型的解读全部通过证据校验（5/4/5 段，丢弃 0）；qwen3.8-flash 同样被限流并降级 |
 
 ## 6. 已知限制
@@ -147,4 +149,4 @@ L0002 report_commentary 2026-12-27 12:59:15 UTC+8  auto/deepseek-v4.1-flash -> g
 3. 校验是「文本落地」，不是「语义正确」：一句话里的数字都在事实清单里，不代表这句话的逻辑一定正确。结论词冲突检测只覆盖单句只含一个料号的情形。
 4. 需求解析只支持 LDO（固定输出）、贴片电阻、MLCC。「库存要多」「价格最低」这类偏好目前被忽略，没有对应约束。
 5. 模型调用不是逐字可复现：live 模式下同一输入的输出可能不同（温度 0 只降低波动）。可复现靠 `--replay` 和 `llm/` 记录。
-6. qwen3.8-flash 在测试时被网关限流，没有获得该模型的有效结果。
+6. qwen3.8-flash 两处接入点都没有取得有效结果：首次和第 4 周重试都是 HTTP 429，原因是网关路由到的上游账号额度用尽（0 / 0 credits），不是短时限流。逐模型的验证日期与结果见 `docs/multi-model-ledger.md`。
