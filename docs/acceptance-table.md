@@ -33,7 +33,7 @@
 
 | 事项 | 状态 | 说明 | 卡在谁 |
 |---|---|---|---|
-| **Release v0.1.0** | **已完成**（2026-12-27） | <https://github.com/body-cmd/bom-rag-agent/releases/tag/v0.1.0>；tag 指向 `6d1bfcc`（含中文数量词修复 `3dac8b1`、任务卡重跑、评审导览），CI 全绿后所打，非草稿非预发布。说明写清四件套（doctor/audit/select/report）、verify 两步校验、三态裁决、多模型状态（如实：deepseek 与 minimax 全部 PASS、glm 解说卡 R7 有 1 项 FAIL、qwen 待验证）与已知限制链接。版本号单一来源是 `bom_agent/util.py` 的 `VERSION`（`--version` 输出 `bom-agent 0.1.0`），README、验收表、导览只写 v0.1.0，与 Release 对齐 | 无 |
+| **Release v0.1.0** | **已完成**（2026-12-27） | <https://github.com/body-cmd/bom-rag-agent/releases/tag/v0.1.0>；tag 指向 `6d34fdb`（第 5 周完成版基线；最初打在 `6d1bfcc`，已按用户决定删重建修回基线），CI 全绿后所打，非草稿非预发布。说明写清四件套（doctor/audit/select/report）、verify 两步校验、三态裁决、多模型状态（如实：该基线口径为 deepseek 与 glm 全部 PASS、minimax 解析卡 P3 有 1 项 FAIL、qwen 待验证；修复与重跑结果见 main 台账）与已知限制链接。版本号单一来源是 `bom_agent/util.py` 的 `VERSION`（`--version` 输出 `bom-agent 0.1.0`），README、验收表、导览只写 v0.1.0，与 Release 对齐 | 无 |
 | 费用三项（¥20/种来源；优选扩展库是否计费；3b 价格币种） | **待用户确认**，按要求保持现状 | 报告里全部标「未核实」，并给出另一口径的数字（优选扩展库也计费时为 80 元而非 60 元） | 用户 |
 | 报名立项 | **待用户操作** | 需要用户的嘉立创账号 | 用户 |
 | 官方 Open API 申请 | **待用户操作** | <https://api.jlcpcb.com>；审核看订单历史，不保证通过；未获批前路 3 是非官方接口 | 用户 |
