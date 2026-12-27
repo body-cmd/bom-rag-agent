@@ -9,7 +9,7 @@
 import re
 from decimal import Decimal
 
-from .req import ReqError, _norm_pkg, complete, extract_text
+from .req import ReqError, _norm_pkg, chinese_qty, complete, extract_text
 from .util import parse_quantity
 
 SYSTEM = (
@@ -84,7 +84,11 @@ def _grounded(field, v, text):
         mant = re.match(r"\d+(?:\.\d+)?", str(v).strip())
         return bool(mant) and Decimal(mant.group(0)) in _text_numbers(text)
     if field == "qty":
-        return Decimal(str(v)) in _text_numbers(text)
+        d = Decimal(str(v))
+        if d in _text_numbers(text):
+            return True
+        cq = chinese_qty(text)     # 「一颗」=1 这类中文数量词也是原文依据
+        return cq is not None and Decimal(cq[0]) == d
     return _grounded_number(v, text)
 
 
@@ -155,7 +159,12 @@ def parse_nl(text, llm, src="text"):
             if _same(rv, lv_used):
                 adopted, basis = rv, "模型与规则一致"
             else:
-                adopted, basis = rv, "冲突：以原文规则抽取为准"
+                adopted = rv
+                basis = "冲突：以原文规则抽取为准"
+                if f == "qty":
+                    cq = chinese_qty(text)
+                    if cq is not None and cq[0] == rv:
+                        basis = "冲突：原文数量词「%s」即 %d，以原文为准（模型给出 %s）" % (cq[1], cq[0], lv_used)
         elif rv is not None:
             adopted = rv
             basis = basis or ("规则抽取（模型未给出）" if info["used_llm"] else "规则抽取（纯规则模式）")

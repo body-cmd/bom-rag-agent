@@ -13,6 +13,48 @@ VV_RE = re.compile(r"(\d+(?:\.\d+)?)\s*V\s*(?:→|->|-->|到|转|至|to)\s*(\d+(
 I_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(mA|A)\b", re.I)
 QTY_RE = re.compile(r"(?:数量|qty|x|×)\s*[:=]?\s*(\d+)", re.I)
 
+# 中文数量词：「一颗」「两个」「十五片」「2000 个」。量词限于元件计数常用字，
+# 不把「5 伏」「500 毫安」这类带单位的数值当成数量。
+_CN_DIGITS = {"零": 0, "一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5,
+              "六": 6, "七": 7, "八": 8, "九": 9}
+_CN_UNITS = {"十": 10, "百": 100, "千": 1000}
+QTY_WORD_RE = re.compile(r"([零一二两三四五六七八九十百千万]+|\d+)\s*([颗个只支片块枚])")
+
+
+def parse_cn_numeral(s):
+    """中文数字 → 整数：「一」→1、「两」→2、「十五」→15、「一百零五」→105、「三万二千」→32000。非法输入返回 None。"""
+    if not s:
+        return None
+    if "万" in s:
+        left, _, right = s.partition("万")
+        lv = parse_cn_numeral(left)
+        rv = parse_cn_numeral(right) if right else 0
+        if lv is None or rv is None:
+            return None
+        return lv * 10000 + rv
+    total, number = 0, 0
+    for ch in s:
+        if ch in _CN_DIGITS:
+            number = _CN_DIGITS[ch]
+        elif ch in _CN_UNITS:
+            total += (number or 1) * _CN_UNITS[ch]   # 「十五」= 10+5、「一百」= 100
+            number = 0
+        else:
+            return None
+    return total + number
+
+
+def chinese_qty(text):
+    """原文里第一个「数词 + 量词」数量词。返回 (数值, 原文片段)，没有则返回 None。"""
+    m = QTY_WORD_RE.search(text)
+    if not m:
+        return None
+    token = m.group(1)
+    if token[0].isdigit():
+        return int(token), m.group(0)
+    v = parse_cn_numeral(token)
+    return (v, m.group(0)) if v is not None else None
+
 
 class ReqError(Exception):
     pass
@@ -79,6 +121,10 @@ def extract_text(text):
     m = QTY_RE.search(text)
     if m:
         req["qty"] = int(m.group(1))
+    else:
+        qw = chinese_qty(text)     # 「一颗」「两颗」「2000 个」等中文数量词，确定性兜底
+        if qw is not None:
+            req["qty"] = qw[0]
     if re.search(r"LDO|线性稳压|低压差", text, re.I) or (req["vin"] and req["vout"]):
         req["category"] = "ldo"
     elif re.search(r"电阻|resistor", text, re.I):
