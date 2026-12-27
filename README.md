@@ -8,25 +8,88 @@
 
 仓库：<https://github.com/body-cmd/bom-rag-agent>
 
-只读工具：不登录任何账号，不复用会话，不碰订单、购物车和账号区，不调用下单接口。核心只用 Python 标准库。
+**只读契约：全流程只读，不调用下单、购物车、登录、支付接口。** 运行时有端点白名单，`doctor` 每次运行都做静态自检并打印声明（细节见下文「只读契约」）。核心只用 Python 标准库。
+
+## 状态
+
+**已完成：**
+- 命令行 `doctor / audit / select / report / verify` 全部可用，数据层三路（装配库存、零售库存、快照）与降级路径都实测过。
+- 三态裁决（PASS / FAIL / UNMEASURED，退出码 0 / 1 / 2）覆盖 audit、select、report、doctor，缺数据一律 UNMEASURED。
+- 证据链可证伪：每次运行写 `manifest.json`，`bom-agent verify` 重算原始响应哈希并把报告里的库存、价格回溯到原始字段，对不上就退出 1。
+- 规则库 30 条，官方来源的 11 条带逐字引文并与摘录文件对账，5 条经验规则写明数值限定。
+- 6 个测试用例（TC6 是合成数据的变异 BOM 故障注入集，CI 里能跑）、82 个单元测试，CI 在 Python 3.10 与 3.12 上运行。
+- 大模型接在两处并有护栏；4 个模型跑过两张任务卡，同模型 A/B 对照已出报告。
+
+**未完成：**
+- 生命周期（在产/停产）没有数据源（未接入 Nexar），所有行写「无来源，未核实」。
+- 官方 Open API 未接入（没有凭证），实时数据来自两个非官方的免登录接口，可能随时变更。
+- 演示视频待录制，话题发布与报名立项待用户操作；费用三项（见下文）待用户确认。
+- qwen3.8-flash 因上游账号额度用尽（HTTP 429）没有取得有效结果，状态是「待验证」。
+
+## 目标与验收方法
+
+| 编号 | 目标 | 验收方法（命令 → 期望） |
+|---|---|---|
+| G1 | 证据链可证伪：报告里每个库存、价格都能回溯到原始响应字段，原始响应被改动或删除能被发现 | `bom-agent verify --run <运行目录>` → 退出 0；改动或删除任一原始响应后退出 1（`python3 -m unittest tests.test_verdict_manifest`） |
+| G2 | 三态裁决：缺数据不冒充通过，裁决与退出码绑定 | `test_cases/tc6_mutants/run.sh` → 变异 BOM 退出 1、干净 BOM 退出 0、只含未测类变异的 BOM 退出 2；全部断言通过 |
+| G3 | 规则可追溯：官方来源的规则带逐字引文，每条规则有正例、反例、检查方法 | `python3 -m unittest tests.test_rules_quality` → 引文与 `rules/excerpts/` 对不上就报错 |
+| G4 | 大模型不编造：模型只能引用证据，护栏的收益与代价有实测 | `python3 scripts/ab_experiment.py`（A/B 对照）、`python3 scripts/model_taskcards.py`（多模型任务卡）；结果见 `docs/ab-report.md`、`docs/multi-model-ledger.md` |
+| G5 | 只读，且不分发 LCSC 数据 | `./bom-agent doctor` 打印 `DOC-READONLY` 自检行；`python3 scripts/scan_secrets.py` 无命中；`.gitignore` 排除来源于 LCSC/JLCPCB 的数据文件 |
+
+## 最新实测数字（2026-12-27）
+
+以下数字都由命令实测得到，单一来源是 `docs/measured-numbers.json`，`python3 scripts/check_numbers.py` 核对全仓库文档与它一致。
+
+| 项目 | 数字 | 怎么得到 |
+|---|---|---|
+| 单元测试 | 82 个（CI 没有本地数据时 5 个自动跳过） | `python3 -m unittest discover -s tests` |
+| 用例断言 | 共 359 条断言，6 个用例全部通过 | `test_cases/run_all.sh --replay` |
+| 变异 BOM 故障注入（TC6） | 10 种注入故障全部检出且三态正确（召回 10/10）；6 行全部正确的对照 BOM 误报 0 | `test_cases/tc6_mutants/run.sh` |
+| A/B：规则检查层 | 漏检 7/11 → 0/11；完整检出的变异 3/10 → 10/10；变异行上的多余项 2 → 0 | `python3 scripts/ab_experiment.py`，详见 `docs/ab-report.md` |
+| A/B：解读证据校验层（deepseek-v4.1-flash，N=10 × 2 条件） | 正常提示词：模型 42 段，越界 0，两组无差别；压力提示词：A 组 2 段越界、B 组 0，校验层误伤 9/46 段 | 同上 |
+| verify 负例 | 改动一个响应、只加一个空行、删除一个响应、改报告里的库存/单价/零售库存，均被发现（退出 1）；没有清单退出 2 | `python3 -m unittest tests.test_verdict_manifest` |
+| 规则 | 30 条，其中官方来源 11 条（带逐字引文）、经验规则 5 条（带数值限定） | `python3 -m unittest tests.test_rules_quality` |
+| 多模型任务卡 | 4 个模型：2 个全部项目 PASS，1 个有 1 项 FAIL，1 个因上游额度用尽全部 UNMEASURED | `python3 scripts/model_taskcards.py`，详见 `docs/multi-model-ledger.md` |
 
 ## 它做什么
 
 | 命令 | 作用 |
 |---|---|
-| `bom-agent doctor` | 检查数据层是否可用：实时装配库存、实时零售库存、快照、官方 API 凭证、规则库 |
-| `bom-agent audit --bom x.csv` | 逐行可贴性审计：基础/扩展库、装配库存、分档价格、小计、替代费、风险清单、缺货替代件 |
+| `bom-agent doctor` | 检查数据层与只读契约：实时装配库存、实时零售库存、快照、官方 API 凭证、规则库、`DOC-READONLY` 自检；每项带 rule_id 与三态 |
+| `bom-agent audit --bom x.csv` | 逐行可贴性审计：基础/扩展库、装配库存、分档价格、小计、替代费、风险清单、缺货替代件；每行带三态与 rule_id |
 | `bom-agent select --req "<需求>"` | 按约束检索，给出 3 个带引用排序的候选；需求可以是自然语言，大模型解析后打印核对表 |
-| `bom-agent report --run <目录>` | 渲染 Markdown + JSON 报告，独立重算价格和替代费，并生成只引用证据的模型解读段 |
+| `bom-agent report --run <目录>` | 渲染 Markdown + JSON 报告，独立重算价格和替代费，并生成只引用证据的模型解读段；`--verify` 同时做 manifest 两步校验 |
+| `bom-agent verify --run <目录>` | 证据链两步校验：重算原始响应 SHA256；报告里每个库存、价格数值必须能在对应原始响应的字段里找到 |
+
+**退出码**（`audit`、`select`、`report --verify`、`verify`、`doctor` 一致）：
+
+| 退出码 | 含义 |
+|---|---|
+| 0 | PASS：全部门控检查项通过 |
+| 1 | FAIL：至少一个门控检查项被证据判定为不通过（`verify` 里是哈希或数值对不上） |
+| 2 | UNMEASURED：没有 FAIL，但至少一个门控检查项因数据缺失或接口失败无法判定。**不是通过** |
+| 64 / 65 / 66 / 70 | 工具没能给出裁决：用法错误 / 输入数据错误 / 环境缺失（快照、运行记录）/ 内部错误 |
+
+只有 0 / 1 / 2 是裁决。非门控的咨询项（如库存余量偏低）和永久性未核实项（全局生命周期）只显示，不改变退出码，否则所有运行的退出码都会固定为 2。
 
 ## 快速开始
 
 只需要 Python 3（开发环境 3.12，CI 验证 3.10 和 3.12），没有第三方依赖。
 
-**A. 先试跑（需要网络和 4.1 GB 快照）**
+**A. 不联网，30 秒看到三态裁决（合成数据，CI 里跑的就是它）**
 
 ```bash
 git clone https://github.com/body-cmd/bom-rag-agent.git && cd bom-rag-agent
+python3 -m unittest discover -s tests          # 82 个单元测试，不联网
+test_cases/tc6_mutants/run.sh                  # 变异 BOM 故障注入集：91 条断言
+./bom-agent audit --bom test_cases/tc6_mutants/input_mutants.csv --replay test_cases/tc6_mutants/synthetic \
+    --no-snapshot --no-retail --out /tmp/demo; echo "退出码 $?"
+./bom-agent report --run /tmp/demo --llm off && ./bom-agent verify --run /tmp/demo
+```
+
+**B. 查真实数据（需要网络和 4.1 GB 快照）**
+
+```bash
 scripts/fetch_snapshot.sh                                   # 下载公开快照（约 495 MB，解压 4.1 GB）到 data/
 export BOM_AGENT_SNAPSHOT=$PWD/data/jlcparts-<日期>/cache.sqlite3
 
@@ -36,43 +99,70 @@ export BOM_AGENT_SNAPSHOT=$PWD/data/jlcparts-<日期>/cache.sqlite3
 ./bom-agent report --run runs/<上面输出的运行目录> --verify
 ```
 
-大模型是可选的：默认用本机 OpenAI 兼容网关，别的环境设置 `BOM_AGENT_LLM_BASE_URL` / `BOM_AGENT_LLM_MODEL`；
-没有模型也能跑，会降级为纯规则，并在报告里写明。
+大模型是可选的：默认用本机 OpenAI 兼容网关，别的环境设置 `BOM_AGENT_LLM_BASE_URL` / `BOM_AGENT_LLM_MODEL`；没有模型也能跑，会降级为纯规则，并在报告里写明。
 
-**B. 跑测试用例**
+**C. 跑全部 6 个用例**
 
 ```bash
-python3 -m unittest discover -s tests       # 35 个单元测试，不联网，随时可跑
-test_cases/run_all.sh                       # 5 个用例，实时（只读接口；TC4/TC5 会调用大模型）
+test_cases/run_all.sh                       # 实时（只读接口；TC4/TC5 会调用大模型）
 test_cases/run_all.sh --record              # 同上，并在本机生成回放数据
 scripts/build_snapshot_subset.py            # 可选：生成精简快照子集，让回放不再依赖全量快照
 test_cases/run_all.sh --replay              # 之后离线回放，不访问网络和模型
 ```
 
-回放数据（接口原始响应、模型调用记录、精简快照子集）源自 LCSC/JLCPCB，按其条款**不随仓库分发**，由 `--record` 和 `build_snapshot_subset.py` 在你本机生成，生成顺序见 `docs/reproduce.md` 和 `fixtures/README.md`。
+回放数据（接口原始响应、模型调用记录、精简快照子集）源自 LCSC/JLCPCB，按其条款**不随仓库分发**，由 `--record` 和 `build_snapshot_subset.py` 在你本机生成，顺序见 `docs/reproduce.md` 和 `fixtures/README.md`。TC6 用的是提交在仓库里的合成数据，不受此限。
 
-常用选项：`--boards N`、`--no-alt`、`--alt-extended`（为需计费的扩展库行找免替代费候选）、`--no-retail`、
-`--llm auto|on|off`、`--llm-model`、`--parse-only`（只看模型把需求解析成了什么）、`--fx 7.2`（用户提供汇率，仅用于折合展示）。
+常用选项：`--boards N`、`--no-alt`、`--alt-extended`（为需计费的扩展库行找免替代费候选）、`--no-retail`、`--llm auto|on|off`、`--llm-model`、`--parse-only`（只看模型把需求解析成了什么）、`--fx 7.2`（用户提供汇率，仅用于折合展示）。A/B 对照用的开关：`audit --no-rules`、`report --no-guard`（输出不得作为正式报告）。
+
+BOM 的可选列：`Library`/库类型（声明基础库或扩展库，与接口比对，不一致记 `LIB-01` FAIL）、`Note`/备注（写了停产/EOL 之类，记行级 `LCY-01` UNMEASURED：本工具没有生命周期数据源，只能标记，不下结论）。
 
 ## 怎么做的
 
 ```
 解析清洗 BOM ─► 逐 C 码：检索（快照元数据 → 3b 装配库存 → 3a 零售库存）
-             ─► 约束检查（规则库 30 条，每条带 source）
+             ─► 约束检查（规则库 30 条，每条带 source；每个检查项输出 rule_id + 三态）
              ─► 缺货/库存不足 → 快照找替代候选 → 实时核实 → 参数比对 → 带引用排序
-             ─► 汇总：分档价格、替代费、风险清单 ─► 报告 ─► 模型解读段（逐句核对证据）
+             ─► 汇总：分档价格、替代费、风险清单、总裁决 ─► 报告 ─► 模型解读段（逐句核对证据）
+             ─► manifest.json：原始响应哈希 + 字段路径索引 ─► verify 两步校验
 ```
 
 每一步写入 `trace.jsonl`，每个数据点有证据编号，接口原始响应在 `raw/`，每次模型调用在 `llm_calls.jsonl`。
+
+**三态裁决。** 每个检查项是 `{rule_id, state, gating, permanent}`。缺数据、接口失败、没有来源一律 UNMEASURED，绝不并入 PASS，也不冒充 FAIL。汇总规则：门控项有 FAIL → FAIL；否则有 UNMEASURED → UNMEASURED；否则 PASS。规则编号就是规则库里的编号，报告里有按 rule_id 汇总的表和所有非 PASS 项的清单。
+
+**证据链两步校验。** `manifest.json` 记录每个原始响应的 SHA256 和字段路径索引（不含接口数值，所以清单本身可以公开）。`verify` 第 1 步重算哈希；第 2 步把报告里每个库存、价格、单价回溯到对应原始响应的字段，数值必须相等。改动或删除响应、改报告里的数字都会被发现；没有清单时返回 UNMEASURED。样例清单（合成数据）见 `docs/examples/`。
 
 **大模型接在两处**（不是摆设）：
 
 1. `select` 的自然语言需求：模型抽取约束，每个值必须能在原文里找到依据，否则丢弃；与规则抽取冲突时以原文为准；解析结果打印出来供核对。
 2. `report` 的解读段：模型只能用「事实清单」里的料号和数字；含编造料号、编造数字、生命周期断言、「可直接替换」断言、或与证据判定冲突的段落整段丢弃并写明原因。
 
-模型不可用时降级为纯规则模式，报告里写明。详见 `docs/week3-llm.md`。
+模型不可用时降级为纯规则模式，报告里写明。详见 `docs/week3-llm.md`（第 3 周记录）。
 
-**多模型验证**：三个模型（deepseek-v4.1-flash、glm-5.3-flash、minimax-m3.1-flash）在两处接入点都通过；qwen3.8-flash 因上游账号额度用尽（HTTP 429），两次验证都没有取得有效结果，状态是「待验证」。逐模型台账（模型 id、验证日期、两处各自结果）见 `docs/multi-model-ledger.md`。
+**多模型验证**：两张固定任务卡（select 解析卡、report 解说卡），每项有量化标准，每个模型逐项 PASS/FAIL/UNMEASURED，并记录实际模型 id、temperature、max_tokens、日期。同一工作版本跑全部厂商，不为单个厂商改代码，失败如实记录。4 个模型的结果见 `docs/multi-model-ledger.md`。
+
+## 只读契约
+
+**全流程只读，不调用下单、购物车、登录、支付接口。** 这是写进代码的契约，不只是承诺：
+
+1. **运行时白名单**：`bom_agent/live.py` 的 `assert_request_allowed` 在发出任何请求之前检查，只放行两个端点：3a 商品详情（GET）和 3b 装配库存查询（POST，请求体只有关键词和分页）。白名单外的地址、方法一律抛 `ReadOnlyViolation`，请求不会发出。
+2. **静态自检**：`bom_agent/readonly.py` 机械检查源码：端点的操作段必须是只读动词、不含 add/create/submit/pay/login/order 等禁用词；网络库只允许在 `live.py` 和 `llm.py` 导入。`doctor` 每次运行都执行并打印 `DOC-READONLY` 一行；失败则 `doctor` 退出 1。
+3. **如实披露一个字面量**：3b 端点的路径是 `.../overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList/v2`，路径里含 `order`、`shoppingCart` 字样。这是该站接口的命名空间；实际调用的 `selectSmtComponentList` 是只读的元件查询。自检因此只检查**操作段**，不假装路径里没有这些词。
+4. 其余约束沿用第 2 周：每次请求用全新无 cookie 连接，不登录、不复用会话；间隔 ≥ 0.6 秒，每个请求只发 1 次不重试，同一路由连续失败 3 次后熔断；User-Agent 如实标明工具身份。
+
+自检证明的是**本仓库代码**只访问白名单端点；它不证明对方站点的接口在服务器端没有副作用。
+
+## 本工具不证明什么
+
+- **不证明接口数据真实或正确。** `verify` 证明的是「报告里的数字与保存下来的原始响应一致，且原始响应自清单生成后没被改动」。清单由同一个进程生成，没有第三方签名；有人同时改响应、清单和报告，`verify` 发现不了。
+- **不证明下单时库存还在、价格不变。** 实时查询只代表查询那一刻；报告逐行写了查询时间。
+- **不证明价格币种与下单价。** 3b 价格没有币种字段，按 USD 推定、未核实；实际价格以嘉立创下单页为准，且不含 PCB、钢网、开机费、焊点费、X-ray 费。
+- **不证明替代件可以直接替换。** 参数相同不等于可直接替换：属性表不含引脚排列、热设计、外围要求和认证。
+- **不证明元件在产。** 生命周期没有数据源，永久 UNMEASURED。
+- **PASS 不等于订单会成功。** PASS 只表示本工具实现的检查项都通过；规则库只有 30 条，没覆盖的故障类型（引脚定义、电气参数等）看不见。
+- **TC6 的召回 10/10 不是真实 BOM 的召回率。** 10 种变异是照着规则库设计的。
+- **不证明模型输出语义正确。** 校验的是文字能否落到证据上，不是推理对不对。
+- **UNMEASURED 不是通过。** 它的意思是「没测到」。
 
 ## 数据来源与时效
 
@@ -84,7 +174,7 @@ test_cases/run_all.sh --replay              # 之后离线回放，不访问网�
 | 官方 Open API | `open.jlcpcb.com` | 备用。尚未申请，未配置，MVP 不发起签名请求 |
 | 生命周期（在产/停产） | 无 | **无来源，未核实**。未接入 Nexar，不由模型推断 |
 
-实时接口是网站前端使用的公开接口，不是官方文档化的 API，可能随时变更；失败时程序降级并在报告里写明，不重试轰炸（每个请求只发 1 次，间隔 ≥ 0.6 秒，同一路由连续失败 3 次后熔断）。
+实时接口是网站前端使用的公开接口，不是官方文档化的 API，可能随时变更；失败时程序降级并在报告里写明，不重试轰炸。
 
 ## 费用参数：未核实声明
 
@@ -98,53 +188,56 @@ test_cases/run_all.sh --replay              # 之后离线回放，不访问网�
 
 ## 已知限制
 
-- **生命周期**：无来源，未核实。未接入 Nexar，不由模型推断在产/停产。
-- **官方 Open API 未接入**：没有凭证，`doctor` 报「未配置」，不发起签名请求；实时数据来自两个免登录的非官方接口，可能随时变更。
-- **币种**：物料价格（`jlcpcb.com` 接口无币种字段）按 USD 推定，**未核实**，报告里每处都带脚注；替代费是人民币，二者不换算。
-- 替代件只分「建议验证 / 需人工复核」两档，**参数相同不等于可直接替换**：属性表不含引脚排列、热设计、外围要求和认证，必须对照数据手册。
-- 替代件的关键参数只登记了贴片电阻、MLCC、LDO；其他类目只做保守的逐项相同比对，一律「需人工复核」。
-- `select` 只支持 LDO（固定输出）、贴片电阻、MLCC；「库存要多」「价格最低」这类偏好暂不支持。
-- 价格不含 PCB、钢网、开机费、焊点费、X-ray 费；按同一 C 码的累计需求量取档，实际下单价以嘉立创下单页为准。
-- 只支持 CSV 格式的 BOM。
-- 大模型输出不是逐字可复现的（靠 `--replay` 复现）；校验的是「文本落地」，不是「语义正确」。
+完整的四部分清单（明确不做 / 模型兼容性 / 其他已知限制 / 实测踩坑录）见 [`docs/limitations.md`](docs/limitations.md)。最重要的几条：
+
+- 生命周期无来源；官方 Open API 未接入；价格币种按 USD 推定。
+- 替代件只分「建议验证 / 需人工复核」两档，参数相同不等于可直接替换；关键参数只登记了贴片电阻、MLCC、LDO。
+- `select` 只支持 LDO（固定输出）、贴片电阻、MLCC。
+- 只支持 CSV 格式的 BOM；C 码格式按 C + 2–9 位数字，10 位 C 码当前会被忽略（记 UNMEASURED，见 BOM-05 的数值限定）。
 - 不画原理图/PCB，不做布局布线、DRC、SI/PI 仿真，不下单。
 
 ## 测试
 
 | 用例 | 内容 | 断言 |
 |---|---|---|
-| TC1 | STM32 最小系统 BOM 可贴性审计（含 malformed 行、非法字符、4 个扩展库件） | 49 |
-| TC2 | 需求选型：5V→3.3V/500mA，SOT-223，基础库优先 | 40 |
-| TC3 | 缺货/低库存风险复核 + 替代件 | 37 |
-| TC4 | 自然语言选型端到端：模型解析的约束与 TC2 的结构化输入一致、候选一致；模型调用记录与解读段校验 | 39 |
-| TC5 | 替代件复核：档位与独立重算一致、共有属性逐项相同；解读段只引用证据 | 31 |
+| TC1 | STM32 最小系统 BOM 可贴性审计（含 malformed 行、非法字符、4 个扩展库件） | 62 |
+| TC2 | 需求选型：5V→3.3V/500mA，SOT-223，基础库优先 | 51 |
+| TC3 | 缺货/低库存风险复核 + 替代件 | 50 |
+| TC4 | 自然语言选型端到端：模型解析的约束与 TC2 的结构化输入一致、候选一致；模型调用记录与解读段校验 | 61 |
+| TC5 | 替代件复核：档位与独立重算一致、共有属性逐项相同；解读段只引用证据 | 44 |
+| TC6 | 变异 BOM 故障注入集（合成数据）：10 种注入故障 + 6 行全对的对照 BOM；三态、退出码、证据链 | 91 |
 
-开发机上实时与回放结果一致，共 196 条断言全部通过；另有 35 个单元测试（含 16 个用桩模型模拟「模型胡说」的护栏测试、5 个精简子集测试）。
+开发机上共 359 条断言全部通过（TC1–TC5 的实时与回放结果一致；TC6 用合成数据，只有回放）；另有 82 个单元测试，含用桩模型模拟「模型胡说」的护栏测试、证据链负例测试、规则库质量测试、判官测试；其中 5 个精简子集测试依赖本地数据，没有数据时自动跳过。
 
-**持续集成**（GitHub Actions，Python 3.10 与 3.12）只跑单元测试、规则库校验、命令行启动检查和密钥扫描。5 个用例不放进 CI：实时模式要访问第三方接口和模型网关，结果随库存变化；回放模式依赖本地生成的回放数据，这些数据按 LCSC 条款不随仓库分发，CI 里没有。没有这些数据时，依赖它们的 5 个单元测试自动跳过（CI 里显示 `skipped=5`）。
+**持续集成**（GitHub Actions，Python 3.10 与 3.12）跑：单元测试、TC6、规则库校验、命令行启动检查、密钥扫描、数字单一来源审计。TC1–TC5 不放进 CI：实时模式要访问第三方接口和模型网关，结果随库存变化；回放模式依赖本地生成的回放数据，这些数据按 LCSC 条款不随仓库分发，CI 里没有。TC6 是合成数据，所以在 CI 里跑。
 
 ## 许可证
 
-MIT，见 `LICENSE`。仓库不含 LCSC/JLCPCB 来源的数据：不分发 jlcparts 快照及其子集，也不分发接口原始响应、含价格库存的运行报告和模型调用记录（按 LCSC 条款）。这些都由本地运行生成，已在 `.gitignore` 中排除。
+MIT，见 `LICENSE`。仓库不含 LCSC/JLCPCB 来源的数据：不分发 jlcparts 快照及其子集，也不分发接口原始响应、含价格库存的运行报告和模型调用记录（按 LCSC 条款）。这些都由本地运行生成，已在 `.gitignore` 中排除。入库的 A/B、任务卡结果只含计数与状态，TC6 与示例清单只含合成数据。
 
 ## 目录
 
 ```
 bom-agent                 启动脚本
-bom_agent/                源码
-rules/smt-rules.md        规则库（Markdown + YAML，30 条，每条带 source）
-test_cases/               5 个用例：输入 + 预期 + 运行脚本（回放数据本地生成）
-.github/workflows/        持续集成（单元测试、规则库校验、密钥扫描）
+bom_agent/                源码（verdict.py 三态；manifest.py 证据链；readonly.py 只读自检）
+rules/smt-rules.md        规则库（Markdown + YAML，30 条）
+rules/excerpts/           官方文档摘录（规则 citation 的对账文件）
+test_cases/               6 个用例：输入 + 预期 + 运行脚本；tc6_mutants 含合成数据与生成器
+.github/workflows/        持续集成
 tests/                    单元测试
-scripts/fetch_snapshot.sh 快照下载脚本
-scripts/build_snapshot_subset.py 从全量快照抽取精简子集
+scripts/                  fetch_snapshot.sh、build_snapshot_subset.py、scan_secrets.py、
+                          ab_experiment.py（A/B 对照）、model_taskcards.py（多模型任务卡）、check_numbers.py（数字审计）
 fixtures/                 精简快照子集的说明（子集数据本地生成，不随仓库分发）
 docs/reproduce.md         复现说明
-docs/week1-data-spike.md  Week 1 数据核查（数据层三条路实测）
-docs/week2-mvp.md         Week 2 架构、已验证命令和输出
-docs/week3-llm.md         Week 3 大模型接入、护栏、多模型验证
-docs/multi-model-ledger.md 多模型验证台账
-docs/acceptance-table.md  验收表
-docs/demo-video-script.md 演示视频脚本与分镜（2 分 55 秒）
+docs/limitations.md       限制与实测踩坑录
+docs/acceptance-table.md  验收表（带复现命令与量化标准）
+docs/ab-report.md         同模型 A/B 对照报告；ab-evidence.md 逐项判定依据
+docs/multi-model-ledger.md 多模型任务卡台账
+docs/measured-numbers.json 数字单一来源
+docs/examples/            样例运行清单（合成数据）
+docs/week1-data-spike.md  Week 1 数据核查（历史记录）
+docs/week2-mvp.md         Week 2 架构与已验证命令（历史记录）
+docs/week3-llm.md         Week 3 大模型接入与护栏（历史记录）
+docs/demo-video-script.md 演示视频脚本与分镜
 data/  runs/              本地快照与运行产物（不入库）
 ```

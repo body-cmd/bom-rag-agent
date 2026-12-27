@@ -241,11 +241,28 @@ def render_generated(res):
     return "\n".join(L)
 
 
+def write_ledger(res):
+    with open(LEDGER, encoding="utf-8") as f:
+        t = f.read()
+    if BEGIN not in t or END not in t:
+        raise SystemExit("台账文件缺少生成区标记")
+    head, rest = t.split(BEGIN, 1)
+    _, tail = rest.split(END, 1)
+    with open(LEDGER, "w", encoding="utf-8") as f:
+        f.write(head + BEGIN + "\n\n" + render_generated(res) + "\n" + END + tail)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", default=",".join(MODELS))
     ap.add_argument("--no-ledger", action="store_true", help="不改写台账文件，只写结果 JSON")
+    ap.add_argument("--render-only", action="store_true", help="不调用模型，用 docs/taskcard-results.json 重写台账的生成区")
     a = ap.parse_args()
+    if a.render_only:
+        with open(RESULTS, encoding="utf-8") as f:
+            write_ledger(json.load(f))
+        print("台账已重写")
+        return
     models = a.models.split(",")
     sha, dirty = git_state()
     meta = {"sha": sha, "dirty": dirty, "time": fmt_ts(), "date": now_bj().strftime("%Y-%m-%d")}
@@ -269,14 +286,7 @@ def main():
     with open(RESULTS, "w", encoding="utf-8") as f:
         json.dump(res, f, ensure_ascii=False, indent=1)
     if not a.no_ledger:
-        with open(LEDGER, encoding="utf-8") as f:
-            t = f.read()
-        if BEGIN not in t or END not in t:
-            raise SystemExit("台账文件缺少生成区标记")
-        head, rest = t.split(BEGIN, 1)
-        _, tail = rest.split(END, 1)
-        with open(LEDGER, "w", encoding="utf-8") as f:
-            f.write(head + BEGIN + "\n\n" + render_generated(res) + "\n" + END + tail)
+        write_ledger(res)
     print("结果：docs/taskcard-results.json；运行记录（不入库）：%s" % work)
 
 

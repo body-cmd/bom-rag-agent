@@ -3,7 +3,7 @@
 #嘉立创EDA AI生态热身赛　AI Agent 赛道　BOM 选型 RAG Agent
 
 - **总长 2 分 55 秒**（175 秒），在 3 分钟以内。视频由用户本人录制，本文只提供脚本、命令、预期输出和时长分配。
-- 脚本里的每条命令都在 2026-12-27 于本机按顺序实际运行过（退出码均为 0），实测耗时写在分镜表里。
+- 脚本里的每条命令都在 2026-12-27 于本机按顺序实际运行过，退出码与实测耗时记录在第五节。注意：`audit`、`select`、`report --verify`、`verify`、`doctor` 的 0/1/2 是三态裁决（PASS/FAIL/UNMEASURED），不是错误；TC1 的 BOM 故意含一行写坏的数据，所以审计的裁决是 FAIL（退出码 1），这是预期结果。
 - 脚本不含任何 LCSC/JLCPCB 的具体价格库存数字；屏幕上出现的数字是录制当天的实时输出，以你录制时的为准。
 
 ## 一、录制前准备（不计入时长）
@@ -22,11 +22,11 @@
 | 镜头 | 时间码 | 时长 | 画面与命令 | 实测耗时 | 预期输出（要指给观众看的） | 旁白 |
 |---|---|---|---|---|---|---|
 | S0 | 0:00–0:12 | 12 s | 浏览器：仓库首页，README 顶部。指出：话题 `#嘉立创EDA AI生态热身赛`、一句话说明、CI 绿标 | — | 页面可见话题标签与「tests」绿色徽章 | 大家好，这是嘉立创EDA AI生态热身赛的参赛作品：BOM 选型 RAG Agent。给它一份 BOM，它告诉你每个料能不能贴，缺货了换什么。 |
-| S1 | 0:12–0:30 | 18 s | 终端：`./bom-agent doctor` | 11.7 s | 5 行检查：路 3b 装配库存 **可用**；路 3a 零售库存 **可用**（标注「仅参考」）；快照 **可用**，日期 2026-12-22；官方 Open API **未配置**；规则库 **30 条规则；校验通过**。结论行：数据层就绪 | 先自检。实时装配库存、实时零售库存、快照三路都通；官方 API 没配置，如实写着未配置。注意两个库存池分开：可贴性只看装配库存。 |
-| S2 | 0:30–1:04 | 34 s | 终端依次运行：<br>① `./bom-agent audit --bom test_cases/tc1_stm32_audit/input_bom.csv --replay test_cases/tc1_stm32_audit/fixtures --out runs/demo-a`<br>② `./bom-agent report --run runs/demo-a --llm off --verify`<br>③ `sed -n '/^## 4. 合计/,/^### 风险清单/p' runs/demo-a/report.md` | ① 0.1 s<br>② 0.1 s<br>③ 即时 | ①：审计表 15 行，最后一行（原始行号 17）「无法审计」；其余「可贴」；汇总行：替代费 **60 元 = 3 种 × 20**（C2682774、C2691448、C2765186）。<br>②：「独立重算校验：通过 60 / 60；替代费 报告 60 元 / 重算 60 元 → 一致」。<br>③：合计段，写着优选扩展库 C8734 按官方 FAQ 免上料费、若也计费为 80 元，以及币种不同未折算 | 这份 BOM 有十五行，其中一行是故意写坏的，程序没有崩，标成无法审计，并保留原始行号。十四行可贴，三种扩展库料号，按每种二十元算替代费，一共六十元。重算校验六十项全部通过。优选扩展库免上料费，所以没计入，另一种口径也写在报告里。 |
-| S3 | 1:04–1:34 | 30 s | 终端依次运行：<br>① `./bom-agent audit --bom test_cases/tc3_shortage_alt/input_bom.csv --replay test_cases/tc3_shortage_alt/fixtures --out runs/demo-c`<br>② `./bom-agent report --run runs/demo-c --llm off`<br>③ `sed -n '/^## 5. 替代件/,/^### 行 3/p' runs/demo-c/report.md` | ① 0.1 s<br>② 0.1 s<br>③ 即时 | ①：9 行；「缺货」5 行、「库存不足」1 行、「可贴」3 行（这是回放的基线数据，回放结果固定）。<br>③：替代件表，档位列同时出现 **建议验证** 与 **需人工复核**，末尾引用块写「参数相同或更优不等于可直接替换…」 | 这份 BOM 有五个料缺货，一个库存不足。程序检索替代件，再实时核实库存，并分成建议验证和需人工复核两档。注意：参数相同不等于可直接替换，报告里每处都有这句警示。 |
-| S4 | 1:34–2:20 | 46 s | 终端依次运行：<br>① `./bom-agent select --req "一颗 5V 转 3.3V、500mA、SOT-223、优先基础库的 LDO" --qty 100 --out runs/demo-s`<br>② `./bom-agent report --run runs/demo-s --verify`<br>③ `sed -n '/^## 4. 解读/,/### 大模型调用记录/p' runs/demo-s/report.md \| head -30` | ① 23.1 s（模型解析约 1 s，8 次实时核实约 20 s）<br>② 3.3 s（含模型解读）<br>③ 即时 | ①：先打印「自然语言解析（模型 …，调用 L0001；请核对）」核对表，6 个字段（category、vin_v、vout_v、iout_a、package、library_preference）每行依据「模型与规则一致」；随后「检索：快照预筛 224 → 去重 212 → 实时核实 8 → 通过 8」；候选表第 1 名是 **C6186（基础库，替代费 0）**，第 2、3 名是扩展库（替代费 20）。<br>②：「模型解读：已生成…」「独立重算校验：通过 12 / 12；替代费 报告 0,20,20 元 / 重算 0,20,20 元 → 一致」。<br>③：解读段，标题「解读（大模型，仅引用证据）」，每段末尾有「引用事实 F… ；证据 E…」。**如果末尾有「已丢弃 N 段」就指给观众看**（本次走查有 1 段因含「可直接替换」类断言被丢弃）；没有也正常 | 现在用一句话选型：五伏转三点三伏、五百毫安、SOT-223、优先基础库。大模型把它解析成约束，这张表打印出来给人核对，每个值都要在原文里找到依据。三个候选里基础库排第一，每个约束都带证据编号。报告里的解读段由大模型生成，但程序逐句核对：料号和数字必须来自证据，编造的整段丢弃。 |
-| S5 | 2:20–2:42 | 22 s | ① 终端：`python3 -m unittest discover -s tests`<br>② 终端：`cat runs/demo-run_all.txt`<br>③ 浏览器：切到 Actions 页，露出最新一次运行的绿色对勾 | ① 0.4 s<br>② 即时<br>③ — | ①：「Ran 35 tests … OK」。<br>②：5 个用例的汇总表，断言 49/40/37/39/31，失败列全是 0，替代费重算「一致」。<br>③：`tests` 工作流成功，Python 3.10 与 3.12 两个任务都是绿的 | 单元测试和五个用例一共一百九十六条断言全部通过，持续集成也是绿的。 |
+| S1 | 0:12–0:30 | 18 s | 终端：`./bom-agent doctor` | 11.5 s | 6 行检查，每行带 rule_id 和三态：`DOC-3B` 装配库存 **PASS**；`DOC-3A` 零售库存 **PASS**（标注「仅参考」）；`DOC-SNAP` 快照 **PASS**，日期 2026-12-22；`DOC-OFFICIAL` 官方 Open API **UNMEASURED**（未配置，非必需项）；`DOC-RULES` 规则库 **PASS**（30 条规则，含引文与摘录文件比对）；`DOC-READONLY` 只读自检 **PASS**。下方单独一行「只读声明」，结论行：数据层就绪，裁决 PASS（退出码 0） | 先自检，每项都有编号和三态。三路数据都通，官方 API 没配置，记为未测而不是失败。看这行只读声明：全流程只读，不调用下单和购物车接口。 |
+| S2 | 0:30–1:04 | 34 s | 终端依次运行：<br>① `./bom-agent audit --bom test_cases/tc1_stm32_audit/input_bom.csv --replay test_cases/tc1_stm32_audit/fixtures --out runs/demo-a`<br>② `./bom-agent report --run runs/demo-a --llm off --verify`<br>③ `./bom-agent verify --run runs/demo-a`<br>④ `sed -n '/^## 4. 合计/,/^### 风险清单/p' runs/demo-a/report.md` | ① 0.1 s<br>② 0.1 s<br>③ 0.1 s<br>④ 即时 | ①：审计表 15 行，多了「三态」和「非 PASS 的 rule_id」两列；最后一行（原始行号 17）「无法审计」，三态 **FAIL**（`BOM-01`）；其余「可贴」、三态 PASS；汇总行：替代费 **60 元 = 3 种 × 20**（C2682774、C2691448、C2765186）；「三态裁决：FAIL（退出码 1）」。<br>②：「独立重算校验：通过 60 / 60；替代费 报告 60 元 / 重算 60 元 → 一致」「证据链校验（manifest）：PASS；第 1 步哈希 26 项未通过 0；第 2 步数值 168 项未通过 0」。<br>③：「裁决：PASS（退出码 0）」。<br>④：合计段，写着优选扩展库 C8734 按官方 FAQ 免上料费、若也计费为 80 元，以及币种不同未折算 | 十五行里有一行故意写坏，程序没崩，标成无法审计，三态判 FAIL，退出码 1。十四行可贴，三种扩展库料号每种二十元，替代费六十元，重算六十项全过。再用 verify 校验证据链：哈希一致，报告里的数字都能在原始响应里找到。 |
+| S3 | 1:04–1:34 | 30 s | 终端依次运行：<br>① `./bom-agent audit --bom test_cases/tc3_shortage_alt/input_bom.csv --replay test_cases/tc3_shortage_alt/fixtures --out runs/demo-c`<br>② `./bom-agent report --run runs/demo-c --llm off`<br>③ `sed -n '/^## 5. 替代件/,/^### 行 3/p' runs/demo-c/report.md` | ① 0.1 s<br>② 0.1 s<br>③ 即时 | ①：9 行；「缺货」5 行、「库存不足」1 行、「可贴」3 行（这是回放的基线数据，回放结果固定）；三态裁决 FAIL（退出码 1）。<br>③：替代件表，档位列同时出现 **建议验证** 与 **需人工复核**，末尾引用块写「参数相同或更优不等于可直接替换…」 | 这份 BOM 有五个料缺货，一个库存不足。程序检索替代件，再实时核实库存，并分成建议验证和需人工复核两档。注意：参数相同不等于可直接替换，报告里每处都有这句警示。 |
+| S4 | 1:34–2:20 | 46 s | 终端依次运行：<br>① `./bom-agent select --req "一颗 5V 转 3.3V、500mA、SOT-223、优先基础库的 LDO" --qty 100 --out runs/demo-s`<br>② `./bom-agent report --run runs/demo-s --verify`<br>③ `sed -n '/^## 4. 解读/,/### 大模型调用记录/p' runs/demo-s/report.md \| head -30` | ① 24.7 s（模型解析约 1 s，8 次实时核实约 20 s）<br>② 4.7 s（含模型解读）<br>③ 即时 | ①：先打印「自然语言解析（模型 …，调用 L0001；请核对）」核对表，6 个字段（category、vin_v、vout_v、iout_a、package、library_preference）每行依据「模型与规则一致」；随后「检索：快照预筛 224 → 去重 212 → 实时核实 8 → 通过 8」；候选表第 1 名是 **C6186（基础库，替代费 0）**，第 2、3 名是扩展库（替代费 20）；「三态裁决：PASS（退出码 0）」。<br>②：「模型解读：已生成…」「独立重算校验：通过 12 / 12；替代费 报告 0,20,20 元 / 重算 0,20,20 元 → 一致」「证据链校验（manifest）：PASS」。<br>③：解读段，标题「解读（大模型，仅引用证据）」，每段末尾有「引用事实 F… ；证据 E…」。**如果末尾有「已丢弃 N 段」就指给观众看**（本次走查 4 段全部通过、丢弃 0 段；模型输出每次略有不同）；没有也正常 | 现在用一句话选型：五伏转三点三伏、五百毫安、SOT-223、优先基础库。大模型把它解析成约束，这张表打印出来给人核对，每个值都要在原文里找到依据。三个候选里基础库排第一，每个约束都带证据编号。报告里的解读段由大模型生成，但程序逐句核对：料号和数字必须来自证据，编造的整段丢弃。 |
+| S5 | 2:20–2:42 | 22 s | ① 终端：`python3 -m unittest discover -s tests`<br>② 终端：`cat runs/demo-run_all.txt`<br>③ 浏览器：切到 Actions 页，露出最新一次运行的绿色对勾 | ① 11.7 s（后期可 2 倍速）<br>② 即时<br>③ — | ①：「Ran 82 tests … OK」。<br>②：6 个用例的汇总表，断言 62/51/50/61/44/91（共 359），失败列全是 0，替代费重算「一致」；TC6 一行的快照来源写「无(合成数据)」。<br>③：`tests` 工作流成功，Python 3.10 与 3.12 两个任务都是绿的 | 八十二个单元测试通过，六个用例一共三百五十九条断言全部通过，其中第六个用例是合成数据的变异注入集，十种故障全部检出，对照组零误报。持续集成也是绿的。 |
 | S6 | 2:42–2:55 | 13 s | 静态字幕卡（剪辑软件里加）：三行「已知限制」+ 仓库地址 + 话题 | — | 字幕：① 生命周期：无来源，未核实 ② 官方 Open API：未接入 ③ 物料价格币种：按 USD 推定，未核实；底部 `github.com/body-cmd/bom-rag-agent`　`#嘉立创EDA AI生态热身赛` | 三点说明：生命周期没有来源，标未核实；官方接口还没接入；物料价格币种按美元推定。谢谢观看。 |
 
 时长核算：12 + 18 + 34 + 30 + 46 + 22 + 13 = **175 秒（2 分 55 秒）**。旁白密度最高的是 S0（约 4.2 字/秒），其余镜头 1.4–3.0 字/秒，留出了看屏幕的时间。
@@ -49,15 +49,18 @@
 
 ## 五、走查记录（2026-12-27，本机）
 
+退出码 0/1/2 是三态裁决（PASS/FAIL/UNMEASURED），不是错误。
+
 | 命令 | 退出码 | 实测耗时 |
 |---|---|---|
-| `./bom-agent doctor` | 0 | 11.7 s |
-| `./bom-agent audit --bom …tc1… --out …`（实时，仅供对照） | 0 | 48.9 s |
-| `./bom-agent audit --bom …tc1… --replay …`（S2 ①） | 0 | 0.1 s |
-| `./bom-agent report --run … --llm off --verify`（S2 ②，TC1） | 0 | 0.1 s，60/60 |
-| `./bom-agent audit --bom …tc3… --replay …`（S3 ①） | 0 | 0.1 s |
-| `./bom-agent report --run … --llm off`（S3 ②） | 0 | 0.1 s |
-| `./bom-agent select --req "一颗 5V 转 3.3V…" --qty 100`（S4 ①） | 0 | 23.1 s |
-| `./bom-agent report --run … --verify`（S4 ②，TC4 同款，含模型解读） | 0 | 3.3 s，12/12 |
-| `python3 -m unittest discover -s tests`（S5 ①） | 0 | 0.4 s，35 个测试 OK |
-| `test_cases/run_all.sh --replay`（准备步骤） | 0 | 约 1 s，5 个用例 196 条断言全过 |
+| `./bom-agent doctor` | 0（PASS） | 11.5 s |
+| `./bom-agent audit --bom …tc1… --out …`（实时，仅供对照） | 1（FAIL：含一行故意写坏的数据） | 55.0 s |
+| `./bom-agent audit --bom …tc1… --replay …`（S2 ①） | 1（FAIL） | 0.1 s |
+| `./bom-agent report --run … --llm off --verify`（S2 ②，TC1） | 1（沿用审计裁决 FAIL；校验 60/60，manifest PASS） | 0.1 s |
+| `./bom-agent verify --run …`（S2 ③） | 0（PASS） | 0.1 s |
+| `./bom-agent audit --bom …tc3… --replay …`（S3 ①） | 1（FAIL：缺货） | 0.1 s |
+| `./bom-agent report --run … --llm off`（S3 ②） | 1（FAIL） | 0.1 s |
+| `./bom-agent select --req "一颗 5V 转 3.3V…" --qty 100`（S4 ①） | 0（PASS） | 24.7 s |
+| `./bom-agent report --run … --verify`（S4 ②，TC4 同款，含模型解读） | 0（PASS） | 4.7 s，12/12，manifest PASS |
+| `python3 -m unittest discover -s tests`（S5 ①） | 0 | 11.7 s，82 个测试 OK |
+| `test_cases/run_all.sh --replay`（准备步骤） | 0 | 约 2 s，6 个用例 359 条断言全过 |

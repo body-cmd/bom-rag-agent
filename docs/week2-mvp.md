@@ -2,6 +2,9 @@
 
 #嘉立创EDA AI生态热身赛　AI Agent 赛道
 
+> **历史记录（Week 2 当周的快照）。** 本文里的测试数、断言数、模型结论是当周的数字，之后已变化（现行：82 个单元测试、共 359 条断言、6 个用例、4 个模型任务卡）。现行数字以 `README.md` 和 `docs/measured-numbers.json` 为准，退出码语义以 README 为准（第 5 周起 0/1/2 是三态裁决）。本文保留原样，不再更新。
+
+
 - 日期：2026-12-27（北京时间，UTC+8）
 - 范围：本地开发的 MVP。没有建 GitHub 仓库，没有报名立项，没有调用任何下单接口，没有登录任何账号。
 - Week 1 的报告和证据（`docs/week1-data-spike.md`、`docs/evidence/`）没有改动；本周新增内容都在 `bom_agent/`、`rules/`、`tests/`、`test_cases/`、`docs/week2-*`。

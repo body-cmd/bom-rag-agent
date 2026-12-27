@@ -219,6 +219,20 @@ class TestEvidenceChain(unittest.TestCase):
         self.assertEqual(verify_run(out, None)["state"], UNMEASURED)
 
 
+class TestSampleManifest(unittest.TestCase):
+    """提交在仓库里的样例清单必须与提交的合成响应一致，且只含合成数据。"""
+
+    def test_sample_manifest_matches_synthetic_fixtures(self):
+        from bom_agent.manifest import verify_hashes
+        m = jload(os.path.join(ROOT, "docs", "examples", "run-manifest.sample.json"))
+        self.assertEqual(len(m["entries"]), 12)
+        self.assertEqual([c for c in verify_hashes(m) if not c["pass"]], [])
+        for e in m["entries"]:
+            self.assertTrue(e["path"].startswith("test_cases/tc6_mutants/synthetic/raw/"), e["path"])
+            self.assertRegex(e["code"], r"^C9990\d{5}$")      # 合成 C 码，不对应真实料号
+        self.assertFalse(m["values_included"])
+
+
 class TestReadOnlyContract(unittest.TestCase):
     def test_allowlist_blocks_write_like_endpoints(self):
         ok = [("POST", live.URL_ASSEMBLY), ("GET", live.URL_RETAIL % "C25804")]

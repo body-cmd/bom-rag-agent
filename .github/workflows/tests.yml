@@ -48,3 +48,5 @@ jobs:
           ./bom-agent select --help > /dev/null
       - name: 密钥扫描
         run: python scripts/scan_secrets.py
+      - name: 数字单一来源审计（文档数字 ↔ docs/measured-numbers.json，并现场重算能重算的数字）
+        run: python scripts/check_numbers.py

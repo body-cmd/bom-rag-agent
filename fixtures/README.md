@@ -2,7 +2,7 @@
 
 #嘉立创EDA AI生态热身赛
 
-回放/离线模式（`test_cases/run_all.sh --replay`）用一份**精简快照子集**，让 5 个用例不依赖全量快照也能完整回放。
+回放/离线模式（`test_cases/run_all.sh --replay`）用一份**精简快照子集**，让 TC1–TC5 不依赖全量快照也能完整回放（TC6 用提交在仓库里的合成数据，不需要子集）。
 
 **这个子集的数据文件不在仓库里。** 子集源自 jlcparts 快照，而快照里的数据来自 LCSC/JLCPCB；按 LCSC 的条款（官方 API 条款与用户协议 8.1，不得把其数据托管或提供给第三方），公开分发有风险，所以仓库只保留生成方法，数据在你本机生成，生成后被 `.gitignore` 排除（`fixtures/snapshot-subset-*`）。
 
@@ -13,8 +13,8 @@
 ```bash
 scripts/fetch_snapshot.sh                 # 1. 下载公开快照（约 495 MB，解压 4.1 GB），放到 data/jlcparts-<日期>/
 export BOM_AGENT_SNAPSHOT=$PWD/data/jlcparts-<日期>/cache.sqlite3
-test_cases/run_all.sh --record            # 2. 实时运行 5 个用例（需要网络；TC4/TC5 需要模型通道），生成 ① 和 ②
-scripts/build_snapshot_subset.py          # 3. 回放 5 个用例并记录快照查询，生成 ③ fixtures/snapshot-subset-<日期>.sqlite3
+test_cases/run_all.sh --record            # 2. 实时运行 TC1–TC5（需要网络；TC4/TC5 需要模型通道），生成 ① 和 ②
+scripts/build_snapshot_subset.py          # 3. 回放 TC1–TC5 并记录快照查询，生成 ③ fixtures/snapshot-subset-<日期>.sqlite3
 test_cases/run_all.sh --replay            # 4. 之后即可离线回放
 ```
 
@@ -46,7 +46,7 @@ test_cases/run_all.sh --replay            # 4. 之后即可离线回放
 
 - 子集里没有的料号一律按「未核实」处理：快照元数据标未核实，报告「降级记录」写明；**不回落到全量快照**，即使本机有全量快照。
 - 实时模式（不带 `--replay`）不变，仍用全量快照。
-- 子集只保证这 5 个用例的回放结果与全量快照一致（在开发机上已逐项比对：判定、替代件候选与档位、候选与排名、检索统计、合计都相同）。
+- 子集只保证 TC1–TC5 的回放结果与全量快照一致（在开发机上已逐项比对：判定、替代件候选与档位、候选与排名、检索统计、合计都相同）。
 
 ## 重新生成与测试
 

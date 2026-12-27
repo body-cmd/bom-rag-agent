@@ -1,4 +1,4 @@
-# 复现说明（草稿）
+# 复现说明
 
 #嘉立创EDA AI生态热身赛
 
@@ -47,36 +47,56 @@ export BOM_AGENT_LLM_API_KEY=...                           # 可选；不会写�
 ./bom-agent report --run runs/<运行目录> --verify     # 生成 report.md / report.json，并独立重算
 ```
 
-预期输出：`doctor` 在网络与快照都可用时退出码 0；`audit`/`select` 打印审计表或候选表，并给出运行目录；
-`report --verify` 打印「独立重算校验：通过 N / N；替代费 报告 X 元 / 重算 X 元 → 一致」。
+预期输出：`doctor` 在网络、快照、只读自检都通过时退出码 0（接口不可达时是 2 = UNMEASURED，不是失败）；`audit`/`select` 打印审计表或候选表，并给出运行目录；
+`report --verify` 打印「独立重算校验：通过 N / N；替代费 报告 X 元 / 重算 X 元 → 一致」和「证据链校验（manifest）：PASS」。
 
 ## 5. 测试
 
 ```bash
-python3 -m unittest discover -s tests            # 35 个单元测试，不联网（没有子集或全量快照时，对应的子集测试自动跳过）
+python3 -m unittest discover -s tests            # 82 个单元测试，不联网（没有子集或全量快照时，5 个子集测试自动跳过）
+test_cases/tc6_mutants/run.sh                    # TC6：变异 BOM 故障注入集，合成数据，不联网，91 条断言
+python3 scripts/check_numbers.py                 # 全仓库数字单一来源审计（文档数字 ↔ docs/measured-numbers.json）
 
-test_cases/run_all.sh                            # 5 个用例，实时请求（只读，间隔 ≥0.6s），TC4/TC5 调用大模型；需要全量快照
+test_cases/run_all.sh                            # 6 个用例，实时请求（只读，间隔 ≥0.6s），TC4/TC5 调用大模型；需要全量快照
 test_cases/run_all.sh --record                   # 同上，并把原始响应和模型调用保存成本地回放数据（fixtures/raw、fixtures/llm）
 scripts/build_snapshot_subset.py                 # 可选：生成精简快照子集，让回放不再依赖全量快照
-test_cases/run_all.sh --replay                   # 5 个用例，回放本地数据，不访问网络和模型
+test_cases/run_all.sh --replay                   # 6 个用例，回放本地数据，不访问网络和模型
 ```
 
-预期汇总（2026-12-27 在开发机上实测，实时、回放结果相同）：
+预期汇总（2026-12-27 在开发机上实测，TC1–TC5 实时与回放结果相同，TC6 只有回放）：
 
 ```
 用例                     断言  通过  失败  快照来源        替代费重算
-tc1_stm32_audit          49    49    0     全量快照/子集   一致（1/1 次重算）
-tc2_ldo_select           40    40    0     全量快照/子集   一致（1/1 次重算）
-tc3_shortage_alt         37    37    0     全量快照/子集   一致（1/1 次重算）
-tc4_nl_select            39    39    0     全量快照/子集   一致（2/2 次重算）
-tc5_alt_review           31    31    0     全量快照/子集   一致（1/1 次重算）
+tc1_stm32_audit          62    62    0     全量快照/子集   一致（1/1 次重算）
+tc2_ldo_select           51    51    0     全量快照/子集   一致（1/1 次重算）
+tc3_shortage_alt         50    50    0     全量快照/子集   一致（1/1 次重算）
+tc4_nl_select            61    61    0     全量快照/子集   一致（2/2 次重算）
+tc5_alt_review           44    44    0     全量快照/子集   一致（1/1 次重算）
+tc6_mutants              91    91    0     无(合成数据)    一致（3/3 次重算）
 ```
 
-持续集成（`.github/workflows/tests.yml`）只跑单元测试、规则库校验、命令行启动检查和密钥扫描，不跑上面的 5 个用例：实时模式要访问第三方接口和模型网关，回放模式要本地生成的数据（按 LCSC 条款不随仓库分发）。CI 里依赖这些数据的 5 个单元测试会自动跳过。
+共 359 条断言。持续集成（`.github/workflows/tests.yml`）跑：单元测试、TC6、规则库校验、命令行启动检查、密钥扫描、数字审计；不跑 TC1–TC5：实时模式要访问第三方接口和模型网关，回放模式要本地生成的数据（按 LCSC 条款不随仓库分发）。CI 里有 5 项依赖这些数据的单元测试会自动跳过。
+
+**退出码**：`audit`、`select`、`report --verify`、`verify`、`doctor` 的 0/1/2 是三态裁决（PASS/FAIL/UNMEASURED），不是错误；64/65/66/70 才是工具错误。`run_all.sh` 与各 `run.sh` 把 0/1/2 都当作正常结果，只检查断言。
+
+**证据链校验**（任何一次运行目录都可以做）：
+
+```bash
+./bom-agent verify --run runs/<运行目录>          # 第 1 步：重算原始响应 SHA256；第 2 步：报告里的库存/价格回溯到原始字段
+```
+
+**A/B 对照与多模型任务卡**（第二部分需要模型通道）：
+
+```bash
+python3 scripts/ab_experiment.py --skip-model     # 只跑规则层 A/B，确定性，不联网
+python3 scripts/ab_experiment.py                  # 完整 A/B（每条件调用模型 10 次），写 docs/ab-report.md 等
+python3 scripts/model_taskcards.py                # 4 个模型 × 2 张任务卡，写 docs/multi-model-ledger.md 的生成区
+```
 
 说明：
 
 - 回放的是你自己 `--record` 时的实测记录，只验证程序逻辑，不代表当前市场数据。
+- **任何改动事实清单或提示词的提交，都要重新 `--record` TC4/TC5**：模型调用的记录键是请求内容的哈希，提示词一变旧记录就对不上。
 - 实时模式的断言只涉及稳定性质，不涉及具体库存数字；TC3 里「缺货」的料如果恰好补货了，对应断言会提示，这是数据变了，不是程序错了。
 - 回放时若存在精简子集就只读子集：子集里没有的料号按「未核实」处理，不会回落到全量快照；没有子集时回放用全量快照。
 - 没有生成回放数据时：`--replay` 找不到记录会按设计降级或报错；`select`（TC2、TC4）在既无子集也无全量快照时会提示先生成。
