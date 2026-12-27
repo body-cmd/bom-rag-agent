@@ -1,0 +1,47 @@
+name: tests
+
+# CI 只跑「不联网、不依赖本地生成数据」的检查：单元测试、规则库校验、推送前密钥扫描。
+#
+# 为什么不在 CI 里跑 test_cases/run_all.sh：
+#   - 实时模式要访问 jlcpcb.com / wmsc.lcsc.com 的非官方接口，并调用本机大模型网关；CI 不应该对第三方接口发请求，
+#     结果也会随库存变化而变；
+#   - 回放模式依赖「本地生成的回放数据」（接口原始响应、模型调用记录、精简快照子集）。这些数据源自 LCSC/JLCPCB，
+#     按其条款不随公开仓库分发，所以 CI 里没有。生成方法见 docs/reproduce.md 和 fixtures/README.md。
+# 单元测试里依赖子集/全量快照的用例（tests/test_subset.py）在没有这些文件时自动跳过。
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]   # 项目只用标准库；开发环境是 3.12，3.10 是最低验证版本
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: 单元测试（标准库 unittest，不联网）
+        run: python -m unittest discover -s tests -v
+      - name: 规则库校验（30 条规则，每条带 source）
+        run: |
+          python - <<'PY'
+          from bom_agent.rules import load_rules
+          rs = load_rules()
+          errs = rs.validate()
+          print(len(rs.rules), "条规则，错误:", errs)
+          assert 20 <= len(rs.rules) <= 30 and not errs
+          PY
+      - name: 命令行可启动
+        run: |
+          ./bom-agent --version
+          ./bom-agent select --help > /dev/null
+      - name: 密钥扫描
+        run: python scripts/scan_secrets.py
