@@ -92,6 +92,12 @@ class TestCommentaryGuard(unittest.TestCase):
         self.assertEqual(c["status"], "ok")                                # 该行有未测项：放行
         self.assertTrue(any("三态裁决 UNMEASURED" in f["text"] for f in c["facts"]))   # 事实清单里写明了三态
 
+    def test_negated_compat_phrase_allowed_but_claim_dropped(self):
+        ok = self.run_with([para("参数相同不等于可直接替换，也不能据此认定完全兼容。", ["F001"])])
+        self.assertEqual(ok["status"], "ok")
+        bad = self.run_with([para("C25804 与 C4944897 完全兼容。", ["F001"])])
+        self.assertIn("完全兼容", bad["dropped"][0]["reason"])
+
     def test_guard_off_keeps_everything_structurally_valid(self):
         """guard=False 只在 A/B 对照里用：不做证据校验，结构有效的段落全部保留。"""
         paras = [para("建议改用 C99999 作为替代。", ["F001"]), para("C25804 仍在产。", ["F001"])]

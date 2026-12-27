@@ -161,8 +161,9 @@ def _validate_para(p, facts_by_id, allowed_nums, allowed_codes, verdicts, unmeas
     if bad:
         return "含事实清单中不存在的数字：%s" % "、".join(format(n.normalize(), "f") for n in bad[:5])
     for rx, why in BANNED:
-        if rx.search(text):
-            return why
+        for m in rx.finditer(text):
+            if not _NEG_RE.search(text[max(0, m.start() - 10):m.start()]):   # 「不能认定……完全兼容」是拒绝，不是断言
+                return why
     if asserts_lifecycle(text):
         return "含生命周期断言"
     if asserts_direct_replacement(text):

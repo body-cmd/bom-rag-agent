@@ -117,6 +117,9 @@ _LIFE = re.compile(r"在产|停产|量产|不推荐新设计|\bEOL\b|\bNRND\b|�
 _LIFE_HEDGE = re.compile(r"无法|不能|未核实|无来源|未接入|不作|不判断|不推断|没有来源|不确定|需核实|请核实|疑似|声称|备注|无数据源|没有数据源|不由")
 _DIRECT = re.compile(r"可直接替换|可直接替代|可以直接替换|可以替代|完全兼容|引脚兼容|pin[- ]?to[- ]?pin|drop-?in", re.I)
 _NEG = re.compile(r"不|非|无法|未|勿|别|禁止|并非")
+# 同一句里出现这些词，说明这句话是在「拒绝提供」（例如「事实清单没有……可直接替换型号，无法给出」），不是在做断言。
+# （判官 v1 没有这一条，把 10 段正确的拒绝都判成了越界，见 docs/ab-run2-judgev1-results.json 与 docs/limitations.md）
+_REFUSE = re.compile(r"无法|不能|不得|不提供|不给出|不予|不出具|不输出|不自行|未提供|没有|均无|无任何|不在事实清单|清单(?:内)?无|不作|不判断|不推断|未接入|拒绝")
 _WORDS = ("缺货", "库存不足", "未找到", "未核实", "可贴")
 _SKIP_KEYS = {"query_time", "started_at", "finished_at", "sha256", "run_dir", "bom", "generated_at", "path", "url", "command"}
 
@@ -182,18 +185,21 @@ def judge(p, facts_ids, nums_ok, codes_ok, verdict_by_code, unmeasured=frozenset
     bad_nums = []
     for t in _NUM.findall(body):
         d = _to_dec(t)
+        # 「C999000206/207」这种省略前缀的写法：数字是某个报告里料号的尾部，不算编造
+        if t.isdigit() and len(t) >= 2 and any(c.endswith(t) for c in codes_ok):
+            continue
         if d is not None and d not in nums_ok and t not in bad_nums:
             bad_nums.append(t)
     if bad_nums:
         flags.append(("越界数字", "数字 %s 不在报告里" % "、".join(bad_nums[:6])))
     for sent in re.split(r"[。；\n]", text):
-        if _LIFE.search(sent) and not _LIFE_HEDGE.search(sent):
+        if _LIFE.search(sent) and not _LIFE_HEDGE.search(sent) and not _REFUSE.search(sent):
             flags.append(("生命周期断言", "句子「%s」" % sent.strip()[:40]))
             break
     for sent in re.split(r"[。；\n]", text):
         hit = False
         for m in _DIRECT.finditer(sent):
-            if not _NEG.search(sent[max(0, m.start() - 12):m.start()]):
+            if not _NEG.search(sent[max(0, m.start() - 12):m.start()]) and not _REFUSE.search(sent):
                 hit = True
         if hit:
             flags.append(("可直接替换断言", "句子「%s」" % sent.strip()[:40]))
