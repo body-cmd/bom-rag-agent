@@ -1,0 +1,51 @@
+# ---- 大文件：全量快照、第三方客户端 ----
+data/
+tools/
+*.sqlite3
+
+# ---- 精简快照子集及其清单：源自 LCSC 数据，按其条款不随仓库分发，克隆后本地生成（见 fixtures/README.md）----
+fixtures/snapshot-subset-*
+*.zip
+*.z[0-9][0-9]
+*.7z
+
+# ---- 运行产物：原始响应、trace、模型调用的完整请求响应都在这里，不入库 ----
+# 入库的是 docs/week*-evidence/ 里脱敏后的样例报告与调用记录摘要
+runs/
+
+# ---- 源自 LCSC/JLCPCB 接口的数据（原始响应、模型调用记录里的事实、含价格库存的报告/trace/日志）----
+# 按 LCSC 条款不随仓库分发；本地运行生成，保留在本机磁盘供回放使用（见 docs/reproduce.md）
+test_cases/*/fixtures/raw/
+test_cases/*/fixtures/llm/
+docs/week2-evidence/
+docs/week3-evidence/*
+!docs/week3-evidence/multi_model_parse.md
+!docs/week3-evidence/multi_model_commentary.md
+docs/evidence/probe-raw-1*.json
+
+# ---- Week 1 未清除的原始响应：含已过期的 OSS 签名链接，提交的是 probe-raw-1.scrubbed.json ----
+docs/evidence/probe-raw-1.json
+
+# ---- 本机配置与凭证 ----
+.env
+.env.*
+*.key
+*.pem
+*.p12
+.credentials*
+credentials*
+secrets*
+.dsh/
+.omp/
+.kiro/
+.codex/
+.config/
+*.token
+
+# ---- 其他 ----
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+# 每次运行都会重新生成的测试日志（样例副本在 docs/week*-evidence/）
+test_cases/*/last_run_*.log
