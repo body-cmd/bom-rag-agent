@@ -8,6 +8,8 @@
 
 仓库：<https://github.com/body-cmd/bom-rag-agent>
 
+**评审导览（3 分钟路线 + 10 分钟深挖路线，每条命令均在全新克隆实测）：[docs/JUDGES_GUIDE.md](docs/JUDGES_GUIDE.md)**
+
 **只读契约：全流程只读，不调用下单、购物车、登录、支付接口。** 运行时有端点白名单，`doctor` 每次运行都做静态自检并打印声明（细节见下文「只读契约」）。核心只用 Python 标准库。
 
 ## 状态
@@ -49,7 +51,7 @@
 | A/B：解读证据校验层（deepseek-v4.1-flash，N=10 × 2 条件） | 正常提示词：模型 42 段，越界 0，两组无差别；压力提示词：A 组 2 段越界、B 组 0，校验层误伤 9/46 段 | 同上 |
 | verify 负例 | 改动一个响应、只加一个空行、删除一个响应、改报告里的库存/单价/零售库存，均被发现（退出 1）；没有清单退出 2 | `python3 -m unittest tests.test_verdict_manifest` |
 | 规则 | 30 条，其中官方来源 11 条（带逐字引文）、经验规则 5 条（带数值限定） | `python3 -m unittest tests.test_rules_quality` |
-| 多模型任务卡 | 4 个模型：2 个全部项目 PASS，1 个有 1 项 FAIL，1 个因上游额度用尽全部 UNMEASURED | `python3 scripts/model_taskcards.py`，详见 `docs/multi-model-ledger.md` |
+| 多模型任务卡 | 4 个模型：deepseek、minimax 全部项目 PASS；glm 解说卡 1 项 FAIL（R7 首次输出非合法 JSON，运行间差异）；qwen 因上游额度用尽全部 UNMEASURED（2026-12-27 18:28 重跑，含中文数量词修复） | `python3 scripts/model_taskcards.py`，详见 `docs/multi-model-ledger.md` |
 
 ## 它做什么
 
@@ -84,7 +86,8 @@ python3 -m unittest discover -s tests          # 95 个单元测试，不联网
 test_cases/tc6_mutants/run.sh                  # 变异 BOM 故障注入集：91 条断言
 ./bom-agent audit --bom test_cases/tc6_mutants/input_mutants.csv --replay test_cases/tc6_mutants/synthetic \
     --no-snapshot --no-retail --out /tmp/demo; echo "退出码 $?"
-./bom-agent report --run /tmp/demo --llm off && ./bom-agent verify --run /tmp/demo
+./bom-agent report --run /tmp/demo --llm off; ./bom-agent verify --run /tmp/demo
+# 注意用 ; 而不用 &&：report 的退出码沿用审计裁决（此处变异 BOM 为 1），&& 会短路导致 verify 不执行
 ```
 
 **B. 查真实数据（需要网络和 4.1 GB 快照）**
