@@ -57,7 +57,7 @@ def _summ(s, n=160):
 
 
 class LlmClient:
-    def __init__(self, run_dir, mode="auto", base_url=None, model=None, replay_dir=None, timeout=90):
+    def __init__(self, run_dir, mode="auto", base_url=None, model=None, replay_dir=None, timeout=90, temperature=0):
         self.run_dir = run_dir
         self.mode = mode            # auto / on / off
         self.base_url = (base_url or os.environ.get("BOM_AGENT_LLM_BASE_URL") or DEFAULT_BASE).rstrip("/")
@@ -65,6 +65,7 @@ class LlmClient:
         self._key = os.environ.get("BOM_AGENT_LLM_API_KEY")   # 只在内存中，不落盘不打印
         self.replay_dir = replay_dir
         self.timeout = timeout
+        self.temperature = temperature   # 正常运行恒为 0；只有 A/B 实验为了得到多个独立样本才调高，并如实记录
         self.unavailable_reason = None
         os.makedirs(os.path.join(run_dir, "llm"), exist_ok=True)
         self.calls = len(load_calls(run_dir))   # 同一运行目录多次调用时编号连续
@@ -104,7 +105,7 @@ class LlmClient:
         result = {"ok": False, "data": None, "call_ids": [], "error": None, "model_returned": None}
         msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
         for attempt in range(1, MAX_ATTEMPTS + 1):
-            body = {"model": self.model, "messages": msgs, "temperature": 0, "max_tokens": max_tokens,
+            body = {"model": self.model, "messages": msgs, "temperature": self.temperature, "max_tokens": max_tokens,
                     "response_format": {"type": "json_object"}}
             key = hashlib.sha256(json.dumps({"b": body, "a": attempt}, ensure_ascii=False, sort_keys=True)
                                  .encode("utf-8")).hexdigest()
@@ -156,7 +157,7 @@ class LlmClient:
             line = {
                 "call_id": call_id, "purpose": purpose, "time": started, "attempt": attempt, "key": key,
                 "provider": provider_label(self.base_url, self.model), "channel": self.base_url,
-                "model_requested": self.model, "model_returned": returned, "temperature": 0,
+                "model_requested": self.model, "model_returned": returned, "temperature": self.temperature, "max_tokens": max_tokens,
                 "latency_s": latency, "replayed": bool(self.replay_dir), "status": status,
                 "input_summary": {"system": _summ(system, 80), "user_chars": len(user), "user_head": _summ(user, 160),
                                   "sha256": hashlib.sha256(user.encode("utf-8")).hexdigest()[:16]},
