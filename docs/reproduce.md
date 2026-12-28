@@ -90,7 +90,7 @@ tc6_mutants              91    91    0     无(合成数据)    一致（3/3 次
 ```bash
 python3 scripts/ab_experiment.py --skip-model     # 只跑规则层 A/B，确定性，不联网
 python3 scripts/ab_experiment.py                  # 完整 A/B（每条件调用模型 10 次），写 docs/ab-report.md 等
-python3 scripts/model_taskcards.py                # 4 个模型 × 2 张任务卡，写 docs/multi-model-ledger.md 的生成区
+python3 scripts/model_taskcards.py                # 10 个模型 × 2 张任务卡，写 docs/multi-model-ledger.md 的生成区
 ```
 
 说明：

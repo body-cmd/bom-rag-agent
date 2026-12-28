@@ -22,12 +22,12 @@
 - 证据链可证伪：每次运行写 `manifest.json`，`bom-agent verify` 重算原始响应哈希并把报告里的库存、价格回溯到原始字段，对不上就退出 1。
 - 规则库 30 条，官方来源的 11 条带逐字引文并与摘录文件对账，5 条经验规则写明数值限定。
 - 6 个测试用例（TC6 是合成数据的变异 BOM 故障注入集，CI 里能跑）、127 个单元测试，CI 在 Python 3.10 与 3.12 上运行。
-- 大模型接在两处并有护栏；4 个模型跑过两张任务卡，同模型 A/B 对照已出报告。
+- 大模型接在两处并有护栏；10 个模型（10 家不同厂商）跑过两张任务卡，7 个模型全部通过，同模型 A/B 对照已出报告。
 
 **未完成：**
 - 生命周期（在产/停产）没有数据源（未接入 Nexar），所有行写「无来源，未核实」。
 - 官方 Open API 未接入（没有凭证），实时数据来自两个非官方的免登录接口，可能随时变更。
-- 演示视频待录制，话题发布与报名立项待用户操作；费用三项（见下文）待用户确认。
+- 演示视频待录制，话题发布待用户操作（报名立项已完成）；费用三项（见下文）待用户确认。
 - qwen3.8-flash 因上游账号额度用尽（HTTP 429）没有取得有效结果，状态是「待验证」。
 
 ## 目标与验收方法
@@ -53,7 +53,7 @@
 | A/B：解读证据校验层（deepseek-v4.1-flash，N=10 × 2 条件） | 正常提示词：模型 42 段，越界 0，两组无差别；压力提示词：A 组 2 段越界、B 组 0，校验层误伤 9/46 段 | 同上 |
 | verify 负例 | 改动一个响应、只加一个空行、删除一个响应、改报告里的库存/单价/零售库存，均被发现（退出 1）；没有清单退出 2 | `python3 -m unittest tests.test_verdict_manifest` |
 | 规则 | 30 条，其中官方来源 11 条（带逐字引文）、经验规则 5 条（带数值限定） | `python3 -m unittest tests.test_rules_quality` |
-| 多模型任务卡 | 4 个模型：deepseek、minimax 全部项目 PASS；glm 解说卡 1 项 FAIL（R7 首次输出非合法 JSON，运行间差异）；qwen 因上游额度用尽全部 UNMEASURED（2026-12-27 18:28 重跑，含中文数量词修复） | `python3 scripts/model_taskcards.py`，详见 `docs/multi-model-ledger.md` |
+| 多模型任务卡 | 10 个模型（10 家不同厂商，基线 `2dbd918`，2026-12-28）：7 个模型全部通过（DeepSeek、智谱 GLM、MiniMax、Kimi、小米 MiMo、OpenAI、商汤）；Google 解说卡 PASS、解析卡 429/超时记 UNMEASURED；NVIDIA、Liquid AI 因 `max_tokens=600` 截断记 UNMEASURED | `python3 scripts/model_taskcards.py`，详见 `docs/multi-model-ledger.md` |
 
 ## 它做什么
 
@@ -146,7 +146,7 @@ BOM 的可选列：`Library`/库类型（声明基础库或扩展库，与接口
 
 模型不可用时降级为纯规则模式，报告里写明。详见 `docs/week3-llm.md`（第 3 周记录）。
 
-**多模型验证**：两张固定任务卡（select 解析卡、report 解说卡），每项有量化标准，每个模型逐项 PASS/FAIL/UNMEASURED，并记录实际模型 id、temperature、max_tokens、日期。同一工作版本跑全部厂商，不为单个厂商改代码，失败如实记录。4 个模型的结果见 `docs/multi-model-ledger.md`。
+**多模型验证**：两张固定任务卡（select 解析卡、report 解说卡），每项有量化标准，每个模型逐项 PASS/FAIL/UNMEASURED，并记录实际模型 id、temperature、max_tokens、日期。同一工作版本跑全部厂商，不为单个厂商改代码，失败如实记录。10 个模型的结果见 `docs/multi-model-ledger.md`（7 个模型全部通过）。
 
 ## 只读契约
 

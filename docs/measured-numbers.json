@@ -6,7 +6,7 @@
  "assertions": {"tc1": 62, "tc2": 51, "tc3": 50, "tc4": 61, "tc5": 44, "tc6": 91, "total": 359},
  "cases": {"total": 6, "need_local_data": 5, "run_in_ci": 1},
  "rules": {"total": 30, "official": 11, "heuristic": 5},
- "models": {"tested": 4, "all_pass": 2, "has_fail": 1, "unmeasured": 1},
+ "models": {"tested": 10, "all_pass": 7, "has_fail": 0, "unmeasured": 3},
  "tc6": {"mutants": 10, "clean_lines": 6, "expected_pairs": 11},
  "ci_python_versions": ["3.10", "3.12"]
 }

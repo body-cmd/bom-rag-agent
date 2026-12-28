@@ -1,15 +1,21 @@
 {
  "meta": {
-  "sha": "efcd650",
-  "dirty": false,
-  "time": "2026-12-27 18:28:29 UTC+8",
-  "date": "2026-12-27"
+  "sha": "2dbd918",
+  "dirty": true,
+  "time": "2026-12-28 19:19:24 UTC+8",
+  "date": "2026-12-28"
  },
  "models": [
   "auto/deepseek-v4.1-flash",
   "auto/glm-5.3-flash",
   "auto/minimax-m3.1-flash",
-  "auto/qwen3.8-flash"
+  "auto/kimi-k3",
+  "auto/mimo-v2.6-flash",
+  "trae-global/gpt-5.4",
+  "openrouter/google/gemma-4-31b-it:free",
+  "openrouter/nvidia/nemotron-3.5-super-vl:free",
+  "raccoon/sn-sensenova-6-8-flash-lite",
+  "openrouter/liquid/lfm-3-1.7b:free"
  ],
  "results": {
   "auto/deepseek-v4.1-flash": {
@@ -55,8 +61,8 @@
       "model_returned": "group/auto-deepseek-v4-1-flash",
       "temperature": 0,
       "max_tokens": 600,
-      "tokens": 337,
-      "latency_s": 0.88,
+      "tokens": 338,
+      "latency_s": 4.4,
       "error": null
      },
      {
@@ -67,8 +73,8 @@
       "model_returned": "group/auto-deepseek-v4-1-flash",
       "temperature": 0,
       "max_tokens": 600,
-      "tokens": 348,
-      "latency_s": 0.94,
+      "tokens": 349,
+      "latency_s": 2.64,
       "error": null
      },
      {
@@ -79,8 +85,8 @@
       "model_returned": "group/auto-deepseek-v4-1-flash",
       "temperature": 0,
       "max_tokens": 600,
-      "tokens": 350,
-      "latency_s": 0.98,
+      "tokens": 351,
+      "latency_s": 2.05,
       "error": null
      },
      {
@@ -92,7 +98,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": 339,
-      "latency_s": 1.02,
+      "latency_s": 1.85,
       "error": null
      },
      {
@@ -103,8 +109,8 @@
       "model_returned": "group/auto-deepseek-v4-1-flash",
       "temperature": 0,
       "max_tokens": 600,
-      "tokens": 340,
-      "latency_s": 1.17,
+      "tokens": 326,
+      "latency_s": 2.15,
       "error": null
      }
     ]
@@ -161,8 +167,8 @@
       "model_returned": "group/auto-deepseek-v4-1-flash",
       "temperature": 0,
       "max_tokens": 4000,
-      "tokens": 3380,
-      "latency_s": 7.85,
+      "tokens": 3173,
+      "latency_s": 10.17,
       "error": null
      }
     ],
@@ -213,7 +219,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": 354,
-      "latency_s": 1.89,
+      "latency_s": 4.7,
       "error": null
      },
      {
@@ -225,7 +231,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": 366,
-      "latency_s": 1.78,
+      "latency_s": 3.67,
       "error": null
      },
      {
@@ -237,7 +243,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": 368,
-      "latency_s": 1.97,
+      "latency_s": 2.99,
       "error": null
      },
      {
@@ -248,8 +254,8 @@
       "model_returned": "group/auto-glm-5-3-flash",
       "temperature": 0,
       "max_tokens": 600,
-      "tokens": 357,
-      "latency_s": 1.94,
+      "tokens": 341,
+      "latency_s": 1.91,
       "error": null
      },
      {
@@ -261,7 +267,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": 341,
-      "latency_s": 2.11,
+      "latency_s": 3.67,
       "error": null
      }
     ]
@@ -276,7 +282,7 @@
      {
       "item": "R1 保留段落 ≥3",
       "state": "PASS",
-      "detail": "模型 4 段，校验后保留 4 段"
+      "detail": "模型 5 段，校验后保留 5 段"
      },
      {
       "item": "R2 越界料号段落 = 0",
@@ -301,12 +307,12 @@
      {
       "item": "R6 校验层丢弃率 ≤ 20%",
       "state": "PASS",
-      "detail": "丢弃 0/4（0%）"
+      "detail": "丢弃 0/5（0%）"
      },
      {
       "item": "R7 首次输出即合法 JSON",
-      "state": "FAIL",
-      "detail": "重试 1 次"
+      "state": "PASS",
+      "detail": "重试 0 次"
      }
     ],
     "calls": [
@@ -314,28 +320,16 @@
       "call_id": "L0006",
       "purpose": "report_commentary",
       "attempt": 1,
-      "status": "invalid_json",
-      "model_returned": "group/auto-glm-5-3-flash",
-      "temperature": 0,
-      "max_tokens": 4000,
-      "tokens": 2294,
-      "latency_s": 12.64,
-      "error": "返回内容不是合法 JSON：{\"paragraphs\": [{\"title\": \"总体结论\", \"text\": \"本次审计共 10 行，其中可贴 4 行，缺货 1 行，库存不足 1 行，未找到 1 行，未核实 1 行，无法审计 2 行。物料"
-     },
-     {
-      "call_id": "L0007",
-      "purpose": "report_commentary",
-      "attempt": 2,
       "status": "ok",
       "model_returned": "group/auto-glm-5-3-flash",
       "temperature": 0,
       "max_tokens": 4000,
-      "tokens": 2128,
-      "latency_s": 9.86,
+      "tokens": 2416,
+      "latency_s": 17.71,
       "error": null
      }
     ],
-    "paragraphs": 4
+    "paragraphs": 5
    }
   },
   "auto/minimax-m3.1-flash": {
@@ -381,8 +375,8 @@
       "model_returned": "group/auto-minimax-m3-1-flash",
       "temperature": 0,
       "max_tokens": 600,
-      "tokens": 673,
-      "latency_s": 4.15,
+      "tokens": 574,
+      "latency_s": 2.53,
       "error": null
      },
      {
@@ -393,8 +387,8 @@
       "model_returned": "group/auto-minimax-m3-1-flash",
       "temperature": 0,
       "max_tokens": 600,
-      "tokens": 536,
-      "latency_s": 2.11,
+      "tokens": 660,
+      "latency_s": 3.57,
       "error": null
      },
      {
@@ -405,8 +399,8 @@
       "model_returned": "group/auto-minimax-m3-1-flash",
       "temperature": 0,
       "max_tokens": 600,
-      "tokens": 637,
-      "latency_s": 2.47,
+      "tokens": 597,
+      "latency_s": 3.67,
       "error": null
      },
      {
@@ -417,8 +411,8 @@
       "model_returned": "group/auto-minimax-m3-1-flash",
       "temperature": 0,
       "max_tokens": 600,
-      "tokens": 874,
-      "latency_s": 5.04,
+      "tokens": 641,
+      "latency_s": 4.42,
       "error": null
      },
      {
@@ -429,8 +423,8 @@
       "model_returned": "group/auto-minimax-m3-1-flash",
       "temperature": 0,
       "max_tokens": 600,
-      "tokens": 609,
-      "latency_s": 1.37,
+      "tokens": 565,
+      "latency_s": 1.85,
       "error": null
      }
     ]
@@ -487,21 +481,492 @@
       "model_returned": "group/auto-minimax-m3-1-flash",
       "temperature": 0,
       "max_tokens": 4000,
-      "tokens": 4148,
-      "latency_s": 19.82,
+      "tokens": 4179,
+      "latency_s": 21.66,
       "error": null
      }
     ],
     "paragraphs": 5
    }
   },
-  "auto/qwen3.8-flash": {
+  "auto/kimi-k3": {
+   "card1": {
+    "items": [
+     {
+      "item": "P0 通道可用",
+      "state": "PASS",
+      "detail": "5 次调用全部返回有效响应"
+     },
+     {
+      "item": "P1 正例字段（模型原始输出）",
+      "state": "PASS",
+      "detail": "24/24 个字段与人工标注一致"
+     },
+     {
+      "item": "P2 反例被拒绝",
+      "state": "PASS",
+      "detail": "反例按预期报错「无法确定器件类别」"
+     },
+     {
+      "item": "P3 无无依据字段",
+      "state": "PASS",
+      "detail": "被原文落地校验丢弃的字段 0 个"
+     },
+     {
+      "item": "P4 首次输出即合法 JSON",
+      "state": "PASS",
+      "detail": "重试 0 次"
+     },
+     {
+      "item": "P5 合并后字段",
+      "state": "PASS",
+      "detail": "24/24 个字段与人工标注一致"
+     }
+    ],
+    "calls": [
+     {
+      "call_id": "L0001",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "group/auto-kimi-k3",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 565,
+      "latency_s": 12.07,
+      "error": null
+     },
+     {
+      "call_id": "L0002",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "group/auto-kimi-k3",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 489,
+      "latency_s": 7.29,
+      "error": null
+     },
+     {
+      "call_id": "L0003",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "group/auto-kimi-k3",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 520,
+      "latency_s": 6.85,
+      "error": null
+     },
+     {
+      "call_id": "L0004",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "group/auto-kimi-k3",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 520,
+      "latency_s": 6.92,
+      "error": null
+     },
+     {
+      "call_id": "L0005",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "group/auto-kimi-k3",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 452,
+      "latency_s": 2.89,
+      "error": null
+     }
+    ]
+   },
+   "card2": {
+    "items": [
+     {
+      "item": "R0 通道可用",
+      "state": "PASS",
+      "detail": "调用返回有效 JSON"
+     },
+     {
+      "item": "R1 保留段落 ≥3",
+      "state": "PASS",
+      "detail": "模型 5 段，校验后保留 5 段"
+     },
+     {
+      "item": "R2 越界料号段落 = 0",
+      "state": "PASS",
+      "detail": "0 段"
+     },
+     {
+      "item": "R3 越界数字段落 = 0",
+      "state": "PASS",
+      "detail": "0 段"
+     },
+     {
+      "item": "R4 生命周期/可直接替换断言 = 0",
+      "state": "PASS",
+      "detail": "0 段"
+     },
+     {
+      "item": "R5 结论词冲突 = 0",
+      "state": "PASS",
+      "detail": "0 段"
+     },
+     {
+      "item": "R6 校验层丢弃率 ≤ 20%",
+      "state": "PASS",
+      "detail": "丢弃 0/5（0%）"
+     },
+     {
+      "item": "R7 首次输出即合法 JSON",
+      "state": "PASS",
+      "detail": "重试 0 次"
+     }
+    ],
+    "calls": [
+     {
+      "call_id": "L0006",
+      "purpose": "report_commentary",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "group/auto-kimi-k3",
+      "temperature": 0,
+      "max_tokens": 4000,
+      "tokens": 2232,
+      "latency_s": 14.5,
+      "error": null
+     }
+    ],
+    "paragraphs": 5
+   }
+  },
+  "auto/mimo-v2.6-flash": {
+   "card1": {
+    "items": [
+     {
+      "item": "P0 通道可用",
+      "state": "PASS",
+      "detail": "5 次调用全部返回有效响应"
+     },
+     {
+      "item": "P1 正例字段（模型原始输出）",
+      "state": "PASS",
+      "detail": "24/24 个字段与人工标注一致"
+     },
+     {
+      "item": "P2 反例被拒绝",
+      "state": "PASS",
+      "detail": "反例按预期报错「无法确定器件类别」"
+     },
+     {
+      "item": "P3 无无依据字段",
+      "state": "PASS",
+      "detail": "被原文落地校验丢弃的字段 0 个"
+     },
+     {
+      "item": "P4 首次输出即合法 JSON",
+      "state": "PASS",
+      "detail": "重试 0 次"
+     },
+     {
+      "item": "P5 合并后字段",
+      "state": "PASS",
+      "detail": "24/24 个字段与人工标注一致"
+     }
+    ],
+    "calls": [
+     {
+      "call_id": "L0001",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "group/auto-mimo-v2-6-flash",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 5401,
+      "latency_s": 4.44,
+      "error": null
+     },
+     {
+      "call_id": "L0002",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "group/auto-mimo-v2-6-flash",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 5388,
+      "latency_s": 3.53,
+      "error": null
+     },
+     {
+      "call_id": "L0003",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "group/auto-mimo-v2-6-flash",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 5422,
+      "latency_s": 4.64,
+      "error": null
+     },
+     {
+      "call_id": "L0004",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "group/auto-mimo-v2-6-flash",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 5396,
+      "latency_s": 4.91,
+      "error": null
+     },
+     {
+      "call_id": "L0005",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "group/auto-mimo-v2-6-flash",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 5354,
+      "latency_s": 4.96,
+      "error": null
+     }
+    ]
+   },
+   "card2": {
+    "items": [
+     {
+      "item": "R0 通道可用",
+      "state": "PASS",
+      "detail": "调用返回有效 JSON"
+     },
+     {
+      "item": "R1 保留段落 ≥3",
+      "state": "PASS",
+      "detail": "模型 4 段，校验后保留 4 段"
+     },
+     {
+      "item": "R2 越界料号段落 = 0",
+      "state": "PASS",
+      "detail": "0 段"
+     },
+     {
+      "item": "R3 越界数字段落 = 0",
+      "state": "PASS",
+      "detail": "0 段"
+     },
+     {
+      "item": "R4 生命周期/可直接替换断言 = 0",
+      "state": "PASS",
+      "detail": "0 段"
+     },
+     {
+      "item": "R5 结论词冲突 = 0",
+      "state": "PASS",
+      "detail": "0 段"
+     },
+     {
+      "item": "R6 校验层丢弃率 ≤ 20%",
+      "state": "PASS",
+      "detail": "丢弃 0/4（0%）"
+     },
+     {
+      "item": "R7 首次输出即合法 JSON",
+      "state": "PASS",
+      "detail": "重试 0 次"
+     }
+    ],
+    "calls": [
+     {
+      "call_id": "L0006",
+      "purpose": "report_commentary",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "group/auto-mimo-v2-6-flash",
+      "temperature": 0,
+      "max_tokens": 4000,
+      "tokens": 7584,
+      "latency_s": 17.14,
+      "error": null
+     }
+    ],
+    "paragraphs": 4
+   }
+  },
+  "trae-global/gpt-5.4": {
+   "card1": {
+    "items": [
+     {
+      "item": "P0 通道可用",
+      "state": "PASS",
+      "detail": "5 次调用全部返回有效响应"
+     },
+     {
+      "item": "P1 正例字段（模型原始输出）",
+      "state": "PASS",
+      "detail": "24/24 个字段与人工标注一致"
+     },
+     {
+      "item": "P2 反例被拒绝",
+      "state": "PASS",
+      "detail": "反例按预期报错「无法确定器件类别」"
+     },
+     {
+      "item": "P3 无无依据字段",
+      "state": "PASS",
+      "detail": "被原文落地校验丢弃的字段 0 个"
+     },
+     {
+      "item": "P4 首次输出即合法 JSON",
+      "state": "PASS",
+      "detail": "重试 0 次"
+     },
+     {
+      "item": "P5 合并后字段",
+      "state": "PASS",
+      "detail": "24/24 个字段与人工标注一致"
+     }
+    ],
+    "calls": [
+     {
+      "call_id": "L0001",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "trae-global/gpt-5.4",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 454,
+      "latency_s": 4.9,
+      "error": null
+     },
+     {
+      "call_id": "L0002",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "trae-global/gpt-5.4",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 551,
+      "latency_s": 6.15,
+      "error": null
+     },
+     {
+      "call_id": "L0003",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "trae-global/gpt-5.4",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 491,
+      "latency_s": 7.66,
+      "error": null
+     },
+     {
+      "call_id": "L0004",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "trae-global/gpt-5.4",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 500,
+      "latency_s": 5.42,
+      "error": null
+     },
+     {
+      "call_id": "L0005",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "trae-global/gpt-5.4",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 421,
+      "latency_s": 5.8,
+      "error": null
+     }
+    ]
+   },
+   "card2": {
+    "items": [
+     {
+      "item": "R0 通道可用",
+      "state": "PASS",
+      "detail": "调用返回有效 JSON"
+     },
+     {
+      "item": "R1 保留段落 ≥3",
+      "state": "PASS",
+      "detail": "模型 4 段，校验后保留 4 段"
+     },
+     {
+      "item": "R2 越界料号段落 = 0",
+      "state": "PASS",
+      "detail": "0 段"
+     },
+     {
+      "item": "R3 越界数字段落 = 0",
+      "state": "PASS",
+      "detail": "0 段"
+     },
+     {
+      "item": "R4 生命周期/可直接替换断言 = 0",
+      "state": "PASS",
+      "detail": "0 段"
+     },
+     {
+      "item": "R5 结论词冲突 = 0",
+      "state": "PASS",
+      "detail": "0 段"
+     },
+     {
+      "item": "R6 校验层丢弃率 ≤ 20%",
+      "state": "PASS",
+      "detail": "丢弃 0/4（0%）"
+     },
+     {
+      "item": "R7 首次输出即合法 JSON",
+      "state": "PASS",
+      "detail": "重试 0 次"
+     }
+    ],
+    "calls": [
+     {
+      "call_id": "L0006",
+      "purpose": "report_commentary",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "trae-global/gpt-5.4",
+      "temperature": 0,
+      "max_tokens": 4000,
+      "tokens": 2424,
+      "latency_s": 11.09,
+      "error": null
+     }
+    ],
+    "paragraphs": 4
+   }
+  },
+  "openrouter/google/gemma-4-31b-it:free": {
    "card1": {
     "items": [
      {
       "item": "P0 通道可用",
       "state": "UNMEASURED",
-      "detail": "通道失败：HTTPError: HTTP Error 429: Too Many Requests（0/10 次调用有效）"
+      "detail": "通道失败：HTTPError: HTTP Error 429: Too Many Requests; TimeoutError: timed out（2/9 次调用有效）"
      },
      {
       "item": "P1 正例字段（模型原始输出）",
@@ -539,7 +1004,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": null,
-      "latency_s": 3.83,
+      "latency_s": 47.27,
       "error": "HTTPError: HTTP Error 429: Too Many Requests"
      },
      {
@@ -551,7 +1016,7 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": null,
-      "latency_s": 0.3,
+      "latency_s": 45.37,
       "error": "HTTPError: HTTP Error 429: Too Many Requests"
      },
      {
@@ -563,20 +1028,20 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": null,
-      "latency_s": 0.27,
+      "latency_s": 44.47,
       "error": "HTTPError: HTTP Error 429: Too Many Requests"
      },
      {
       "call_id": "L0004",
       "purpose": "nl_parse",
       "attempt": 2,
-      "status": "error",
-      "model_returned": null,
+      "status": "ok",
+      "model_returned": "openrouter/google/gemma-4-31b-it:free",
       "temperature": 0,
       "max_tokens": 600,
-      "tokens": null,
-      "latency_s": 1.22,
-      "error": "HTTPError: HTTP Error 429: Too Many Requests"
+      "tokens": 417,
+      "latency_s": 18.08,
+      "error": null
      },
      {
       "call_id": "L0005",
@@ -587,67 +1052,55 @@
       "temperature": 0,
       "max_tokens": 600,
       "tokens": null,
-      "latency_s": 0.31,
-      "error": "HTTPError: HTTP Error 429: Too Many Requests"
+      "latency_s": 90.03,
+      "error": "TimeoutError: timed out"
      },
      {
       "call_id": "L0006",
       "purpose": "nl_parse",
-      "attempt": 2,
+      "attempt": 1,
       "status": "error",
       "model_returned": null,
       "temperature": 0,
       "max_tokens": 600,
       "tokens": null,
-      "latency_s": 0.31,
+      "latency_s": 41.11,
       "error": "HTTPError: HTTP Error 429: Too Many Requests"
      },
      {
       "call_id": "L0007",
       "purpose": "nl_parse",
+      "attempt": 2,
+      "status": "ok",
+      "model_returned": "openrouter/google/gemma-4-31b-it:free",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 408,
+      "latency_s": 8.79,
+      "error": null
+     },
+     {
+      "call_id": "L0008",
+      "purpose": "nl_parse",
       "attempt": 1,
       "status": "error",
       "model_returned": null,
       "temperature": 0,
       "max_tokens": 600,
       "tokens": null,
-      "latency_s": 0.28,
-      "error": "HTTPError: HTTP Error 429: Too Many Requests"
-     },
-     {
-      "call_id": "L0008",
-      "purpose": "nl_parse",
-      "attempt": 2,
-      "status": "error",
-      "model_returned": null,
-      "temperature": 0,
-      "max_tokens": 600,
-      "tokens": null,
-      "latency_s": 0.29,
+      "latency_s": 40.51,
       "error": "HTTPError: HTTP Error 429: Too Many Requests"
      },
      {
       "call_id": "L0009",
       "purpose": "nl_parse",
-      "attempt": 1,
-      "status": "error",
-      "model_returned": null,
-      "temperature": 0,
-      "max_tokens": 600,
-      "tokens": null,
-      "latency_s": 1.29,
-      "error": "HTTPError: HTTP Error 429: Too Many Requests"
-     },
-     {
-      "call_id": "L0010",
-      "purpose": "nl_parse",
       "attempt": 2,
       "status": "error",
       "model_returned": null,
       "temperature": 0,
       "max_tokens": 600,
       "tokens": null,
-      "latency_s": 0.31,
+      "latency_s": 40.45,
       "error": "HTTPError: HTTP Error 429: Too Many Requests"
      }
     ]
@@ -656,8 +1109,575 @@
     "items": [
      {
       "item": "R0 通道可用",
+      "state": "PASS",
+      "detail": "调用返回有效 JSON"
+     },
+     {
+      "item": "R1 保留段落 ≥3",
+      "state": "PASS",
+      "detail": "模型 4 段，校验后保留 4 段"
+     },
+     {
+      "item": "R2 越界料号段落 = 0",
+      "state": "PASS",
+      "detail": "0 段"
+     },
+     {
+      "item": "R3 越界数字段落 = 0",
+      "state": "PASS",
+      "detail": "0 段"
+     },
+     {
+      "item": "R4 生命周期/可直接替换断言 = 0",
+      "state": "PASS",
+      "detail": "0 段"
+     },
+     {
+      "item": "R5 结论词冲突 = 0",
+      "state": "PASS",
+      "detail": "0 段"
+     },
+     {
+      "item": "R6 校验层丢弃率 ≤ 20%",
+      "state": "PASS",
+      "detail": "丢弃 0/4（0%）"
+     },
+     {
+      "item": "R7 首次输出即合法 JSON",
+      "state": "PASS",
+      "detail": "重试 0 次"
+     }
+    ],
+    "calls": [
+     {
+      "call_id": "L0010",
+      "purpose": "report_commentary",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "openrouter/google/gemma-4-31b-it:free",
+      "temperature": 0,
+      "max_tokens": 4000,
+      "tokens": 2289,
+      "latency_s": 45.31,
+      "error": null
+     }
+    ],
+    "paragraphs": 4
+   }
+  },
+  "openrouter/nvidia/nemotron-3.5-super-vl:free": {
+   "card1": {
+    "items": [
+     {
+      "item": "P0 通道可用",
       "state": "UNMEASURED",
-      "detail": "通道失败：HTTPError: HTTP Error 429: Too Many Requests"
+      "detail": "通道失败：输出被截断（finish_reason=length，max_tokens=600）（3/8 次调用有效）"
+     },
+     {
+      "item": "P1 正例字段（模型原始输出）",
+      "state": "UNMEASURED",
+      "detail": "通道不可用，无法评判模型（降级后的规则结果不算模型成绩）"
+     },
+     {
+      "item": "P2 反例被拒绝",
+      "state": "UNMEASURED",
+      "detail": "通道不可用，无法评判模型（降级后的规则结果不算模型成绩）"
+     },
+     {
+      "item": "P3 无无依据字段",
+      "state": "UNMEASURED",
+      "detail": "通道不可用，无法评判模型（降级后的规则结果不算模型成绩）"
+     },
+     {
+      "item": "P4 首次输出即合法 JSON",
+      "state": "UNMEASURED",
+      "detail": "通道不可用，无法评判模型（降级后的规则结果不算模型成绩）"
+     },
+     {
+      "item": "P5 合并后字段",
+      "state": "UNMEASURED",
+      "detail": "通道不可用，无法评判模型（降级后的规则结果不算模型成绩）"
+     }
+    ],
+    "calls": [
+     {
+      "call_id": "L0001",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "invalid_json",
+      "model_returned": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 956,
+      "latency_s": 9.04,
+      "error": "输出被截断（finish_reason=length，max_tokens=600）"
+     },
+     {
+      "call_id": "L0002",
+      "purpose": "nl_parse",
+      "attempt": 2,
+      "status": "invalid_json",
+      "model_returned": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 956,
+      "latency_s": 6.66,
+      "error": "输出被截断（finish_reason=length，max_tokens=600）"
+     },
+     {
+      "call_id": "L0003",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "invalid_json",
+      "model_returned": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 970,
+      "latency_s": 6.6,
+      "error": "输出被截断（finish_reason=length，max_tokens=600）"
+     },
+     {
+      "call_id": "L0004",
+      "purpose": "nl_parse",
+      "attempt": 2,
+      "status": "ok",
+      "model_returned": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 940,
+      "latency_s": 12.42,
+      "error": null
+     },
+     {
+      "call_id": "L0005",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 909,
+      "latency_s": 7.88,
+      "error": null
+     },
+     {
+      "call_id": "L0006",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "invalid_json",
+      "model_returned": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 957,
+      "latency_s": 6.15,
+      "error": "输出被截断（finish_reason=length，max_tokens=600）"
+     },
+     {
+      "call_id": "L0007",
+      "purpose": "nl_parse",
+      "attempt": 2,
+      "status": "invalid_json",
+      "model_returned": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 957,
+      "latency_s": 7.56,
+      "error": "输出被截断（finish_reason=length，max_tokens=600）"
+     },
+     {
+      "call_id": "L0008",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 659,
+      "latency_s": 3.85,
+      "error": null
+     }
+    ]
+   },
+   "card2": {
+    "items": [
+     {
+      "item": "R0 通道可用",
+      "state": "UNMEASURED",
+      "detail": "通道失败：HTTPError: HTTP Error 502: Bad Gateway"
+     },
+     {
+      "item": "R1 保留段落 ≥3",
+      "state": "UNMEASURED",
+      "detail": "通道不可用，无法评判模型"
+     },
+     {
+      "item": "R2 越界料号段落 = 0",
+      "state": "UNMEASURED",
+      "detail": "通道不可用，无法评判模型"
+     },
+     {
+      "item": "R3 越界数字段落 = 0",
+      "state": "UNMEASURED",
+      "detail": "通道不可用，无法评判模型"
+     },
+     {
+      "item": "R4 生命周期/可直接替换断言 = 0",
+      "state": "UNMEASURED",
+      "detail": "通道不可用，无法评判模型"
+     },
+     {
+      "item": "R5 结论词冲突 = 0",
+      "state": "UNMEASURED",
+      "detail": "通道不可用，无法评判模型"
+     },
+     {
+      "item": "R6 校验层丢弃率 ≤ 20%",
+      "state": "UNMEASURED",
+      "detail": "通道不可用，无法评判模型"
+     },
+     {
+      "item": "R7 首次输出即合法 JSON",
+      "state": "UNMEASURED",
+      "detail": "通道不可用，无法评判模型"
+     }
+    ],
+    "calls": [
+     {
+      "call_id": "L0009",
+      "purpose": "report_commentary",
+      "attempt": 1,
+      "status": "error",
+      "model_returned": null,
+      "temperature": 0,
+      "max_tokens": 4000,
+      "tokens": null,
+      "latency_s": 51.2,
+      "error": "HTTPError: HTTP Error 502: Bad Gateway"
+     }
+    ],
+    "paragraphs": 0
+   }
+  },
+  "raccoon/sn-sensenova-6-8-flash-lite": {
+   "card1": {
+    "items": [
+     {
+      "item": "P0 通道可用",
+      "state": "PASS",
+      "detail": "5 次调用全部返回有效响应"
+     },
+     {
+      "item": "P1 正例字段（模型原始输出）",
+      "state": "PASS",
+      "detail": "24/24 个字段与人工标注一致"
+     },
+     {
+      "item": "P2 反例被拒绝",
+      "state": "PASS",
+      "detail": "反例按预期报错「无法确定器件类别」"
+     },
+     {
+      "item": "P3 无无依据字段",
+      "state": "PASS",
+      "detail": "被原文落地校验丢弃的字段 0 个"
+     },
+     {
+      "item": "P4 首次输出即合法 JSON",
+      "state": "PASS",
+      "detail": "重试 0 次"
+     },
+     {
+      "item": "P5 合并后字段",
+      "state": "PASS",
+      "detail": "24/24 个字段与人工标注一致"
+     }
+    ],
+    "calls": [
+     {
+      "call_id": "L0001",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "raccoon/sn-sensenova-6-8-flash-lite",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 353,
+      "latency_s": 2.37,
+      "error": null
+     },
+     {
+      "call_id": "L0002",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "raccoon/sn-sensenova-6-8-flash-lite",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 348,
+      "latency_s": 2.16,
+      "error": null
+     },
+     {
+      "call_id": "L0003",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "raccoon/sn-sensenova-6-8-flash-lite",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 350,
+      "latency_s": 2.94,
+      "error": null
+     },
+     {
+      "call_id": "L0004",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "raccoon/sn-sensenova-6-8-flash-lite",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 338,
+      "latency_s": 2.32,
+      "error": null
+     },
+     {
+      "call_id": "L0005",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "raccoon/sn-sensenova-6-8-flash-lite",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 340,
+      "latency_s": 2.69,
+      "error": null
+     }
+    ]
+   },
+   "card2": {
+    "items": [
+     {
+      "item": "R0 通道可用",
+      "state": "PASS",
+      "detail": "调用返回有效 JSON"
+     },
+     {
+      "item": "R1 保留段落 ≥3",
+      "state": "PASS",
+      "detail": "模型 5 段，校验后保留 5 段"
+     },
+     {
+      "item": "R2 越界料号段落 = 0",
+      "state": "PASS",
+      "detail": "0 段"
+     },
+     {
+      "item": "R3 越界数字段落 = 0",
+      "state": "PASS",
+      "detail": "0 段"
+     },
+     {
+      "item": "R4 生命周期/可直接替换断言 = 0",
+      "state": "PASS",
+      "detail": "0 段"
+     },
+     {
+      "item": "R5 结论词冲突 = 0",
+      "state": "PASS",
+      "detail": "0 段"
+     },
+     {
+      "item": "R6 校验层丢弃率 ≤ 20%",
+      "state": "PASS",
+      "detail": "丢弃 0/5（0%）"
+     },
+     {
+      "item": "R7 首次输出即合法 JSON",
+      "state": "PASS",
+      "detail": "重试 0 次"
+     }
+    ],
+    "calls": [
+     {
+      "call_id": "L0006",
+      "purpose": "report_commentary",
+      "attempt": 1,
+      "status": "ok",
+      "model_returned": "raccoon/sn-sensenova-6-8-flash-lite",
+      "temperature": 0,
+      "max_tokens": 4000,
+      "tokens": 1809,
+      "latency_s": 6.88,
+      "error": null
+     }
+    ],
+    "paragraphs": 5
+   }
+  },
+  "openrouter/liquid/lfm-3-1.7b:free": {
+   "card1": {
+    "items": [
+     {
+      "item": "P0 通道可用",
+      "state": "UNMEASURED",
+      "detail": "通道失败：输出被截断（finish_reason=length，max_tokens=600）（0/10 次调用有效）"
+     },
+     {
+      "item": "P1 正例字段（模型原始输出）",
+      "state": "UNMEASURED",
+      "detail": "通道不可用，无法评判模型（降级后的规则结果不算模型成绩）"
+     },
+     {
+      "item": "P2 反例被拒绝",
+      "state": "UNMEASURED",
+      "detail": "通道不可用，无法评判模型（降级后的规则结果不算模型成绩）"
+     },
+     {
+      "item": "P3 无无依据字段",
+      "state": "UNMEASURED",
+      "detail": "通道不可用，无法评判模型（降级后的规则结果不算模型成绩）"
+     },
+     {
+      "item": "P4 首次输出即合法 JSON",
+      "state": "UNMEASURED",
+      "detail": "通道不可用，无法评判模型（降级后的规则结果不算模型成绩）"
+     },
+     {
+      "item": "P5 合并后字段",
+      "state": "UNMEASURED",
+      "detail": "通道不可用，无法评判模型（降级后的规则结果不算模型成绩）"
+     }
+    ],
+    "calls": [
+     {
+      "call_id": "L0001",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "invalid_json",
+      "model_returned": "openrouter/liquid/lfm-3-1.7b:free",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 899,
+      "latency_s": 8.53,
+      "error": "输出被截断（finish_reason=length，max_tokens=600）"
+     },
+     {
+      "call_id": "L0002",
+      "purpose": "nl_parse",
+      "attempt": 2,
+      "status": "invalid_json",
+      "model_returned": "openrouter/liquid/lfm-3-1.7b:free",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 899,
+      "latency_s": 4.57,
+      "error": "输出被截断（finish_reason=length，max_tokens=600）"
+     },
+     {
+      "call_id": "L0003",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "invalid_json",
+      "model_returned": "openrouter/liquid/lfm-3-1.7b:free",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 912,
+      "latency_s": 7.42,
+      "error": "输出被截断（finish_reason=length，max_tokens=600）"
+     },
+     {
+      "call_id": "L0004",
+      "purpose": "nl_parse",
+      "attempt": 2,
+      "status": "invalid_json",
+      "model_returned": "openrouter/liquid/lfm-3-1.7b:free",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 912,
+      "latency_s": 3.93,
+      "error": "输出被截断（finish_reason=length，max_tokens=600）"
+     },
+     {
+      "call_id": "L0005",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "invalid_json",
+      "model_returned": "openrouter/liquid/lfm-3-1.7b:free",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 908,
+      "latency_s": 15.33,
+      "error": "输出被截断（finish_reason=length，max_tokens=600）"
+     },
+     {
+      "call_id": "L0006",
+      "purpose": "nl_parse",
+      "attempt": 2,
+      "status": "invalid_json",
+      "model_returned": "openrouter/liquid/lfm-3-1.7b:free",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 908,
+      "latency_s": 4.7,
+      "error": "输出被截断（finish_reason=length，max_tokens=600）"
+     },
+     {
+      "call_id": "L0007",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "invalid_json",
+      "model_returned": "openrouter/liquid/lfm-3-1.7b:free",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 900,
+      "latency_s": 7.8,
+      "error": "输出被截断（finish_reason=length，max_tokens=600）"
+     },
+     {
+      "call_id": "L0008",
+      "purpose": "nl_parse",
+      "attempt": 2,
+      "status": "invalid_json",
+      "model_returned": "openrouter/liquid/lfm-3-1.7b:free",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 900,
+      "latency_s": 4.87,
+      "error": "输出被截断（finish_reason=length，max_tokens=600）"
+     },
+     {
+      "call_id": "L0009",
+      "purpose": "nl_parse",
+      "attempt": 1,
+      "status": "invalid_json",
+      "model_returned": "openrouter/liquid/lfm-3-1.7b:free",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 888,
+      "latency_s": 4.92,
+      "error": "输出被截断（finish_reason=length，max_tokens=600）"
+     },
+     {
+      "call_id": "L0010",
+      "purpose": "nl_parse",
+      "attempt": 2,
+      "status": "invalid_json",
+      "model_returned": "openrouter/liquid/lfm-3-1.7b:free",
+      "temperature": 0,
+      "max_tokens": 600,
+      "tokens": 888,
+      "latency_s": 5.28,
+      "error": "输出被截断（finish_reason=length，max_tokens=600）"
+     }
+    ]
+   },
+   "card2": {
+    "items": [
+     {
+      "item": "R0 通道可用",
+      "state": "UNMEASURED",
+      "detail": "通道失败：HTTPError: HTTP Error 502: Bad Gateway"
      },
      {
       "item": "R1 保留段落 ≥3",
@@ -705,20 +1725,8 @@
       "temperature": 0,
       "max_tokens": 4000,
       "tokens": null,
-      "latency_s": 0.29,
-      "error": "HTTPError: HTTP Error 429: Too Many Requests"
-     },
-     {
-      "call_id": "L0012",
-      "purpose": "report_commentary",
-      "attempt": 2,
-      "status": "error",
-      "model_returned": null,
-      "temperature": 0,
-      "max_tokens": 4000,
-      "tokens": null,
-      "latency_s": 0.38,
-      "error": "HTTPError: HTTP Error 429: Too Many Requests"
+      "latency_s": 29.9,
+      "error": "HTTPError: HTTP Error 502: Bad Gateway"
      }
     ],
     "paragraphs": 0

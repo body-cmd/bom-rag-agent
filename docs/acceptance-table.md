@@ -18,7 +18,7 @@
 | 4 | 复现说明 | **已完成** | `docs/reproduce.md`、`fixtures/README.md`、`README.md` 快速开始：环境、快照获取、模型通道配置、各命令、回放数据与子集的本地生成顺序（下载快照 → `--record` → `build_snapshot_subset.py` → `--replay`）、预期输出、CI 范围说明。三处顺序一致 | `docs/reproduce.md` 逐步照做 | 三处顺序一致（reproduce / fixtures README / README）；`scripts/fetch_snapshot.sh --check` 10 个文件可达 | 未做：`scripts/fetch_snapshot.sh` 只验证了 `--check`（10 个文件都可达），整套 25 分钟的下载解压流程在 Week 1 手工跑过，脚本本身没有端到端重跑；「克隆 → 生成回放数据 → 回放」整套流程没有在全新机器上走过 | 我可以补，需要用户同意再下载 500 MB |
 | 5 | 演示视频 | **脚本已完成，待录制** | `docs/demo-video-script.md` 含 7 个主镜头和可选工程镜头 S2b。2026-12-27 主流程与 2026-12-28 工程回放、离线自检和单测分开记录 | 按脚本第二节走查，对照第五节的退出码和耗时 | 展示用户场景、真实操作、可核验结果、异常处理、完成情况、限制与复现方法。评审期间可观看，脚本规划 175 秒 | 录制、剪辑并发布视频 | 用户 |
 | 6 | 话题 #嘉立创EDA AI生态热身赛 | **进行中** | `README.md`、`docs/demo-video-script.md`、`docs/week2-mvp.md`、`docs/week3-llm.md`、`docs/multi-model-ledger.md`、`docs/limitations.md` 开头都带该话题（仓库内已完成）；运行报告开头也带，但报告不随仓库分发 | `grep -l "#嘉立创EDA AI生态热身赛" README.md docs/*.md` | 仓库内文档带话题；README 与视频发布话题或简介均完整保留该话题 | 发布视频时补齐话题 | **用户** |
-| 7 | 多模型验证记录 | **已完成（任务卡版）；qwen3.8-flash 待验证** | `docs/multi-model-ledger.md`：两张固定任务卡（select 解析卡 P0–P5、report 解说卡 R0–R7），每项量化标准；逐模型逐项 PASS/FAIL/UNMEASURED，参数列含返回的模型 id、temperature、max_tokens、日期；抬头写明纪律（同一工作版本跑全部厂商、不为单个厂商改代码、失败如实记录）；只有脱敏汇总入库。结果（2026-12-27 18:28 重跑，工作版本 `efcd650`，含中文数量词修复 `3dac8b1`）：deepseek-v4.1-flash、minimax-m3.1-flash 全部 PASS；glm-5.3-flash 解说卡 R7 FAIL（首次输出非合法 JSON 触发 1 次重试，属运行间差异，与修复无关——修复只改解析链路）；qwen3.8-flash 全部 UNMEASURED（第 4 次尝试仍 HTTP 429，上游账号额度用尽）。修复前 16:10 运行中 minimax 的 P3 FAIL 是系统侧缺陷（落地校验只认阿拉伯数字，「一颗」=1 被丢弃）、已修复并带 13 个回归测试，前后对照见台账「修复记录」。旧版（第 3 周）汇总 `docs/week3-evidence/multi_model_*.md` 保留为历史记录 | `python3 scripts/model_taskcards.py`（模型通道可用时） | 4 个模型 × 2 张任务卡逐项 PASS/FAIL/UNMEASURED，带实际模型 id、temperature、max_tokens、日期；2 个模型全部通过，1 个有 1 项 FAIL，1 个因上游额度用尽 UNMEASURED | 官方要求至少验证一家厂商，附模型名称和版本、样例、预期结果与运行命令。同版本同样例只计实测通过的厂商，每家计一次。本轮计 DeepSeek、MiniMax 两家，GLM、Qwen 不计 | Qwen 待额度恢复 |
+| 7 | 多模型验证记录 | **已完成（10 家厂商任务卡版；7 家全 PASS）** | `docs/multi-model-ledger.md`：两张固定任务卡（select 解析卡 P0–P5、report 解说卡 R0–R7），每项量化标准；逐模型逐项 PASS/FAIL/UNMEASURED，参数列含返回的模型 id、temperature、max_tokens、日期；抬头写明纪律（同一工作版本跑全部厂商、不为单个厂商改代码、失败如实记录）；只有脱敏汇总入库。最新结果（2026-12-28 19:19 UTC+8，代码基线 `2dbd918`）：经并发探针筛除 429/400/404 死通道后，对 10 家不同厂商统一运行——**7 个模型全部通过**（DeepSeek、智谱 GLM、MiniMax、Kimi、小米 MiMo、OpenAI、商汤 SenseTime，均 14/14 PASS）；Google 解说卡 8/8 PASS、解析卡 429/超时记 UNMEASURED；NVIDIA、Liquid AI 因 `max_tokens=600` 截断记 UNMEASURED。此前第 5 周（`efcd650`，4 家 / 2 家全 PASS）与 `qwen3.8-flash` 上游 429 历史记录完整保留在台账中 | `python3 scripts/model_taskcards.py`（模型通道可用时） | 10 个模型 × 2 张任务卡逐项 PASS/FAIL/UNMEASURED，带实际模型 id、temperature、max_tokens、日期；7 个模型全部通过，0 个 FAIL，3 个 UNMEASURED | 官方要求至少验证一家厂商，同版本同样例按实测通过的厂商计数（每家计一次）。本轮计 7 家（DeepSeek、智谱 GLM、MiniMax、Kimi、小米 MiMo、OpenAI、商汤） | 无（Qwen 等通道恢复后可补测） |
 
 ## 二、赛道硬性要求
 
@@ -36,7 +36,7 @@
 |---|---|---|---|
 | **Release v0.1.0** | **已完成**（2026-12-27） | <https://github.com/body-cmd/bom-rag-agent/releases/tag/v0.1.0>；tag 指向 `6d34fdb`（第 5 周完成版基线；最初打在 `6d1bfcc`，已按用户决定删重建修回基线），CI 全绿后所打，非草稿非预发布。说明写清四件套（doctor/audit/select/report）、verify 两步校验、三态裁决、多模型状态（如实：该基线口径为 deepseek 与 glm 全部 PASS、minimax 解析卡 P3 有 1 项 FAIL、qwen 待验证；修复与重跑结果见 main 台账）与已知限制链接。版本号单一来源是 `bom_agent/util.py` 的 `VERSION`（`--version` 输出 `bom-agent 0.1.0`），README、验收表、导览只写 v0.1.0，与 Release 对齐 | 无 |
 | 费用三项（¥20/种来源；优选扩展库是否计费；3b 价格币种） | **待用户确认**，按要求保持现状 | 报告里全部标「未核实」，并给出另一口径的数字（优选扩展库也计费时为 80 元而非 60 元） | 用户 |
-| 报名立项 | **待用户操作** | 需要用户的嘉立创账号 | 用户 |
+| 报名立项 | **已完成**（2026-12-28 用户确认） | 已通过用户嘉立创账号完成报名立项 | 无 |
 | 官方 Open API 申请 | **待用户操作** | <https://api.jlcpcb.com>；审核看订单历史，不保证通过；未获批前路 3 是非官方接口 | 用户 |
 | 生命周期来源（Nexar） | **待用户操作** | 需要 Nexar 账号和 API 凭证；目前所有行「无来源，未核实」 | 用户 |
 | 持续集成 | **已完成** | `.github/workflows/tests.yml`：push / PR 时在 Python 3.10 与 3.12 上跑单元测试（127 个，无快照跳过 5 个，无专业版命令行另跳过 1 个）、TC6、规则库校验、命令行启动检查、密钥扫描、数字单一来源审计。TC1–TC5 不进 CI 的原因见第 3 项 | 无 |
@@ -62,6 +62,6 @@
 
 ## 五、总体判断
 
-工程只读提取、审计、报告与证据校验已在合成样本和两份官方开源工程上运行。下一步对照 GUI 导出的 BOM，核对位号、数量和跳过项。提交前仍需报名立项、录制并发布带完整话题的视频，保持仓库及视频在评审期间可访问。
+工程只读提取、审计、报告、离线 HTML、stdio MCP、Agent Skill 与证据校验已就绪，已在合成样本和两份官方开源工程上运行；10 家不同厂商多模型任务卡验证中 **7 家全部通过**；报名立项已完成。下一步对照 GUI 导出的 BOM，核对位号、数量和跳过项。提交前仍需录制并发布带完整话题的视频，并在官网提交仓库与视频链接，保持评审期间可访问。
 
 另需确认费用三项口径和本地生成回放数据的复现门槛。官方 API 与 Nexar 待申请，Qwen 待额度恢复后补验。建议在 DeepSeek 平台退出所有登录会话。

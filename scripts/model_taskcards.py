@@ -45,7 +45,21 @@ from bom_agent.nlparse import parse_nl  # noqa: E402
 from bom_agent.req import ReqError  # noqa: E402
 from bom_agent.util import fmt_ts, now_bj  # noqa: E402
 
-MODELS = ["auto/deepseek-v4.1-flash", "auto/glm-5.3-flash", "auto/minimax-m3.1-flash", "auto/qwen3.8-flash"]
+# 2026-12-28 扩充：10 家经并发探针确认可用的不同厂商，每家 1 个代表模型，按厂商去重。
+# 其余路由（commandcode-plan/* 余额不足 400、nous-portal/* 404、trae-cn/* 与 auto/qwen3.8-flash 额度 429、
+# openrouter/particle-ai/particle-1:free 超时）未纳入本轮正式运行，避免长时间重试空转，并在台账文字中如实说明。
+MODELS = [
+    "auto/deepseek-v4.1-flash",                      # DeepSeek
+    "auto/glm-5.3-flash",                            # 智谱 GLM (Z.ai)
+    "auto/minimax-m3.1-flash",                       # MiniMax
+    "auto/kimi-k3",                                  # 月之暗面 Kimi (Moonshot)
+    "auto/mimo-v2.6-flash",                          # 小米 MiMo (Xiaomi)
+    "trae-global/gpt-5.4",                           # OpenAI
+    "openrouter/google/gemma-4-31b-it:free",         # Google
+    "openrouter/nvidia/nemotron-3.5-super-vl:free",  # NVIDIA
+    "raccoon/sn-sensenova-6-8-flash-lite",           # 商汤 SenseTime
+    "openrouter/liquid/lfm-3-1.7b:free",             # Liquid AI
+]
 TC6 = os.path.join(ROOT, "test_cases", "tc6_mutants")
 SYN = os.path.join(TC6, "synthetic")
 LEDGER = os.path.join(ROOT, "docs", "multi-model-ledger.md")

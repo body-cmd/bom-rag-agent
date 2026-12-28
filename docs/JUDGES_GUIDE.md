@@ -93,7 +93,7 @@ python3 -m unittest tests.test_rules_quality   # 规则引文与 rules/excerpts/
 - 2026-12-27 全新克隆联网走查时，3B、3A、规则库和只读自检通过。缺少快照，官方 API 未配置，总裁决 UNMEASURED，退出码 2。当时尚无 `DOC-LCEDA`。
 - 2026-12-28 开发机实测 `./bom-agent doctor --no-network --json` 耗时 9.825 秒，`checks` 有 7 项，`requests_made` 为 0。快照、规则库、`DOC-READONLY` 和 `DOC-LCEDA`（`JLCEDA Pro 4.1.140.8cc86230`）均 PASS。3B、3A 和官方 API 为 UNMEASURED，其中 3B 是必需项，因此总裁决 UNMEASURED，退出码 2。
 
-**3.5 读两份实验报告（约 5 分钟）** —— `docs/ab-report.md`（A/B 对照：规则层漏检 7/11 → 0/11；解读校验层在压力提示词下拦下 2 段越界、误伤 9/46 段，收益与代价都如实写）与 `docs/multi-model-ledger.md`（4 个模型 × 2 张任务卡逐项结果；失败与待验证如实记录，不按厂商改代码）。再读 `README.md` 的「本工具不证明什么」一节——它明确列出本工具**不能**证明的八件事。
+**3.5 读两份实验报告（约 5 分钟）** —— `docs/ab-report.md`（A/B 对照：规则层漏检 7/11 → 0/11；解读校验层在压力提示词下拦下 2 段越界、误伤 9/46 段，收益与代价都如实写）与 `docs/multi-model-ledger.md`（10 个模型 × 2 张任务卡逐项结果，7 个模型全部通过；失败与待验证如实记录，不按厂商改代码）。再读 `README.md` 的「本工具不证明什么」一节——它明确列出本工具**不能**证明的八件事。
 
 ## 四、全新克隆里跑不了什么、为什么（如实说明）
 

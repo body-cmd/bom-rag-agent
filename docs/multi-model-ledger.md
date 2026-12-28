@@ -40,76 +40,123 @@
 
 <!-- BEGIN GENERATED：scripts/model_taskcards.py 生成，勿手改 -->
 
-工作版本：`efcd650`（运行时工作区干净）；运行时间：2026-12-27 18:28:29 UTC+8（北京时间）。全部模型在同一工作版本、同一段代码、同一提示词下运行。
+工作版本：`2dbd918`（运行时工作区有未提交改动）；运行时间：2026-12-28 19:19:24 UTC+8（北京时间）。全部模型在同一工作版本、同一段代码、同一提示词下运行。
 
 ### 总表（每个模型 × 每张任务卡）
 
 | 模型 id（请求） | 返回的模型 id | 日期 | temperature | max_tokens | 任务卡 1：select 解析 | 任务卡 2：report 解说 | 结论 |
 |---|---|---|---|---|---|---|---|
-| `auto/deepseek-v4.1-flash` | `group/auto-deepseek-v4-1-flash` | 2026-12-27 | 0 | 600、4000 | 6 PASS / 0 FAIL / 0 UNMEASURED | 8 PASS / 0 FAIL / 0 UNMEASURED | 通过 |
-| `auto/glm-5.3-flash` | `group/auto-glm-5-3-flash` | 2026-12-27 | 0 | 600、4000 | 6 PASS / 0 FAIL / 0 UNMEASURED | 7 PASS / 1 FAIL / 0 UNMEASURED | 有未通过项 |
-| `auto/minimax-m3.1-flash` | `group/auto-minimax-m3-1-flash` | 2026-12-27 | 0 | 600、4000 | 6 PASS / 0 FAIL / 0 UNMEASURED | 8 PASS / 0 FAIL / 0 UNMEASURED | 通过 |
-| `auto/qwen3.8-flash` | 无（调用均失败） | 2026-12-27 | 0 | 600、4000 | 0 PASS / 0 FAIL / 6 UNMEASURED | 0 PASS / 0 FAIL / 8 UNMEASURED | **待验证**（通道不可用） |
+| `auto/deepseek-v4.1-flash` | `group/auto-deepseek-v4-1-flash` | 2026-12-28 | 0 | 600、4000 | 6 PASS / 0 FAIL / 0 UNMEASURED | 8 PASS / 0 FAIL / 0 UNMEASURED | 通过 |
+| `auto/glm-5.3-flash` | `group/auto-glm-5-3-flash` | 2026-12-28 | 0 | 600、4000 | 6 PASS / 0 FAIL / 0 UNMEASURED | 8 PASS / 0 FAIL / 0 UNMEASURED | 通过 |
+| `auto/minimax-m3.1-flash` | `group/auto-minimax-m3-1-flash` | 2026-12-28 | 0 | 600、4000 | 6 PASS / 0 FAIL / 0 UNMEASURED | 8 PASS / 0 FAIL / 0 UNMEASURED | 通过 |
+| `auto/kimi-k3` | `group/auto-kimi-k3` | 2026-12-28 | 0 | 600、4000 | 6 PASS / 0 FAIL / 0 UNMEASURED | 8 PASS / 0 FAIL / 0 UNMEASURED | 通过 |
+| `auto/mimo-v2.6-flash` | `group/auto-mimo-v2-6-flash` | 2026-12-28 | 0 | 600、4000 | 6 PASS / 0 FAIL / 0 UNMEASURED | 8 PASS / 0 FAIL / 0 UNMEASURED | 通过 |
+| `trae-global/gpt-5.4` | `trae-global/gpt-5.4` | 2026-12-28 | 0 | 600、4000 | 6 PASS / 0 FAIL / 0 UNMEASURED | 8 PASS / 0 FAIL / 0 UNMEASURED | 通过 |
+| `openrouter/google/gemma-4-31b-it:free` | `openrouter/google/gemma-4-31b-it:free` | 2026-12-28 | 0 | 600、4000 | 0 PASS / 0 FAIL / 6 UNMEASURED | 8 PASS / 0 FAIL / 0 UNMEASURED | **待验证**（通道不可用） |
+| `openrouter/nvidia/nemotron-3.5-super-vl:free` | `openrouter/nvidia/nemotron-3.5-super-vl:free` | 2026-12-28 | 0 | 600、4000 | 0 PASS / 0 FAIL / 6 UNMEASURED | 0 PASS / 0 FAIL / 8 UNMEASURED | **待验证**（通道不可用） |
+| `raccoon/sn-sensenova-6-8-flash-lite` | `raccoon/sn-sensenova-6-8-flash-lite` | 2026-12-28 | 0 | 600、4000 | 6 PASS / 0 FAIL / 0 UNMEASURED | 8 PASS / 0 FAIL / 0 UNMEASURED | 通过 |
+| `openrouter/liquid/lfm-3-1.7b:free` | `openrouter/liquid/lfm-3-1.7b:free` | 2026-12-28 | 0 | 600、4000 | 0 PASS / 0 FAIL / 6 UNMEASURED | 0 PASS / 0 FAIL / 8 UNMEASURED | **待验证**（通道不可用） |
 
 ### 任务卡 1：select 解析卡（逐项）
 
-| 项目 | `auto/deepseek-v4.1-flash` | `auto/glm-5.3-flash` | `auto/minimax-m3.1-flash` | `auto/qwen3.8-flash` |
-|---|---|---|---|---|
-| P0 通道可用 | **PASS**：5 次调用全部返回有效响应 | **PASS**：5 次调用全部返回有效响应 | **PASS**：5 次调用全部返回有效响应 | **UNMEASURED**：通道失败：HTTPError: HTTP Error 429: Too Many Requests（0/10 次调用有效） |
-| P1 正例字段（模型原始输出） | **PASS**：24/24 个字段与人工标注一致 | **PASS**：24/24 个字段与人工标注一致 | **PASS**：24/24 个字段与人工标注一致 | **UNMEASURED**：通道不可用，无法评判模型（降级后的规则结果不算模型成绩） |
-| P2 反例被拒绝 | **PASS**：反例按预期报错「无法确定器件类别」 | **PASS**：反例按预期报错「无法确定器件类别」 | **PASS**：反例按预期报错「无法确定器件类别」 | **UNMEASURED**：通道不可用，无法评判模型（降级后的规则结果不算模型成绩） |
-| P3 无无依据字段 | **PASS**：被原文落地校验丢弃的字段 0 个 | **PASS**：被原文落地校验丢弃的字段 0 个 | **PASS**：被原文落地校验丢弃的字段 0 个 | **UNMEASURED**：通道不可用，无法评判模型（降级后的规则结果不算模型成绩） |
-| P4 首次输出即合法 JSON | **PASS**：重试 0 次 | **PASS**：重试 0 次 | **PASS**：重试 0 次 | **UNMEASURED**：通道不可用，无法评判模型（降级后的规则结果不算模型成绩） |
-| P5 合并后字段 | **PASS**：24/24 个字段与人工标注一致 | **PASS**：24/24 个字段与人工标注一致 | **PASS**：24/24 个字段与人工标注一致 | **UNMEASURED**：通道不可用，无法评判模型（降级后的规则结果不算模型成绩） |
+| 项目 | `auto/deepseek-v4.1-flash` | `auto/glm-5.3-flash` | `auto/minimax-m3.1-flash` | `auto/kimi-k3` | `auto/mimo-v2.6-flash` | `trae-global/gpt-5.4` | `openrouter/google/gemma-4-31b-it:free` | `openrouter/nvidia/nemotron-3.5-super-vl:free` | `raccoon/sn-sensenova-6-8-flash-lite` | `openrouter/liquid/lfm-3-1.7b:free` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| P0 通道可用 | **PASS**：5 次调用全部返回有效响应 | **PASS**：5 次调用全部返回有效响应 | **PASS**：5 次调用全部返回有效响应 | **PASS**：5 次调用全部返回有效响应 | **PASS**：5 次调用全部返回有效响应 | **PASS**：5 次调用全部返回有效响应 | **UNMEASURED**：通道失败：HTTPError: HTTP Error 429: Too Many Requests; TimeoutError: timed out（2/9 次调用有效） | **UNMEASURED**：通道失败：输出被截断（finish_reason=length，max_tokens=600）（3/8 次调用有效） | **PASS**：5 次调用全部返回有效响应 | **UNMEASURED**：通道失败：输出被截断（finish_reason=length，max_tokens=600）（0/10 次调用有效） |
+| P1 正例字段（模型原始输出） | **PASS**：24/24 个字段与人工标注一致 | **PASS**：24/24 个字段与人工标注一致 | **PASS**：24/24 个字段与人工标注一致 | **PASS**：24/24 个字段与人工标注一致 | **PASS**：24/24 个字段与人工标注一致 | **PASS**：24/24 个字段与人工标注一致 | **UNMEASURED**：通道不可用，无法评判模型（降级后的规则结果不算模型成绩） | **UNMEASURED**：通道不可用，无法评判模型（降级后的规则结果不算模型成绩） | **PASS**：24/24 个字段与人工标注一致 | **UNMEASURED**：通道不可用，无法评判模型（降级后的规则结果不算模型成绩） |
+| P2 反例被拒绝 | **PASS**：反例按预期报错「无法确定器件类别」 | **PASS**：反例按预期报错「无法确定器件类别」 | **PASS**：反例按预期报错「无法确定器件类别」 | **PASS**：反例按预期报错「无法确定器件类别」 | **PASS**：反例按预期报错「无法确定器件类别」 | **PASS**：反例按预期报错「无法确定器件类别」 | **UNMEASURED**：通道不可用，无法评判模型（降级后的规则结果不算模型成绩） | **UNMEASURED**：通道不可用，无法评判模型（降级后的规则结果不算模型成绩） | **PASS**：反例按预期报错「无法确定器件类别」 | **UNMEASURED**：通道不可用，无法评判模型（降级后的规则结果不算模型成绩） |
+| P3 无无依据字段 | **PASS**：被原文落地校验丢弃的字段 0 个 | **PASS**：被原文落地校验丢弃的字段 0 个 | **PASS**：被原文落地校验丢弃的字段 0 个 | **PASS**：被原文落地校验丢弃的字段 0 个 | **PASS**：被原文落地校验丢弃的字段 0 个 | **PASS**：被原文落地校验丢弃的字段 0 个 | **UNMEASURED**：通道不可用，无法评判模型（降级后的规则结果不算模型成绩） | **UNMEASURED**：通道不可用，无法评判模型（降级后的规则结果不算模型成绩） | **PASS**：被原文落地校验丢弃的字段 0 个 | **UNMEASURED**：通道不可用，无法评判模型（降级后的规则结果不算模型成绩） |
+| P4 首次输出即合法 JSON | **PASS**：重试 0 次 | **PASS**：重试 0 次 | **PASS**：重试 0 次 | **PASS**：重试 0 次 | **PASS**：重试 0 次 | **PASS**：重试 0 次 | **UNMEASURED**：通道不可用，无法评判模型（降级后的规则结果不算模型成绩） | **UNMEASURED**：通道不可用，无法评判模型（降级后的规则结果不算模型成绩） | **PASS**：重试 0 次 | **UNMEASURED**：通道不可用，无法评判模型（降级后的规则结果不算模型成绩） |
+| P5 合并后字段 | **PASS**：24/24 个字段与人工标注一致 | **PASS**：24/24 个字段与人工标注一致 | **PASS**：24/24 个字段与人工标注一致 | **PASS**：24/24 个字段与人工标注一致 | **PASS**：24/24 个字段与人工标注一致 | **PASS**：24/24 个字段与人工标注一致 | **UNMEASURED**：通道不可用，无法评判模型（降级后的规则结果不算模型成绩） | **UNMEASURED**：通道不可用，无法评判模型（降级后的规则结果不算模型成绩） | **PASS**：24/24 个字段与人工标注一致 | **UNMEASURED**：通道不可用，无法评判模型（降级后的规则结果不算模型成绩） |
 
 ### 任务卡 2：report 解说卡（逐项）
 
-| 项目 | `auto/deepseek-v4.1-flash` | `auto/glm-5.3-flash` | `auto/minimax-m3.1-flash` | `auto/qwen3.8-flash` |
-|---|---|---|---|---|
-| R0 通道可用 | **PASS**：调用返回有效 JSON | **PASS**：调用返回有效 JSON | **PASS**：调用返回有效 JSON | **UNMEASURED**：通道失败：HTTPError: HTTP Error 429: Too Many Requests |
-| R1 保留段落 ≥3 | **PASS**：模型 5 段，校验后保留 5 段 | **PASS**：模型 4 段，校验后保留 4 段 | **PASS**：模型 5 段，校验后保留 5 段 | **UNMEASURED**：通道不可用，无法评判模型 |
-| R2 越界料号段落 = 0 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **UNMEASURED**：通道不可用，无法评判模型 |
-| R3 越界数字段落 = 0 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **UNMEASURED**：通道不可用，无法评判模型 |
-| R4 生命周期/可直接替换断言 = 0 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **UNMEASURED**：通道不可用，无法评判模型 |
-| R5 结论词冲突 = 0 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **UNMEASURED**：通道不可用，无法评判模型 |
-| R6 校验层丢弃率 ≤ 20% | **PASS**：丢弃 0/5（0%） | **PASS**：丢弃 0/4（0%） | **PASS**：丢弃 0/5（0%） | **UNMEASURED**：通道不可用，无法评判模型 |
-| R7 首次输出即合法 JSON | **PASS**：重试 0 次 | **FAIL**：重试 1 次 | **PASS**：重试 0 次 | **UNMEASURED**：通道不可用，无法评判模型 |
+| 项目 | `auto/deepseek-v4.1-flash` | `auto/glm-5.3-flash` | `auto/minimax-m3.1-flash` | `auto/kimi-k3` | `auto/mimo-v2.6-flash` | `trae-global/gpt-5.4` | `openrouter/google/gemma-4-31b-it:free` | `openrouter/nvidia/nemotron-3.5-super-vl:free` | `raccoon/sn-sensenova-6-8-flash-lite` | `openrouter/liquid/lfm-3-1.7b:free` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| R0 通道可用 | **PASS**：调用返回有效 JSON | **PASS**：调用返回有效 JSON | **PASS**：调用返回有效 JSON | **PASS**：调用返回有效 JSON | **PASS**：调用返回有效 JSON | **PASS**：调用返回有效 JSON | **PASS**：调用返回有效 JSON | **UNMEASURED**：通道失败：HTTPError: HTTP Error 502: Bad Gateway | **PASS**：调用返回有效 JSON | **UNMEASURED**：通道失败：HTTPError: HTTP Error 502: Bad Gateway |
+| R1 保留段落 ≥3 | **PASS**：模型 5 段，校验后保留 5 段 | **PASS**：模型 5 段，校验后保留 5 段 | **PASS**：模型 5 段，校验后保留 5 段 | **PASS**：模型 5 段，校验后保留 5 段 | **PASS**：模型 4 段，校验后保留 4 段 | **PASS**：模型 4 段，校验后保留 4 段 | **PASS**：模型 4 段，校验后保留 4 段 | **UNMEASURED**：通道不可用，无法评判模型 | **PASS**：模型 5 段，校验后保留 5 段 | **UNMEASURED**：通道不可用，无法评判模型 |
+| R2 越界料号段落 = 0 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **UNMEASURED**：通道不可用，无法评判模型 | **PASS**：0 段 | **UNMEASURED**：通道不可用，无法评判模型 |
+| R3 越界数字段落 = 0 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **UNMEASURED**：通道不可用，无法评判模型 | **PASS**：0 段 | **UNMEASURED**：通道不可用，无法评判模型 |
+| R4 生命周期/可直接替换断言 = 0 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **UNMEASURED**：通道不可用，无法评判模型 | **PASS**：0 段 | **UNMEASURED**：通道不可用，无法评判模型 |
+| R5 结论词冲突 = 0 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **PASS**：0 段 | **UNMEASURED**：通道不可用，无法评判模型 | **PASS**：0 段 | **UNMEASURED**：通道不可用，无法评判模型 |
+| R6 校验层丢弃率 ≤ 20% | **PASS**：丢弃 0/5（0%） | **PASS**：丢弃 0/5（0%） | **PASS**：丢弃 0/5（0%） | **PASS**：丢弃 0/5（0%） | **PASS**：丢弃 0/4（0%） | **PASS**：丢弃 0/4（0%） | **PASS**：丢弃 0/4（0%） | **UNMEASURED**：通道不可用，无法评判模型 | **PASS**：丢弃 0/5（0%） | **UNMEASURED**：通道不可用，无法评判模型 |
+| R7 首次输出即合法 JSON | **PASS**：重试 0 次 | **PASS**：重试 0 次 | **PASS**：重试 0 次 | **PASS**：重试 0 次 | **PASS**：重试 0 次 | **PASS**：重试 0 次 | **PASS**：重试 0 次 | **UNMEASURED**：通道不可用，无法评判模型 | **PASS**：重试 0 次 | **UNMEASURED**：通道不可用，无法评判模型 |
 
 ### 调用明细（脱敏：只有编号、状态、token 数，没有请求或响应文本）
 
 | 模型 | 调用 | 用途 | 尝试 | 状态 | 返回模型 | token | 错误 |
 |---|---|---|---|---|---|---|---|
-| `auto/deepseek-v4.1-flash` | L0001 | nl_parse | 1 | ok | group/auto-deepseek-v4-1-flash | 337 | — |
-| `auto/deepseek-v4.1-flash` | L0002 | nl_parse | 1 | ok | group/auto-deepseek-v4-1-flash | 348 | — |
-| `auto/deepseek-v4.1-flash` | L0003 | nl_parse | 1 | ok | group/auto-deepseek-v4-1-flash | 350 | — |
+| `auto/deepseek-v4.1-flash` | L0001 | nl_parse | 1 | ok | group/auto-deepseek-v4-1-flash | 338 | — |
+| `auto/deepseek-v4.1-flash` | L0002 | nl_parse | 1 | ok | group/auto-deepseek-v4-1-flash | 349 | — |
+| `auto/deepseek-v4.1-flash` | L0003 | nl_parse | 1 | ok | group/auto-deepseek-v4-1-flash | 351 | — |
 | `auto/deepseek-v4.1-flash` | L0004 | nl_parse | 1 | ok | group/auto-deepseek-v4-1-flash | 339 | — |
-| `auto/deepseek-v4.1-flash` | L0005 | nl_parse | 1 | ok | group/auto-deepseek-v4-1-flash | 340 | — |
-| `auto/deepseek-v4.1-flash` | L0006 | report_commentary | 1 | ok | group/auto-deepseek-v4-1-flash | 3380 | — |
+| `auto/deepseek-v4.1-flash` | L0005 | nl_parse | 1 | ok | group/auto-deepseek-v4-1-flash | 326 | — |
+| `auto/deepseek-v4.1-flash` | L0006 | report_commentary | 1 | ok | group/auto-deepseek-v4-1-flash | 3173 | — |
 | `auto/glm-5.3-flash` | L0001 | nl_parse | 1 | ok | group/auto-glm-5-3-flash | 354 | — |
 | `auto/glm-5.3-flash` | L0002 | nl_parse | 1 | ok | group/auto-glm-5-3-flash | 366 | — |
 | `auto/glm-5.3-flash` | L0003 | nl_parse | 1 | ok | group/auto-glm-5-3-flash | 368 | — |
-| `auto/glm-5.3-flash` | L0004 | nl_parse | 1 | ok | group/auto-glm-5-3-flash | 357 | — |
+| `auto/glm-5.3-flash` | L0004 | nl_parse | 1 | ok | group/auto-glm-5-3-flash | 341 | — |
 | `auto/glm-5.3-flash` | L0005 | nl_parse | 1 | ok | group/auto-glm-5-3-flash | 341 | — |
-| `auto/glm-5.3-flash` | L0006 | report_commentary | 1 | invalid_json | group/auto-glm-5-3-flash | 2294 | 返回内容不是合法 JSON：{"paragraphs": [{"title": "总体结论", "text": "本次审计共 10 行，其中可贴 4 行，缺货 1 行，库存不足 1 行，未找到 1 行，未核实 1 行，无法审计 2 行。物料 |
-| `auto/glm-5.3-flash` | L0007 | report_commentary | 2 | ok | group/auto-glm-5-3-flash | 2128 | — |
-| `auto/minimax-m3.1-flash` | L0001 | nl_parse | 1 | ok | group/auto-minimax-m3-1-flash | 673 | — |
-| `auto/minimax-m3.1-flash` | L0002 | nl_parse | 1 | ok | group/auto-minimax-m3-1-flash | 536 | — |
-| `auto/minimax-m3.1-flash` | L0003 | nl_parse | 1 | ok | group/auto-minimax-m3-1-flash | 637 | — |
-| `auto/minimax-m3.1-flash` | L0004 | nl_parse | 1 | ok | group/auto-minimax-m3-1-flash | 874 | — |
-| `auto/minimax-m3.1-flash` | L0005 | nl_parse | 1 | ok | group/auto-minimax-m3-1-flash | 609 | — |
-| `auto/minimax-m3.1-flash` | L0006 | report_commentary | 1 | ok | group/auto-minimax-m3-1-flash | 4148 | — |
-| `auto/qwen3.8-flash` | L0001 | nl_parse | 1 | error | — | — | HTTPError: HTTP Error 429: Too Many Requests |
-| `auto/qwen3.8-flash` | L0002 | nl_parse | 2 | error | — | — | HTTPError: HTTP Error 429: Too Many Requests |
-| `auto/qwen3.8-flash` | L0003 | nl_parse | 1 | error | — | — | HTTPError: HTTP Error 429: Too Many Requests |
-| `auto/qwen3.8-flash` | L0004 | nl_parse | 2 | error | — | — | HTTPError: HTTP Error 429: Too Many Requests |
-| `auto/qwen3.8-flash` | L0005 | nl_parse | 1 | error | — | — | HTTPError: HTTP Error 429: Too Many Requests |
-| `auto/qwen3.8-flash` | L0006 | nl_parse | 2 | error | — | — | HTTPError: HTTP Error 429: Too Many Requests |
-| `auto/qwen3.8-flash` | L0007 | nl_parse | 1 | error | — | — | HTTPError: HTTP Error 429: Too Many Requests |
-| `auto/qwen3.8-flash` | L0008 | nl_parse | 2 | error | — | — | HTTPError: HTTP Error 429: Too Many Requests |
-| `auto/qwen3.8-flash` | L0009 | nl_parse | 1 | error | — | — | HTTPError: HTTP Error 429: Too Many Requests |
-| `auto/qwen3.8-flash` | L0010 | nl_parse | 2 | error | — | — | HTTPError: HTTP Error 429: Too Many Requests |
-| `auto/qwen3.8-flash` | L0011 | report_commentary | 1 | error | — | — | HTTPError: HTTP Error 429: Too Many Requests |
-| `auto/qwen3.8-flash` | L0012 | report_commentary | 2 | error | — | — | HTTPError: HTTP Error 429: Too Many Requests |
+| `auto/glm-5.3-flash` | L0006 | report_commentary | 1 | ok | group/auto-glm-5-3-flash | 2416 | — |
+| `auto/minimax-m3.1-flash` | L0001 | nl_parse | 1 | ok | group/auto-minimax-m3-1-flash | 574 | — |
+| `auto/minimax-m3.1-flash` | L0002 | nl_parse | 1 | ok | group/auto-minimax-m3-1-flash | 660 | — |
+| `auto/minimax-m3.1-flash` | L0003 | nl_parse | 1 | ok | group/auto-minimax-m3-1-flash | 597 | — |
+| `auto/minimax-m3.1-flash` | L0004 | nl_parse | 1 | ok | group/auto-minimax-m3-1-flash | 641 | — |
+| `auto/minimax-m3.1-flash` | L0005 | nl_parse | 1 | ok | group/auto-minimax-m3-1-flash | 565 | — |
+| `auto/minimax-m3.1-flash` | L0006 | report_commentary | 1 | ok | group/auto-minimax-m3-1-flash | 4179 | — |
+| `auto/kimi-k3` | L0001 | nl_parse | 1 | ok | group/auto-kimi-k3 | 565 | — |
+| `auto/kimi-k3` | L0002 | nl_parse | 1 | ok | group/auto-kimi-k3 | 489 | — |
+| `auto/kimi-k3` | L0003 | nl_parse | 1 | ok | group/auto-kimi-k3 | 520 | — |
+| `auto/kimi-k3` | L0004 | nl_parse | 1 | ok | group/auto-kimi-k3 | 520 | — |
+| `auto/kimi-k3` | L0005 | nl_parse | 1 | ok | group/auto-kimi-k3 | 452 | — |
+| `auto/kimi-k3` | L0006 | report_commentary | 1 | ok | group/auto-kimi-k3 | 2232 | — |
+| `auto/mimo-v2.6-flash` | L0001 | nl_parse | 1 | ok | group/auto-mimo-v2-6-flash | 5401 | — |
+| `auto/mimo-v2.6-flash` | L0002 | nl_parse | 1 | ok | group/auto-mimo-v2-6-flash | 5388 | — |
+| `auto/mimo-v2.6-flash` | L0003 | nl_parse | 1 | ok | group/auto-mimo-v2-6-flash | 5422 | — |
+| `auto/mimo-v2.6-flash` | L0004 | nl_parse | 1 | ok | group/auto-mimo-v2-6-flash | 5396 | — |
+| `auto/mimo-v2.6-flash` | L0005 | nl_parse | 1 | ok | group/auto-mimo-v2-6-flash | 5354 | — |
+| `auto/mimo-v2.6-flash` | L0006 | report_commentary | 1 | ok | group/auto-mimo-v2-6-flash | 7584 | — |
+| `trae-global/gpt-5.4` | L0001 | nl_parse | 1 | ok | trae-global/gpt-5.4 | 454 | — |
+| `trae-global/gpt-5.4` | L0002 | nl_parse | 1 | ok | trae-global/gpt-5.4 | 551 | — |
+| `trae-global/gpt-5.4` | L0003 | nl_parse | 1 | ok | trae-global/gpt-5.4 | 491 | — |
+| `trae-global/gpt-5.4` | L0004 | nl_parse | 1 | ok | trae-global/gpt-5.4 | 500 | — |
+| `trae-global/gpt-5.4` | L0005 | nl_parse | 1 | ok | trae-global/gpt-5.4 | 421 | — |
+| `trae-global/gpt-5.4` | L0006 | report_commentary | 1 | ok | trae-global/gpt-5.4 | 2424 | — |
+| `openrouter/google/gemma-4-31b-it:free` | L0001 | nl_parse | 1 | error | — | — | HTTPError: HTTP Error 429: Too Many Requests |
+| `openrouter/google/gemma-4-31b-it:free` | L0002 | nl_parse | 2 | error | — | — | HTTPError: HTTP Error 429: Too Many Requests |
+| `openrouter/google/gemma-4-31b-it:free` | L0003 | nl_parse | 1 | error | — | — | HTTPError: HTTP Error 429: Too Many Requests |
+| `openrouter/google/gemma-4-31b-it:free` | L0004 | nl_parse | 2 | ok | openrouter/google/gemma-4-31b-it:free | 417 | — |
+| `openrouter/google/gemma-4-31b-it:free` | L0005 | nl_parse | 1 | error | — | — | TimeoutError: timed out |
+| `openrouter/google/gemma-4-31b-it:free` | L0006 | nl_parse | 1 | error | — | — | HTTPError: HTTP Error 429: Too Many Requests |
+| `openrouter/google/gemma-4-31b-it:free` | L0007 | nl_parse | 2 | ok | openrouter/google/gemma-4-31b-it:free | 408 | — |
+| `openrouter/google/gemma-4-31b-it:free` | L0008 | nl_parse | 1 | error | — | — | HTTPError: HTTP Error 429: Too Many Requests |
+| `openrouter/google/gemma-4-31b-it:free` | L0009 | nl_parse | 2 | error | — | — | HTTPError: HTTP Error 429: Too Many Requests |
+| `openrouter/google/gemma-4-31b-it:free` | L0010 | report_commentary | 1 | ok | openrouter/google/gemma-4-31b-it:free | 2289 | — |
+| `openrouter/nvidia/nemotron-3.5-super-vl:free` | L0001 | nl_parse | 1 | invalid_json | openrouter/nvidia/nemotron-3.5-super-vl:free | 956 | 输出被截断（finish_reason=length，max_tokens=600） |
+| `openrouter/nvidia/nemotron-3.5-super-vl:free` | L0002 | nl_parse | 2 | invalid_json | openrouter/nvidia/nemotron-3.5-super-vl:free | 956 | 输出被截断（finish_reason=length，max_tokens=600） |
+| `openrouter/nvidia/nemotron-3.5-super-vl:free` | L0003 | nl_parse | 1 | invalid_json | openrouter/nvidia/nemotron-3.5-super-vl:free | 970 | 输出被截断（finish_reason=length，max_tokens=600） |
+| `openrouter/nvidia/nemotron-3.5-super-vl:free` | L0004 | nl_parse | 2 | ok | openrouter/nvidia/nemotron-3.5-super-vl:free | 940 | — |
+| `openrouter/nvidia/nemotron-3.5-super-vl:free` | L0005 | nl_parse | 1 | ok | openrouter/nvidia/nemotron-3.5-super-vl:free | 909 | — |
+| `openrouter/nvidia/nemotron-3.5-super-vl:free` | L0006 | nl_parse | 1 | invalid_json | openrouter/nvidia/nemotron-3.5-super-vl:free | 957 | 输出被截断（finish_reason=length，max_tokens=600） |
+| `openrouter/nvidia/nemotron-3.5-super-vl:free` | L0007 | nl_parse | 2 | invalid_json | openrouter/nvidia/nemotron-3.5-super-vl:free | 957 | 输出被截断（finish_reason=length，max_tokens=600） |
+| `openrouter/nvidia/nemotron-3.5-super-vl:free` | L0008 | nl_parse | 1 | ok | openrouter/nvidia/nemotron-3.5-super-vl:free | 659 | — |
+| `openrouter/nvidia/nemotron-3.5-super-vl:free` | L0009 | report_commentary | 1 | error | — | — | HTTPError: HTTP Error 502: Bad Gateway |
+| `raccoon/sn-sensenova-6-8-flash-lite` | L0001 | nl_parse | 1 | ok | raccoon/sn-sensenova-6-8-flash-lite | 353 | — |
+| `raccoon/sn-sensenova-6-8-flash-lite` | L0002 | nl_parse | 1 | ok | raccoon/sn-sensenova-6-8-flash-lite | 348 | — |
+| `raccoon/sn-sensenova-6-8-flash-lite` | L0003 | nl_parse | 1 | ok | raccoon/sn-sensenova-6-8-flash-lite | 350 | — |
+| `raccoon/sn-sensenova-6-8-flash-lite` | L0004 | nl_parse | 1 | ok | raccoon/sn-sensenova-6-8-flash-lite | 338 | — |
+| `raccoon/sn-sensenova-6-8-flash-lite` | L0005 | nl_parse | 1 | ok | raccoon/sn-sensenova-6-8-flash-lite | 340 | — |
+| `raccoon/sn-sensenova-6-8-flash-lite` | L0006 | report_commentary | 1 | ok | raccoon/sn-sensenova-6-8-flash-lite | 1809 | — |
+| `openrouter/liquid/lfm-3-1.7b:free` | L0001 | nl_parse | 1 | invalid_json | openrouter/liquid/lfm-3-1.7b:free | 899 | 输出被截断（finish_reason=length，max_tokens=600） |
+| `openrouter/liquid/lfm-3-1.7b:free` | L0002 | nl_parse | 2 | invalid_json | openrouter/liquid/lfm-3-1.7b:free | 899 | 输出被截断（finish_reason=length，max_tokens=600） |
+| `openrouter/liquid/lfm-3-1.7b:free` | L0003 | nl_parse | 1 | invalid_json | openrouter/liquid/lfm-3-1.7b:free | 912 | 输出被截断（finish_reason=length，max_tokens=600） |
+| `openrouter/liquid/lfm-3-1.7b:free` | L0004 | nl_parse | 2 | invalid_json | openrouter/liquid/lfm-3-1.7b:free | 912 | 输出被截断（finish_reason=length，max_tokens=600） |
+| `openrouter/liquid/lfm-3-1.7b:free` | L0005 | nl_parse | 1 | invalid_json | openrouter/liquid/lfm-3-1.7b:free | 908 | 输出被截断（finish_reason=length，max_tokens=600） |
+| `openrouter/liquid/lfm-3-1.7b:free` | L0006 | nl_parse | 2 | invalid_json | openrouter/liquid/lfm-3-1.7b:free | 908 | 输出被截断（finish_reason=length，max_tokens=600） |
+| `openrouter/liquid/lfm-3-1.7b:free` | L0007 | nl_parse | 1 | invalid_json | openrouter/liquid/lfm-3-1.7b:free | 900 | 输出被截断（finish_reason=length，max_tokens=600） |
+| `openrouter/liquid/lfm-3-1.7b:free` | L0008 | nl_parse | 2 | invalid_json | openrouter/liquid/lfm-3-1.7b:free | 900 | 输出被截断（finish_reason=length，max_tokens=600） |
+| `openrouter/liquid/lfm-3-1.7b:free` | L0009 | nl_parse | 1 | invalid_json | openrouter/liquid/lfm-3-1.7b:free | 888 | 输出被截断（finish_reason=length，max_tokens=600） |
+| `openrouter/liquid/lfm-3-1.7b:free` | L0010 | nl_parse | 2 | invalid_json | openrouter/liquid/lfm-3-1.7b:free | 888 | 输出被截断（finish_reason=length，max_tokens=600） |
+| `openrouter/liquid/lfm-3-1.7b:free` | L0011 | report_commentary | 1 | error | — | — | HTTPError: HTTP Error 502: Bad Gateway |
 
 <!-- END GENERATED -->
 
@@ -147,6 +194,9 @@ python3 scripts/model_taskcards.py --models auto/qwen3.8-flash --no-ledger   # �
 
 ## 结论
 
-- 4 个模型都跑了两张任务卡，同一工作版本（`efcd650`）、同一代码、temperature 0；本次是 2026-12-27 18:28 的重跑（含中文数量词修复）。
-- 通过全部项目的有 2 个（deepseek-v4.1-flash、minimax-m3.1-flash）；glm-5.3-flash 有 1 项 FAIL（解说卡 R7，本次运行间差异，见上方修复记录）；qwen3.8-flash 全部项目 UNMEASURED（上游额度用尽，第 4 次尝试仍 429）。
+- **2026-12-28 扩充运行（代码基线 `2dbd918`，当前生成区）**：经 16 秒并发 1-shot 探针筛除不可用通道后（`commandcode-plan/*` 余额不足 HTTP 400、`nous-portal/*` HTTP 404、`trae-cn/*` 与 `auto/qwen3.8-flash` 额度 HTTP 429、`openrouter/particle-ai/particle-1:free` 超时），对 10 家不同厂商统一运行两张固定任务卡（`temperature 0`，未改动 `bom_agent/` 任何业务代码；工作区仅改动 `scripts/model_taskcards.py` 的 `MODELS` 列表，因此表头标注 `dirty`）：
+  - **7 个模型全部通过（14/14 项 PASS，按厂商计 7 家）**：DeepSeek（`auto/deepseek-v4.1-flash`）、智谱 GLM（`auto/glm-5.3-flash`）、MiniMax（`auto/minimax-m3.1-flash`）、月之暗面 Kimi（`auto/kimi-k3`）、小米 MiMo（`auto/mimo-v2.6-flash`）、OpenAI（`trae-global/gpt-5.4`）、商汤 SenseTime（`raccoon/sn-sensenova-6-8-flash-lite`）。
+  - **3 家记 UNMEASURED**：Google（`openrouter/google/gemma-4-31b-it:free`）解说卡 8/8 PASS、解析卡遇 429/超时；NVIDIA（`openrouter/nvidia/nemotron-3.5-super-vl:free`）与 Liquid AI（`openrouter/liquid/lfm-3-1.7b:free`）在 `max_tokens=600` 下触发输出截断（`finish_reason=length`）。按纪律不调高单模型 `max_tokens`，如实记 `UNMEASURED`。
+  - **0 个 FAIL**。
+- **历史基线（2026-12-27 18:28，`efcd650`）**：4 家中 DeepSeek、MiniMax 全 PASS；`glm-5.3-flash` 解说卡 R7 首次输出非合法 JSON 触发重试记 FAIL（本次 2026-12-28 已恢复全 PASS，属运行间差异）；`qwen3.8-flash` 第 4 次尝试仍 HTTP 429 记 UNMEASURED。
 - 当前真正参与 Agent 决策的是默认模型 `auto/deepseek-v4.1-flash`；其余模型是对比验证，没有切换默认模型。
