@@ -5,9 +5,10 @@ import os
 import sys
 from decimal import Decimal
 
-from . import official
+from . import lceda_cli, official
 from .audit import Ctx, run_audit
 from .bomparse import BomError
+from .eprj3 import is_eprj3_input
 from .cli_table import table, wlen
 from . import readonly
 from .live import LiveClient, MIN_INTERVAL, ReadOnlyViolation
@@ -153,6 +154,8 @@ def cmd_doctor(a):
         len(rules.rules), "校验通过（含出处引文与摘录文件比对）" if not errs else "; ".join(errs[:3])))
     ro = readonly.doctor_outcome()
     add("DOC-READONLY", "只读契约自检", ro["state"], True, ro["text"])
+    probe_cli = lceda_cli.probe_version()
+    add("DOC-LCEDA", "嘉立创专业版命令行", probe_cli["state"], False, probe_cli["detail"])
     req_out = [O(x["rule_id"], x["state"], x["detail"], gating=x["required"]) for x in items]
     state = aggregate(req_out)
     verdict = {PASS: "数据层就绪：必需项全部通过（实时装配库存、快照、规则库、只读自检）",
@@ -203,15 +206,23 @@ def _mk_ctx(a, trace, kind):
 
 
 def cmd_audit(a):
+    if a.verify_cli and a.project is None:
+        print("--verify-cli 需要同时指定 --project", file=sys.stderr)
+        return EXIT_USAGE
     run_dir = _run_dir("audit", a.out)
     trace = Trace(run_dir)
     ctx, live, snap, snap_err = _mk_ctx(a, trace, "audit")
     try:
-        result = run_audit(ctx, a.bom)
+        if a.bom is not None and (os.path.isdir(a.bom) or is_eprj3_input(a.bom)):
+            raise BomError("工程目录、.eprj3 或 .esch2 文件请使用 --project")
+        result = run_audit(ctx, a.project if a.project is not None else a.bom,
+                           project=a.project is not None, verify_cli=a.verify_cli)
     except BomError as e:
+        trace.close()
         print("BOM 解析失败：%s" % e, file=sys.stderr)
         return EXIT_INPUT
     except FileNotFoundError as e:
+        trace.close()
         print("找不到输入文件：%s" % e, file=sys.stderr)
         return EXIT_ENV
     run = _finish(run_dir, trace, result, ctx, live, snap, snap_err, a.replay, sys.argv[1:] or ["audit"])
@@ -220,6 +231,10 @@ def cmd_audit(a):
 
 
 def _print_audit(r, run, run_dir):
+    if "project" in r["inputs"]:
+        print("工程提取清单：%s，跳过 %d 个图元" % (r["inputs"]["bom"], len(r["parse"]["skipped"])))
+        for c in r["parse"]["cli_checks"]:
+            print("可选格式校验 %s  %s：%s" % (c["state"], c["source_file"], c["detail"]))
     rows = []
     for l in r["lines"]:
         asm = l.get("asm") or {}
@@ -398,7 +413,7 @@ def cmd_verify(a):
     state = res["state"]
     print("bom-agent verify  运行目录 %s" % run_dir)
     print("报告：%s" % (rp if rep is not None else "未找到（只做第 1 步）"))
-    for k, label in (("step1", "第 1 步 哈希（重算原始响应 SHA256）"), ("step2", "第 2 步 数值（报告库存/价格 ∈ 原始响应字段）")):
+    for k, label in (("step1", "第 1 步 哈希（重算清单文件 SHA256）"), ("step2", "第 2 步 数值（报告库存/价格 ∈ 原始响应字段）")):
         st = res.get(k)
         if st is None:
             print("%s：未执行" % label)
@@ -451,7 +466,10 @@ def build_parser():
     d.set_defaults(fn=cmd_doctor)
 
     au = sub.add_parser("audit", help="BOM 可贴性审计")
-    au.add_argument("--bom", required=True, help="BOM CSV 路径")
+    source = au.add_mutually_exclusive_group(required=True)
+    source.add_argument("--bom", help="BOM CSV 路径")
+    source.add_argument("--project", help="工程目录、.eprj3 入口或单个 .esch2 原理图")
+    au.add_argument("--verify-cli", action="store_true", help="用本机 lceda-pro 只读校验每张原理图（可选，不参与裁决）")
     au.add_argument("--boards", type=int, default=1, help="板数（需求量 = 每板数量 × 板数）")
     au.add_argument("--no-retail", action="store_true", help="不查 3a 零售库存")
     au.add_argument("--no-alt", action="store_true", help="不检索替代件")

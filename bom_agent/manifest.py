@@ -1,14 +1,14 @@
 """证据链可证伪：运行清单（manifest）与两步校验。
 
 manifest.json（每次 live/replay 运行写入运行目录）记录：
-  - 每个原始响应文件的 SHA256、字节数、查询时间；
+  - 每个原始响应文件和工程源文件的 SHA256、字节数、查询时间；
   - 字段路径索引（只列路径，不含值）：报告里的库存、价格、库类型等应该能在原始响应的哪些字段找到。
 清单里不含任何接口数值，所以清单本身可以公开；原始响应文件是否公开由数据来源条款决定。
 
 verify 分两步，任何一步不通过都返回 FAIL（退出码 1）：
   第 1 步 哈希：重算每个原始响应文件的 SHA256 与清单比对；文件被改动、被删除都会失败。
   第 2 步 数值：报告里每个库存、价格、单价数值，都必须能在对应证据的原始响应字段里找到（逐项比对，数值相等）。
-没有清单或没有任何原始响应时返回 UNMEASURED（退出码 2）：没有可校验的东西不等于通过。
+没有清单返回 UNMEASURED（退出码 2）；清单内没有可比对的库存/价格时仍检查已有哈希，无失败时返回 UNMEASURED（退出码 2）。
 
 局限（如实声明）：校验证明「报告数值与保存的原始响应一致、原始响应自清单生成后未被改动」。
 它不证明原始响应本身真实来自接口（清单由同一进程生成，没有第三方签名），也不证明接口数据正确。
@@ -81,6 +81,13 @@ def field_index(kind, code, rec):
 def build_manifest(run_dir, evidence):
     entries, absent = [], []
     for eid, e in sorted(evidence.items()):
+        if e.get("kind") == "eprj3_source":
+            # 用解析时的摘要，即使查询库存期间源文件变化也不能重设基线。
+            p = e["raw_file"]
+            entries.append({"evidence_id": eid, "route": e["kind"], "code": None, "path": _rel(p),
+                            "sha256": e["summary"]["sha256"], "size": os.path.getsize(p) if os.path.isfile(p) else None,
+                            "query_time": e["query_time"], "replayed": False, "http_status": None, "field_paths": []})
+            continue
         if e.get("kind") not in RAW_KINDS:
             continue
         p = e.get("raw_file")
@@ -119,8 +126,10 @@ def verify_hashes(manifest):
     for e in manifest["entries"]:
         path = _resolve(e["path"])
         name = "H %s %s_%s" % (e["evidence_id"], e["route"], e["code"])
-        if not os.path.exists(path):
-            checks.append({"step": 1, "name": name, "pass": False, "detail": "原始响应文件不存在（已删除或被移动）：%s" % e["path"]})
+        if e["route"] == "eprj3_source":
+            name = "H %s 工程源文件 %s" % (e["evidence_id"], e["path"])
+        if not os.path.isfile(path):
+            checks.append({"step": 1, "name": name, "pass": False, "detail": "文件不存在（已删除或被移动）：%s" % e["path"]})
             continue
         got = _sha256(path)
         ok = got == e["sha256"]
@@ -141,7 +150,7 @@ class _Raw:
     """按证据编号读取（并缓存）原始响应；只读清单登记且哈希已核对的文件。"""
 
     def __init__(self, manifest, evidence):
-        self.by_eid = {e["evidence_id"]: e for e in manifest["entries"]}
+        self.by_eid = {e["evidence_id"]: e for e in manifest["entries"] if e["route"] != "eprj3_source"}
         self.evidence = evidence
         self._cache = {}
 

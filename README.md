@@ -21,7 +21,7 @@
 - 三态裁决（PASS / FAIL / UNMEASURED，退出码 0 / 1 / 2）覆盖 audit、select、report、doctor，缺数据一律 UNMEASURED。
 - 证据链可证伪：每次运行写 `manifest.json`，`bom-agent verify` 重算原始响应哈希并把报告里的库存、价格回溯到原始字段，对不上就退出 1。
 - 规则库 30 条，官方来源的 11 条带逐字引文并与摘录文件对账，5 条经验规则写明数值限定。
-- 6 个测试用例（TC6 是合成数据的变异 BOM 故障注入集，CI 里能跑）、95 个单元测试，CI 在 Python 3.10 与 3.12 上运行。
+- 6 个测试用例（TC6 是合成数据的变异 BOM 故障注入集，CI 里能跑）、109 个单元测试，CI 在 Python 3.10 与 3.12 上运行。
 - 大模型接在两处并有护栏；4 个模型跑过两张任务卡，同模型 A/B 对照已出报告。
 
 **未完成：**
@@ -46,7 +46,7 @@
 
 | 项目 | 数字 | 怎么得到 |
 |---|---|---|
-| 单元测试 | 95 个（CI 没有本地数据时 5 个自动跳过） | `python3 -m unittest discover -s tests` |
+| 单元测试 | 109 个（无快照跳过 5 个，未安装专业版命令行另跳过 1 个） | `python3 -m unittest discover -s tests` |
 | 用例断言 | 共 359 条断言，6 个用例全部通过 | `test_cases/run_all.sh --replay` |
 | 变异 BOM 故障注入（TC6） | 10 种注入故障全部检出且三态正确（召回 10/10）；6 行全部正确的对照 BOM 误报 0 | `test_cases/tc6_mutants/run.sh` |
 | A/B：规则检查层 | 漏检 7/11 → 0/11；完整检出的变异 3/10 → 10/10；变异行上的多余项 2 → 0 | `python3 scripts/ab_experiment.py`，详见 `docs/ab-report.md` |
@@ -61,9 +61,10 @@
 |---|---|
 | `bom-agent doctor` | 检查数据层与只读契约：实时装配库存、实时零售库存、快照、官方 API 凭证、规则库、`DOC-READONLY` 自检；每项带 rule_id 与三态 |
 | `bom-agent audit --bom x.csv` | 逐行可贴性审计：基础/扩展库、装配库存、分档价格、小计、替代费、风险清单、缺货替代件；每行带三态与 rule_id |
+| `bom-agent audit --project <路径> [--verify-cli]` | 只读提取工程目录、.eprj3 入口所在目录（递归，发现多个 .eprj3 则报错拒绝）内的 `.esch2` 或单个 `.esch2`，生成 `extracted_bom.csv`。可选校验按文件显示，不影响审计裁决（目前仅验证合成样本，尚未用 GUI 真实工程验证） |
 | `bom-agent select --req "<需求>"` | 按约束检索，给出 3 个带引用排序的候选；需求可以是自然语言，大模型解析后打印核对表 |
 | `bom-agent report --run <目录>` | 渲染 Markdown + JSON 报告，独立重算价格和替代费，并生成只引用证据的模型解读段；`--verify` 同时做 manifest 两步校验 |
-| `bom-agent verify --run <目录>` | 证据链两步校验：重算原始响应 SHA256；报告里每个库存、价格数值必须能在对应原始响应的字段里找到 |
+| `bom-agent verify --run <目录>` | 证据链两步校验：重算原始响应和工程源文件 SHA256；报告里每个库存、价格数值必须能在对应原始响应的字段里找到 |
 
 **退出码**（`audit`、`select`、`report --verify`、`verify`、`doctor` 一致）：
 
@@ -84,7 +85,7 @@
 
 ```bash
 git clone https://github.com/body-cmd/bom-rag-agent.git && cd bom-rag-agent
-python3 -m unittest discover -s tests          # 95 个单元测试，不联网
+python3 -m unittest discover -s tests          # 109 个单元测试，不联网
 test_cases/tc6_mutants/run.sh                  # 变异 BOM 故障注入集：91 条断言
 ./bom-agent audit --bom test_cases/tc6_mutants/input_mutants.csv --replay test_cases/tc6_mutants/synthetic \
     --no-snapshot --no-retail --out /tmp/demo; echo "退出码 $?"
@@ -151,7 +152,7 @@ BOM 的可选列：`Library`/库类型（声明基础库或扩展库，与接口
 **全流程只读，不调用下单、购物车、登录、支付接口。** 这是写进代码的契约，不只是承诺：
 
 1. **运行时白名单**：`bom_agent/live.py` 的 `assert_request_allowed` 在发出任何请求之前检查，只放行两个端点：3a 商品详情（GET）和 3b 装配库存查询（POST，请求体只有关键词和分页）。白名单外的地址、方法一律抛 `ReadOnlyViolation`，请求不会发出。
-2. **静态自检**：`bom_agent/readonly.py` 机械检查源码：端点的操作段必须是只读动词、不含 add/create/submit/pay/login/order 等禁用词；网络库只允许在 `live.py` 和 `llm.py` 导入。`doctor` 每次运行都执行并打印 `DOC-READONLY` 一行；失败则 `doctor` 退出 1。
+2. **静态自检**：`bom_agent/readonly.py` 机械检查源码：端点的操作段必须是只读动词、不含 add/create/submit/pay/login/order 等禁用词；网络库只允许在 `live.py` 和 `llm.py` 导入。`subprocess` 仅允许在 `lceda_cli.py` 导入（其余模块亦禁止常见 `os.system/popen/exec*/spawn*` 调用），并检查写入及会话命令完整字面量（属于基础防误用检查，不是沙箱）。专业版命令行按 `LCEDA_PRO_BIN`、系统路径、仓库内工具的顺序查找，仅用于 `--help` 探测版本和 `format validate` 文件校验。`doctor` 每次运行都执行并打印 `DOC-READONLY` 一行；失败则 `doctor` 退出 1。
 3. **如实披露一个字面量**：3b 端点的路径是 `.../overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList/v2`，路径里含 `order`、`shoppingCart` 字样。这是该站接口的命名空间；实际调用的 `selectSmtComponentList` 是只读的元件查询。自检因此只检查**操作段**，不假装路径里没有这些词。
 4. 其余约束沿用第 2 周：每次请求用全新无 cookie 连接，不登录、不复用会话；间隔 ≥ 0.6 秒，每个请求只发 1 次不重试，同一路由连续失败 3 次后熔断；User-Agent 如实标明工具身份。
 
@@ -212,7 +213,7 @@ BOM 的可选列：`Library`/库类型（声明基础库或扩展库，与接口
 | TC5 | 替代件复核：档位与独立重算一致、共有属性逐项相同；解读段只引用证据 | 44 |
 | TC6 | 变异 BOM 故障注入集（合成数据）：10 种注入故障 + 6 行全对的对照 BOM；三态、退出码、证据链 | 91 |
 
-开发机上共 359 条断言全部通过（TC1–TC5 的实时与回放结果一致；TC6 用合成数据，只有回放）；另有 95 个单元测试，含用桩模型模拟「模型胡说」的护栏测试、证据链负例测试、规则库质量测试、判官测试、中文数量词回归测试；其中 5 个精简子集测试依赖本地数据，没有数据时自动跳过。
+开发机上共 359 条断言全部通过（TC1–TC5 的实时与回放结果一致；TC6 用合成数据，只有回放）；另有 109 个单元测试，含用桩模型模拟「模型胡说」的护栏测试、证据链负例测试、规则库质量测试、判官测试、中文数量词回归测试；其中 5 个精简子集测试依赖本地数据，没有数据时自动跳过。未安装专业版命令行时，另跳过 1 个格式校验测试。
 
 **持续集成**（GitHub Actions，Python 3.10 与 3.12）跑：单元测试、TC6、规则库校验、命令行启动检查、密钥扫描、数字单一来源审计。TC1–TC5 不放进 CI：实时模式要访问第三方接口和模型网关，结果随库存变化；回放模式依赖本地生成的回放数据，这些数据按 LCSC 条款不随仓库分发，CI 里没有。TC6 是合成数据，所以在 CI 里跑。
 

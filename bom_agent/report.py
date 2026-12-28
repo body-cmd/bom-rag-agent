@@ -279,7 +279,8 @@ def render_md(rep):
     w("")
     w("| 编号 | 类型 | 来源 | 查询时间 | 成功 |")
     w("|---|---|---|---|---|")
-    shown = [e for e in rep["evidence"].values() if e["kind"] in ("live_assembly", "live_retail", "user_input")]
+    shown = [e for e in rep["evidence"].values()
+             if e["kind"] in ("live_assembly", "live_retail", "user_input", "eprj3_source")]
     for e in shown[:80]:
         w("| %s | %s | %s | %s | %s |" % (e["id"], e["kind"], _esc(e["source"]), e["query_time"],
                                            "是" if e["ok"] else "否"))
@@ -388,11 +389,19 @@ def _md_audit(rep, out):
     w("## 2. 输入与清洗")
     w("")
     w("- BOM：`%s`（SHA256 %s…），板数 %d" % (r["inputs"]["bom"], r["inputs"]["sha256"][:16], r["inputs"]["boards"]))
-    w("- 编码 %s，分隔符 %r，表头行 %s，数据行 %d，无效行 %d，跳过空行 %d" % (
-        p["encoding"], p["delimiter"], p["header_line"], p["data_rows"], p["invalid_rows"], len(p["skipped"])))
+    if "project" in r["inputs"]:
+        w("- 工程 `%s`，原理图文件 %d 个，数据行 %d，无效行 %d，跳过图元 %d" % (
+            r["inputs"]["project"], len(r["inputs"]["source_files"]), p["data_rows"], p["invalid_rows"], len(p["skipped"])))
+        for c in p["cli_checks"]:
+            w("- 可选格式校验（不参与裁决）%s，`%s`，%s" % (c["state"], c["source_file"], _esc(c["detail"])))
+    else:
+        w("- 编码 %s，分隔符 %r，表头行 %s，数据行 %d，无效行 %d，跳过空行 %d" % (
+            p["encoding"], p["delimiter"], p["header_line"], p["data_rows"], p["invalid_rows"], len(p["skipped"])))
     w("")
     notes = [(l["line_no"], n) for l in r["lines"] for n in l["clean_notes"]]
-    notes += [(s["line_no"], {"rule": "—", "text": s["reason"]}) for s in p["skipped"]]
+    for s in p["skipped"]:
+        prefix = "%s %s " % (s["source_file"], s["designator"]) if "source_file" in s else ""
+        notes.append((s["line_no"], {"rule": "—", "text": prefix + s["reason"]}))
     if notes:
         w("| 原始行号 | 规则 | 清洗/解析说明 |")
         w("|---|---|---|")

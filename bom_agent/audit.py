@@ -7,11 +7,14 @@
         可选：扩展库行 → 检索免替代费的候选
 最后汇总：分档价格、小计、替代费、风险清单。每一步写入 trace.jsonl。
 """
+import csv
 import os
 from decimal import Decimal
 
+from . import lceda_cli
 from .alts import find_alternatives
 from .bomparse import parse_bom
+from .eprj3 import parse_eprj3
 from .checks import check_line, F, EOL_RE
 from .pricing import compute_fee, pick_tier, subtotal, tier_text
 from .trace import sha256_file
@@ -64,21 +67,52 @@ def _need(ctx, qty):
     return qty * ctx.boards
 
 
-def run_audit(ctx, bom_path):
+def _project_input(ctx, path, started, verify_cli):
+    parsed = parse_eprj3(os.path.abspath(path))
+    sources = {}
+    for source, digest in parsed["source_hashes"].items():
+        sources[source] = ctx.trace.add_evidence("eprj3_source", "工程源文件 %s" % source, started,
+                                                 summary={"sha256": digest}, raw_file=source)
+    checks = []
+    if verify_cli:
+        for sheet in parsed["source_files"]:
+            check = lceda_cli.validate_format(sheet)
+            checks.append(dict(check, source_file=sheet))
+            ctx.trace.event("ingest", "lceda.format.validate", {"file": sheet}, check, [sources[sheet]])
+            if check["state"] == UNMEASURED:
+                ctx.degrade("原理图格式校验 UNMEASURED：%s" % check["detail"])
+
+    bom = os.path.join(ctx.trace.out_dir, "extracted_bom.csv")
+    with open(bom, "w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["Designator", "Comment", "Footprint", "LCSC Part #", "Quantity", "来源", "行号", "状态", "原因"])
+        for r in parsed["rows"]:
+            writer.writerow([",".join(r["designators"]), r["model"], r["footprint"], r["ccode"], r["qty"],
+                             r["source_file"], r["line_no"], r["status"], r["reason"]])
+    parsed["cli_checks"] = checks
+    return parsed, sources, bom
+
+
+def run_audit(ctx, bom_path, *, project=False, verify_cli=False):
     tr = ctx.trace
     started = fmt_ts()
-    parsed = parse_bom(bom_path)
-    ev_in = tr.add_evidence("user_input", "用户 BOM 文件 %s" % os.path.basename(bom_path), started,
-                            summary={"sha256": sha256_file(bom_path), "encoding": parsed["encoding"]},
-                            raw_file=os.path.abspath(bom_path))
+    if project:
+        parsed, sources, bom_path = _project_input(ctx, bom_path, started, verify_cli)
+        evidence = list(sources.values())
+    else:
+        parsed = parse_bom(bom_path)
+        ev_in = tr.add_evidence("user_input", "用户 BOM 文件 %s" % os.path.basename(bom_path), started,
+                                summary={"sha256": sha256_file(bom_path), "encoding": parsed["encoding"]},
+                                raw_file=os.path.abspath(bom_path))
+        evidence = [ev_in]
     tr.event("plan", "agent.plan", {"bom": bom_path, "boards": ctx.boards},
              {"steps": ["解析清洗 BOM", "逐 C 码：检索(快照+3b+3a)", "约束检查(规则库)",
-                        "缺货/库存不足 → 替代件检索与带引用排序", "汇总价格/替代费/风险"]}, [ev_in])
+                        "缺货/库存不足 → 替代件检索与带引用排序", "汇总价格/替代费/风险"]}, evidence)
     rows = parsed["rows"]
     tr.event("ingest", "bom.parse", {"file": bom_path},
              {"rows": len(rows), "skipped": len(parsed["skipped"]),
               "invalid": sum(1 for r in rows if r["status"] == "invalid"),
-              "header_map": parsed["header_map"]}, [ev_in])
+              "header_map": parsed["header_map"]}, evidence)
 
     # 累计需求量（同一 C 码）
     need_by_code = {}
@@ -116,6 +150,10 @@ def run_audit(ctx, bom_path):
                "library_type": None, "preferred": None,
                "asm": None, "retail": None, "unit_price": None, "tier_range": None,
                "subtotal": None, "alternatives": None, "suggestion": None, "counted": False}
+        if project:
+            rec["source_file"] = r["source_file"]
+            rec["convert_to_pcb"] = r.get("convert_to_pcb")
+            ev_in = sources[r["source_file"]]
         if r["status"] == "invalid":
             rec["verdict"] = "无法审计"
             rec["findings"].append(F("BOM-01", "risk", "该行无效：%s。已保留原始行，未参与计价。" % r["reason"], [ev_in]))
@@ -267,6 +305,10 @@ def run_audit(ctx, bom_path):
         "outcomes": all_outs, "verdict": summarize(all_outs),
         "mode": {"rules_on": ctx.rules_on},
     }
+    if project:
+        result["inputs"].update(project=parsed["path"], source_kind=parsed["source_kind"],
+                                source_files=parsed["source_files"], entry_files=parsed["entry_files"])
+        result["parse"]["cli_checks"] = parsed["cli_checks"]
     tr.event("summarize", "audit.summary", {"lines": len(lines)},
              {"verdicts": result["verdict_counts"], "materials": str(materials),
               "fee_total_cny": fee["total_cny"], "risks": len(risks)}, [])
