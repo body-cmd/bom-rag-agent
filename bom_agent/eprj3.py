@@ -10,7 +10,11 @@ from .trace import sha256_file
 
 _FIELDS = ("designator", "model", "footprint", "ccode", "qty")
 _HEADER = {key: i for i, key in enumerate(_FIELDS)}
-_POWER = re.compile(r"(?:[ADP]?GND|VCC|VDD|VSS|VEE|NC|NO[_ -]?CONNECT|[+-]?\d+(?:\.\d+)?V\d*)", re.I)
+_POWER = re.compile(r"(?:(?:Ground-)?[ADP]?GND|(?:Power-)?(?:VCC|VDD|VSS|VEE|[+-]?\d+(?:\.\d+)?V\d*)"
+                    r"|NC|NO[_ -]?CONNECT)", re.I)
+_UUID = re.compile(r"[0-9a-fA-F]{32}")
+_TEMPLATE = re.compile(r"=\{([^{}]+)\}")
+_CODES = ("lcscpart", "lcscpart#", "supplierpart")
 
 
 def _files(root):
@@ -61,12 +65,13 @@ def discover_sch_files(path):
 
 def _record(line):
     # 4.1 的记录是「外壳 JSON||载荷 JSON|」。先解外壳，避免误拆属性文本中的 ||。
-    line = line.removesuffix("|")
     head, pos = json.JSONDecoder().raw_decode(line)
     rest = line[pos:].lstrip()
     if rest.startswith("||") and isinstance(head, dict):
-        body = json.loads(rest[2:])
-    elif rest:
+        # 删除记录的载荷可能为空（行尾 ||| 或文件末尾 ||），也可能显式为 null。
+        payload = rest[2:].removesuffix("|").strip()
+        body = json.loads(payload) if payload else None
+    elif rest not in ("", "|"):
         raise ValueError("图元后存在多余内容")
     elif isinstance(head, dict):
         body = head.get("data", head)
@@ -89,24 +94,64 @@ def _key(name):
     return "".join(str(name).casefold().split())
 
 
-def _value(key, value):
-    # DeviceName、FootprintName、SymbolName 是逐键序列化的 {uuid,name,source}。
-    nested = key in ("devicename", "footprintname", "symbolname")
-    if nested and isinstance(value, str) and value.strip().startswith(('{', '"')):
-        value = json.loads(value)
-    if isinstance(value, dict):
-        value = value.get("name", "")
-    return "" if value is None or value == "null" else str(value).strip()
-
-
-def _attrs(body):
-    data = body.get("attrs", {})
+def _attrs(data):
     if isinstance(data, str):
         data = json.loads(data)
     if not isinstance(data, dict):
         raise ValueError("元件 attrs 应为对象")
-    return {key: _value(key, value) for k, value in data.items()
-            if (key := _key(k)) not in ("devices", "symbols", "footprints")}
+    attrs = {}
+    for k, value in data.items():
+        key = _key(k)
+        if key in ("devices", "symbols", "footprints"):
+            continue
+        # 有些实例只在逐键序列化的名称对象中保留了库引用。
+        if key in ("devicename", "footprintname", "symbolname"):
+            if isinstance(value, str) and value.strip().startswith(('{', '"')):
+                value = json.loads(value)
+            if isinstance(value, dict) and value.get("uuid"):
+                attrs[key + "uuid"] = str(value["uuid"])
+        if isinstance(value, dict):
+            value = value.get("name")
+        value = "" if value is None else str(value).strip()
+        if value and value != "null":
+            attrs[key] = value
+    return attrs
+
+
+def _resolve(attrs, value):
+    # 只解整字段引用，不执行表达式。循环、缺失或嵌套过深时让调用者回退。
+    for _ in range(8):
+        if "={" not in value:
+            return value
+        match = _TEMPLATE.fullmatch(value)
+        if not match:
+            return ""
+        value = attrs.get(_key(match[1]), "")
+    return ""
+
+
+def _component_attrs(instance, local, project):
+    def lookup(kind, attrs):
+        key = kind.lower()
+        uid = attrs.get(key) or attrs.get(key + "nameuuid")
+        return local.get((kind, uid)) or project.get((kind, uid)) or ("", {})
+
+    title, defaults = lookup("DEVICE", instance)
+    attrs = defaults | instance
+    # 库中的 R?、U? 是位号前缀，不能给无位号图元生成虚假位号。
+    attrs["designator"] = instance.get("designator", "")
+    attrs["devicetitle"] = title
+    attrs.setdefault("symbolname", lookup("SYMBOL", attrs)[0])
+    attrs = {k: _resolve(attrs, v) for k, v in attrs.items()}
+    attrs["footprinttitle"] = _resolve(attrs, lookup("FOOTPRINT", attrs)[0])
+    # 实例和库可能使用不同的料号字段，实例显式指定的料号优先。
+    attrs["ccode"] = next((attrs[k] for source in (instance, defaults) for k in _CODES
+                           if k in source and attrs[k]), "")
+    return attrs
+
+
+def _first_text(attrs, *keys):
+    return next((v for k in keys if (v := attrs.get(k)) and not _UUID.fullmatch(v)), "")
 
 
 def _skip(a):
@@ -116,9 +161,9 @@ def _skip(a):
         return "DNP 标记为不装配"
     ref = a.get("designator", "").strip()
     if not ref:
-        if any(_POWER.fullmatch(a.get(key, "")) for key in ("symbolname", "devicename", "name")):
+        if any(_POWER.fullmatch(a.get(key, "")) for key in ("symbolname", "devicename", "devicetitle", "name")):
             return "电源、地或 NC 符号"
-        code = a.get("lcscpart") or a.get("lcscpart#") or a.get("supplierpart", "")
+        code = a["ccode"]
         if code:
             return "无位号图元（带料号 %s，请人工复核）" % code
         return "无位号图元"
@@ -132,7 +177,8 @@ def _invalid(no, raw, err):
 def _read_atoms(path, result):
     # 同一文件可以有多份 DOCHEAD。先收集图元，再关联可先于元件出现的属性。
     components, attributes, rows = {}, {}, []
-    doc, active = 0, True
+    doc, doc_type, uid = 0, "SCH_PAGE", None
+    local = {}
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for no, data in enumerate(stream, 1):
@@ -145,9 +191,17 @@ def _read_atoms(path, result):
                 kind, ident, body = _record(raw.strip())
                 if kind in ("DOCHEAD", "DOCTYPE", "HEAD"):
                     doc += 1
-                    active = body is not None and body.get("docType", "SCH_PAGE") in ("SCH", "SCH_PAGE")
+                    doc_type = body.get("docType", "SCH_PAGE") if body is not None else None
+                    uid = str((body or {}).get("uuid") or "")
                     continue
-                if not active or kind not in ("COMPONENT", "ATTR"):
+                if kind == "META" and uid and doc_type in ("DEVICE", "FOOTPRINT", "SYMBOL"):
+                    if body is None:
+                        local.pop((doc_type, uid), None)
+                    else:
+                        defaults = _attrs(body.get("attributes", {})) if doc_type == "DEVICE" else {}
+                        local[doc_type, uid] = (str(body.get("title") or "").strip(), defaults)
+                    continue
+                if doc_type not in ("SCH", "SCH_PAGE") or kind not in ("COMPONENT", "ATTR"):
                     continue
                 if ident is None and kind == "COMPONENT":
                     raise ValueError("元件缺少 id")
@@ -156,38 +210,38 @@ def _read_atoms(path, result):
                     target = components if kind == "COMPONENT" else attributes
                     target.pop(key, None)
                 elif kind == "COMPONENT":
-                    components[key] = (no, raw, _attrs(body), body.get("partId"))
+                    components[key] = (no, raw, _attrs(body.get("attrs", {})), body.get("partId"))
                 elif not body.get("key") or body.get("parentId") is None:
                     raise ValueError("属性缺少 key 或 parentId")
                 else:
-                    name = _key(body["key"])
-                    attributes[key] = ((doc, str(body["parentId"])), name, _value(name, body.get("value")))
+                    values = _attrs({str(body["key"]): body.get("value")})
+                    attributes[key] = ((doc, str(body["parentId"])), values)
             except (ValueError, RecursionError) as err:
                 rows.append(_invalid(no, raw, err))
     result["source_hashes"][str(path)] = digest.hexdigest()
-    for parent, key, value in attributes.values():
+    for parent, values in attributes.values():
         if parent in components:
-            components[parent][2][key] = value
-    return components.values(), rows
+            components[parent][2].update(values)
+    return components.values(), rows, local
 
 
-def _sheet(path, result):
-    components, rows = _read_atoms(path, result)
-    for no, raw, a, part in components:
+def _sheet(path, result, atoms, project):
+    components, rows, local = atoms
+    for no, raw, instance, part in components:
+        a = _component_attrs(instance, local, project)
         ref = a.get("designator", "")
         reason = _skip(a)
         if reason:
             result["skipped"].append({"source_file": str(path), "line_no": no,
                                       "designator": ref, "reason": reason})
             continue
-        model = next((a[k] for k in ("manufacturerpart", "comment", "value", "devicename", "name", "symbolname")
-                      if a.get(k)), "")
-        footprint = a.get("footprintname") or a.get("footprint", "")
-        code = a.get("lcscpart") or a.get("lcscpart#") or a.get("supplierpart", "")
+        model = _first_text(a, "manufacturerpart", "comment", "value", "devicename", "name",
+                            "devicetitle", "symbolname")
+        footprint = _first_text(a, "supplierfootprint", "footprintname", "package", "footprinttitle", "footprint")
         # 按位号拆行，跨页重复也只计一次。同一 C 码的需求量由审计层累计。
         notes = []
         for designator in _expand_designators(ref, notes) or [""]:
-            cells = [designator, model, footprint, code, "1" if designator else ""]
+            cells = [designator, model, footprint, a["ccode"], "1" if designator else ""]
             row = _parse_row(no, raw, cells, _HEADER, len(cells), {})
             row["notes"].extend(notes)
             row["part_id"] = part
@@ -246,8 +300,16 @@ def parse_eprj3(path):
     try:
         for entry in entries:
             result["source_hashes"][str(entry)] = sha256_file(entry)
+        # 每页只读取并计算摘要一次。先建全工程索引，允许引用后续页的定义。
+        pages, project = {}, {}
         for sheet in sheets:
-            for row in _sheet(sheet, result):
+            atoms = pages[sheet] = _read_atoms(sheet, result)
+            for key, definition in atoms[2].items():
+                # 同一引用在不同页内容不一致时，只信本页，不按文件顺序猜测。
+                if project.setdefault(key, definition) != definition:
+                    project[key] = None
+        for sheet, atoms in pages.items():
+            for row in _sheet(sheet, result, atoms, project):
                 _merge(result["rows"], seen, row)
     except OSError as err:
         raise BomError("读取工程失败：%s" % err) from err

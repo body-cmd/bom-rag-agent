@@ -41,6 +41,104 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(code, expected, stdout.getvalue() + stderr.getvalue())
         return stdout.getvalue() + stderr.getvalue()
 
+    def write_sheet(self, name, records):
+        lines = []
+        for kind, ident, body in records:
+            head = json.dumps({"type": kind, "id": ident})
+            lines.append(head + "||" + (json.dumps(body) if body is not None else "") + "|")
+        sheet = self.tmp / (name + ".esch2")
+        sheet.write_text("\n".join(lines).removesuffix("|"), encoding="utf-8")
+        return sheet
+
+    def test_project_metadata_and_instance_overrides(self):
+        device, footprint = "0" * 31 + "1", "0" * 31 + "2"
+        self.write_sheet("01", [
+            ("DOCHEAD", None, {"docType": "SCH_PAGE"}),
+            ("COMPONENT", "a", {"attrs": {}}),
+            ("ATTR", "a1", {"parentId": "a", "key": "Designator", "value": "U1"}),
+            ("ATTR", "a2", {"parentId": "a", "key": "Device", "value": device}),
+            ("ATTR", "a3", {"parentId": "a", "key": "Name", "value": None}),
+            ("ATTR", "a4", {"parentId": "a", "key": "Supplier Part", "value": " "}),
+            ("COMPONENT", "b", {"attrs": {"Designator": "U2", "DeviceName": json.dumps({"uuid": device}),
+                                          "标称值": "实例值", "Supplier Footprint": "合成封装"}}),
+            ("ATTR", "b1", {"parentId": "b", "key": "Device", "value": ""}),
+            ("ATTR", "b2", {"parentId": "b", "key": "Supplier Part", "value": "C999000102"}),
+        ])
+        self.write_sheet("02", [
+            ("DOCHEAD", None, {"docType": "DEVICE", "uuid": device}),
+            ("META", "META", {"title": "合成器件", "attributes": {
+                "Name": "={标称值}", "标称值": "库值", "Footprint": footprint, "Supplier Part": "C999000101"}}),
+            ("DOCHEAD", None, {"docType": "FOOTPRINT", "uuid": footprint}),
+            ("META", "META", {"title": "库封装"}),
+        ])
+        rows = parse_eprj3(self.tmp)["rows"]
+        self.assertEqual([(r["model"], r["ccode"], r["footprint"]) for r in rows],
+                         [("库值", "C999000101", "库封装"), ("实例值", "C999000102", "合成封装")])
+
+    def test_conflicting_definitions_use_only_local_metadata(self):
+        device = "0" * 31 + "6"
+        for n in (1, 2, 3):
+            records = [
+                ("DOCHEAD", None, {"docType": "SCH_PAGE"}),
+                ("COMPONENT", "a", {"attrs": {"Device": device, "Designator": "U%d" % n}}),
+            ]
+            if n != 3:
+                records += [
+                    ("DOCHEAD", None, {"docType": "DEVICE", "uuid": device}),
+                    ("META", "META", {"title": "器件%d" % n, "attributes": {"LCSC Part": "C99900010%d" % n}}),
+                ]
+            self.write_sheet(str(n), records)
+        rows = parse_eprj3(self.tmp)["rows"]
+        self.assertEqual([r["ccode"] for r in rows], ["C999000101", "C999000102", None])
+
+    def test_templates_and_unknown_footprints(self):
+        device = "0" * 31 + "3"
+        sheet = self.write_sheet("引用", [
+            ("DOCHEAD", None, {"docType": "DEVICE", "uuid": device}),
+            ("META", "META", {"title": "合成器件", "attributes": {
+                "Name": "={Manufacturer Part}", "Manufacturer Part": "={Name}"}}),
+            ("DOCHEAD", None, {"docType": "SCH_PAGE"}),
+            ("COMPONENT", "a", {"attrs": {"Designator": "U1", "Device": device, "Footprint": "0" * 32}}),
+            ("COMPONENT", "b", {"attrs": {"Designator": "U2", "Name": "={Value}", "Package": "合成封装"}}),
+            ("COMPONENT", "c", {"attrs": {"Designator": "U3", "Name": "={别名}", "别名": "={规格}", "规格": "合成值"}}),
+        ])
+        rows = parse_eprj3(sheet)["rows"]
+        self.assertEqual([(r["model"], r["footprint"]) for r in rows],
+                         [("合成器件", ""), ("", "合成封装"), ("合成值", "")])
+        self.assertEqual(rows[1]["status"], "invalid")
+
+    def test_device_flags_power_and_simulation(self):
+        device, symbol = "0" * 31 + "4", "0" * 31 + "5"
+        sheet = self.write_sheet("过滤", [
+            ("DOCHEAD", None, {"docType": "SYMBOL", "uuid": symbol}),
+            ("META", "META", {"title": "Ground-GND"}),
+            ("DOCHEAD", None, {"docType": "DEVICE", "uuid": device}),
+            ("META", "META", {"title": "合成器件", "attributes": {
+                "Designator": "U?", "Symbol": symbol, "Add into BOM": False, "DNP": True}}),
+            ("DOCHEAD", None, {"docType": "SCH_PAGE"}),
+            ("COMPONENT", "a", {"attrs": {"Designator": "U1", "Device": device}}),
+            ("COMPONENT", "b", {"attrs": {"Designator": "U2", "Device": device, "Add into BOM": True}}),
+            ("COMPONENT", "c", {"attrs": {"Device": device, "Add into BOM": True, "DNP": False}}),
+            ("DOCHEAD", None, {"docType": "SIMULATION"}),
+            ("COMPONENT", "a", {"attrs": {"Designator": "U3"}}),
+        ])
+        result = parse_eprj3(sheet)
+        self.assertEqual(result["rows"], [])
+        self.assertEqual([(s["designator"], s["reason"]) for s in result["skipped"]],
+                         [("U1", "Add into BOM 已关闭"), ("U2", "DNP 标记为不装配"), ("", "电源、地或 NC 符号")])
+
+    def test_empty_payload_deletions(self):
+        sheet = self.write_sheet("删除", [
+            ("COMPONENT", "a", {"attrs": {"Designator": "U1", "Value": "合成值"}}),
+            ("ATTR", "a1", {"parentId": "a", "key": "Value", "value": "已删除"}),
+            ("ATTR", "a1", None),
+            ("COMPONENT", "b", {"attrs": {"Designator": "U2"}}),
+            ("COMPONENT", "b", None),
+            ("LINE", "c", None),
+            ("LINE", "d", None),
+        ])
+        self.assertEqual([r["model"] for r in parse_eprj3(sheet)["rows"]], ["合成值"])
+
     def test_discovery_and_single_sheet(self):
         for path in (PROJECT, ENTRY, FIRST):
             self.assertTrue(is_eprj3_input(path))
