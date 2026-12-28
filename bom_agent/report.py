@@ -1,8 +1,9 @@
-"""report：由 run.json 生成 Markdown + JSON 报告；verify：独立重算价格、小计、替代费。"""
+"""report：由 run.json 生成 Markdown、JSON 和离线 HTML 报告；verify：独立重算价格、小计、替代费。"""
 import json
 import os
 from decimal import Decimal
 
+from .html_report import render_html
 from .pricing import compute_fee, pick_tier, tier_text
 from .util import fmt_ts, VERSION
 
@@ -598,4 +599,6 @@ def write_report(run_dir, run, evidence, ruleset, llm=None, manifest_dir=None, g
         json.dump(rep, f, ensure_ascii=False, indent=1, default=str)
     with open(mp, "w", encoding="utf-8") as f:
         f.write(render_md(rep))
+    with open(os.path.join(run_dir, "report.html"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(render_html(rep))
     return mp, jp, rep

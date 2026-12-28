@@ -1,4 +1,4 @@
-"""bom-agent 命令行：doctor / audit / select / report。仅用标准库。"""
+"""bom-agent 命令行：doctor / audit / select / report / verify / mcp。仅用标准库。"""
 import argparse
 import json
 import os
@@ -107,12 +107,11 @@ def _finish(run_dir, trace, result, ctx, live, snap, snap_err, replay, argv):
     with open(os.path.join(run_dir, "evidence.json"), "w", encoding="utf-8") as f:
         json.dump(trace.evidence, f, ensure_ascii=False, indent=1, default=str)
     build_manifest(run_dir, trace.evidence)    # 原始响应的 SHA256 + 字段路径索引；供 bom-agent verify 校验
-    trace.close()
     return run
 
 
 # ------------------------------------------------------------------ doctor
-def cmd_doctor(a):
+def doctor_result(a):
     """每个检查项都带 rule_id 与三态。接口失败 = UNMEASURED（不是 FAIL）；required 项决定退出码。"""
     run_dir = _run_dir("doctor", a.out)
     trace = Trace(run_dir)
@@ -165,16 +164,21 @@ def cmd_doctor(a):
     out = {"time": fmt_ts(), "probe_code": probe, "checks": items, "state": state, "exit_code": exit_code(state),
            "verdict": verdict, "read_only": ro["report"], "requests_made": live.requests_made, "run_dir": run_dir}
     trace.close()
+    return out
+
+
+def cmd_doctor(a):
+    out = doctor_result(a)
     if a.json:
         print(json.dumps(out, ensure_ascii=False, indent=1, default=str))
     else:
         print("bom-agent doctor  %s" % out["time"])
         print(table(["rule_id", "检查项", "状态", "必需", "详情"],
-                    [[x["rule_id"], x["name"], x["state"], "是" if x["required"] else "否", x["detail"]] for x in items]))
-        print("\n只读声明：%s" % ro["text"])
+                    [[x["rule_id"], x["name"], x["state"], "是" if x["required"] else "否", x["detail"]] for x in out["checks"]]))
+        print("\n只读声明：%s" % next(x["detail"] for x in out["checks"] if x["rule_id"] == "DOC-READONLY"))
         print("结论：%s | 裁决 %s（退出码 %d；0=PASS 1=FAIL 2=UNMEASURED，>=64 为工具错误）| 实时请求 %d 次，间隔 ≥ %.1fs，运行记录 %s" % (
-            verdict, state, exit_code(state), live.requests_made, live.min_interval, run_dir))
-    return exit_code(state)
+            out["verdict"], out["state"], out["exit_code"], out["requests_made"], max(0.5, a.interval), out["run_dir"]))
+    return out["exit_code"]
 
 
 # ------------------------------------------------------------------ audit
@@ -205,28 +209,38 @@ def _mk_ctx(a, trace, kind):
     return ctx, live, snap, snap_err
 
 
-def cmd_audit(a):
+class CommandError(Exception):
+    """命令未能产生裁决，供命令行与 MCP 共用。"""
+
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
+def audit_result(a):
     if a.verify_cli and a.project is None:
-        print("--verify-cli 需要同时指定 --project", file=sys.stderr)
-        return EXIT_USAGE
+        raise CommandError(EXIT_USAGE, "--verify-cli 需要同时指定 --project")
     run_dir = _run_dir("audit", a.out)
     trace = Trace(run_dir)
-    ctx, live, snap, snap_err = _mk_ctx(a, trace, "audit")
     try:
+        ctx, live, snap, snap_err = _mk_ctx(a, trace, "audit")
         if a.bom is not None and (os.path.isdir(a.bom) or is_eprj3_input(a.bom)):
             raise BomError("工程目录、.eprj3 或 .esch2 文件请使用 --project")
         result = run_audit(ctx, a.project if a.project is not None else a.bom,
                            project=a.project is not None, verify_cli=a.verify_cli)
     except BomError as e:
-        trace.close()
-        print("BOM 解析失败：%s" % e, file=sys.stderr)
-        return EXIT_INPUT
+        raise CommandError(EXIT_INPUT, "BOM 解析失败：%s" % e) from e
     except FileNotFoundError as e:
+        raise CommandError(EXIT_ENV, "找不到输入文件：%s" % e) from e
+    finally:
         trace.close()
-        print("找不到输入文件：%s" % e, file=sys.stderr)
-        return EXIT_ENV
-    run = _finish(run_dir, trace, result, ctx, live, snap, snap_err, a.replay, sys.argv[1:] or ["audit"])
-    _print_audit(result, run, run_dir)
+    return _finish(run_dir, trace, result, ctx, live, snap, snap_err, a.replay, a.argv)
+
+
+def cmd_audit(a):
+    run = audit_result(a)
+    result = run["result"]
+    _print_audit(result, run, run["meta"]["run_dir"])
     return result["verdict"]["exit_code"]
 
 
@@ -271,7 +285,7 @@ def _is_structured_file(arg):
     return os.path.isfile(arg) and arg.lower().endswith((".yaml", ".yml"))
 
 
-def cmd_select(a):
+def select_result(a, *, show_parse=False):
     run_dir = _run_dir("select", a.out)
     os.makedirs(run_dir, exist_ok=True)
     llm = _Llm(run_dir, mode=a.llm, base_url=a.llm_base_url, model=a.llm_model, replay_dir=a.replay)
@@ -286,8 +300,29 @@ def cmd_select(a):
         else:
             req, parse_info = parse_nl(a.req, llm if llm.enabled() else None)
     except ReqError as e:
-        print("需求解析失败：%s" % e, file=sys.stderr)
-        return EXIT_INPUT
+        raise CommandError(EXIT_INPUT, "需求解析失败：%s" % e) from e
+    if show_parse:
+        _print_parse(parse_info, a.parse_only, run_dir)
+    if a.parse_only:
+        return {"requirement": req, "requirement_parse": parse_info}
+    if a.qty:
+        req["qty"] = a.qty
+    if a.top:
+        req["top_n"] = a.top
+    trace = Trace(run_dir)
+    a.boards = 1
+    try:
+        ctx, live, snap, snap_err = _mk_ctx(a, trace, "select")
+        if snap is None:
+            raise CommandError(EXIT_ENV, "select 需要快照做候选检索：%s" % snap_err)
+        result = run_select(ctx, req)
+    finally:
+        trace.close()
+    result["requirement_parse"] = parse_info
+    return _finish(run_dir, trace, result, ctx, live, snap, snap_err, a.replay, a.argv)
+
+
+def _print_parse(parse_info, parse_only, run_dir):
     if parse_info is not None:
         if parse_info["used_llm"]:
             print("自然语言解析（模型 %s，调用 %s；请核对）：" % (parse_info["model"], ",".join(parse_info["call_ids"])))
@@ -295,22 +330,16 @@ def cmd_select(a):
             print("自然语言解析：降级为纯规则抽取（%s）" % (parse_info["degrade_reason"] or "未启用模型"))
         print(render_table(parse_info))
         print()
-    if a.parse_only:
+    if parse_only:
         print("--parse-only：只解析需求，不检索。调用记录：%s" % os.path.join(run_dir, "llm_calls.jsonl"))
+
+
+def cmd_select(a):
+    run = select_result(a, show_parse=True)
+    if a.parse_only:
         return 0
-    if a.qty:
-        req["qty"] = a.qty
-    if a.top:
-        req["top_n"] = a.top
-    trace = Trace(run_dir)
-    a.boards = 1
-    ctx, live, snap, snap_err = _mk_ctx(a, trace, "select")
-    if snap is None:
-        print("select 需要快照做候选检索：%s" % snap_err, file=sys.stderr)
-        return EXIT_ENV
-    result = run_select(ctx, req)
-    result["requirement_parse"] = parse_info
-    run = _finish(run_dir, trace, result, ctx, live, snap, snap_err, a.replay, sys.argv[1:] or ["select"])
+    result = run["result"]
+    run_dir = run["meta"]["run_dir"]
     rows = []
     for c in result["candidates"]:
         lib = "基础" if c["library_type"] == "base" else ("扩展(优选)" if c["preferred"] else "扩展")
@@ -319,7 +348,7 @@ def cmd_select(a):
                      "%s %s" % (c["unit_price"] or "未核实", c["tier_range"] or ""),
                      c["fee_cny"], c["unverified_count"]])
     r = result["retrieval"]
-    print("需求：%s" % req["raw"].strip()[:100])
+    print("需求：%s" % result["requirement_raw"].strip()[:100])
     print("检索：快照预筛 %d → 去重 %d → 实时核实 %d → 通过 %d / 淘汰 %d\n" % (
         r["snapshot_rows"], r["pool_after_dedupe"], r["live_verified"], r["passed"], r["rejected"]))
     print(table(["排名", "C码", "型号", "封装", "库", "装配库存", "单价档(USD*)", "替代费CNY", "未核实约束"], rows))
@@ -364,6 +393,7 @@ def cmd_report(a):
             return EXIT_ENV
     mp, jp, rep = write_report(out_dir, run, evidence, rules, llm, manifest_dir=run_dir, guard=not a.no_guard)
     print("Markdown 报告：%s\nJSON 报告：%s" % (mp, jp))
+    print("HTML 报告：%s" % os.path.join(out_dir, "report.html"))
     c = rep["commentary"]
     print("模型解读：%s%s" % ({"ok": "已生成（全部通过证据校验）", "partial": "已生成（部分段落被丢弃）", "degraded": "降级为纯规则报告",
                             "off": "已关闭"}[c["status"]],
@@ -398,21 +428,28 @@ def cmd_report(a):
     return exit_code(state)
 
 
-def cmd_verify(a):
+def verify_result(a):
     """证据链两步校验：1) 重算原始响应哈希；2) 报告里每个库存/价格数值都能在原始响应字段里找到。"""
     run_dir = os.path.abspath(a.run) if a.run else _latest_run()
     if not run_dir or not os.path.isdir(run_dir):
-        print("没有找到运行目录。用 --run 指定。", file=sys.stderr)
-        return EXIT_ENV
+        raise CommandError(EXIT_ENV, "没有找到运行目录。用 --run 指定。")
     rp = os.path.abspath(a.report) if a.report else os.path.join(run_dir, "report.json")
     rep = None
     if os.path.exists(rp):
-        with open(rp, encoding="utf-8") as f:
-            rep = json.load(f)
-    res = verify_run(run_dir, rep)
+        try:
+            with open(rp, encoding="utf-8") as f:
+                rep = json.load(f)
+        except ValueError as e:
+            raise CommandError(EXIT_INPUT, "报告 JSON 解析失败：%s" % e) from e
+    return verify_run(run_dir, rep), rp if rep is not None else None
+
+
+def cmd_verify(a):
+    res, rp = verify_result(a)
+    run_dir = res["run_dir"]
     state = res["state"]
     print("bom-agent verify  运行目录 %s" % run_dir)
-    print("报告：%s" % (rp if rep is not None else "未找到（只做第 1 步）"))
+    print("报告：%s" % (rp or "未找到（只做第 1 步）"))
     for k, label in (("step1", "第 1 步 哈希（重算清单文件 SHA256）"), ("step2", "第 2 步 数值（报告库存/价格 ∈ 原始响应字段）")):
         st = res.get(k)
         if st is None:
@@ -426,6 +463,11 @@ def cmd_verify(a):
         print("说明：%s" % res["reason"])
     print("裁决：%s（退出码 %d）" % (state, exit_code(state)))
     return exit_code(state)
+
+
+def cmd_mcp(a):
+    from .mcp import serve
+    return serve()
 
 
 class _Parser(argparse.ArgumentParser):
@@ -490,7 +532,7 @@ def build_parser():
     common(se)
     se.set_defaults(fn=cmd_select)
 
-    rp = sub.add_parser("report", help="由运行记录生成 Markdown + JSON 报告")
+    rp = sub.add_parser("report", help="由运行记录生成 Markdown、JSON 和离线 HTML 报告")
     rp.add_argument("--run", help="运行目录（默认最近一次）")
     rp.add_argument("--out", help="报告输出目录（默认写入运行目录）")
     rp.add_argument("--verify", action="store_true", help="独立重算 + manifest 两步校验；不通过时退出码 1，无法校验时 2")
@@ -503,13 +545,20 @@ def build_parser():
     vf.add_argument("--run", help="运行目录（默认最近一次）")
     vf.add_argument("--report", help="要校验的报告 JSON（默认运行目录里的 report.json）")
     vf.set_defaults(fn=cmd_verify)
+
+    sub.add_parser("mcp", help="通过标准输入输出提供只读 MCP 工具").set_defaults(fn=cmd_mcp)
     return p
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
     args = build_parser().parse_args(argv)
+    args.argv = argv
     try:
         return args.fn(args)
+    except CommandError as e:
+        print(e, file=sys.stderr)
+        return e.code
     except ReadOnlyViolation as e:
         print("只读契约拦截：%s" % e, file=sys.stderr)
         return EXIT_INTERNAL
