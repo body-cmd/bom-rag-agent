@@ -36,7 +36,7 @@
 |---|---|---|---|
 | **Release v0.2.0** | **已完成**（2026-12-28） | <https://github.com/body-cmd/bom-rag-agent/releases/tag/v0.2.0>；新增 `.eprj3`/`.esch2` 只读解析与可选 `lceda-pro` 格式校验（已实测官方开源 `RA6E2` 与 `H610` 主板）、C 码正则统一至 2–10 位、只读 stdio MCP 服务（5 工具）、离线单文件 `report.html`、Agent `SKILL.md`、10 家不同厂商多模型任务卡（**7 家全 PASS**）。版本号单一来源 `bom_agent/util.py`（`--version` 输出 `bom-agent 0.2.0`） | 无 |
 | **Release v0.1.0** | **已完成**（2026-12-27） | <https://github.com/body-cmd/bom-rag-agent/releases/tag/v0.1.0>；tag 指向 `6d34fdb`（第 5 周完成版基线；最初打在 `6d1bfcc`，已按用户决定删重建修回基线），CI 全绿后所打，非草稿非预发布。说明写清四件套（doctor/audit/select/report）、verify 两步校验、三态裁决、多模型状态（如实：该基线口径为 deepseek 与 glm 全部 PASS、minimax 解析卡 P3 有 1 项 FAIL、qwen 待验证；修复与重跑结果见 main 台账）与已知限制链接 | 无 |
-| 费用三项（¥20/种来源；优选扩展库是否计费；3b 价格币种） | **待用户确认**，按要求保持现状 | 报告里全部标「未核实」，并给出另一口径的数字（优选扩展库也计费时为 80 元而非 60 元） | 用户 |
+| 费用三项（¥20/种来源；优选扩展库是否计费；3b 价格币种） | **已完成核对（两项官方确认，币种保持推定）** | 2026-12-28 经 `agg-search` / `crawl-fetch` 核对嘉立创官方公告 <https://m.jlc.com/portal/q2i38538.html>（HTTP 200）：① 经济型扩展库换料费确认为 **20 元/种**（标准型 8 元/种）；② 经济型基础库与 **SMT 优选合作器件（优选扩展库）免收换料费**；③ 路 3b 源自海外站 `jlcpcb.com` 但 JSON 响应无币种字段，维持「推定 USD，未核实」且分币种不相加 | 无（如需改用标准型费率可调 `rules/smt-rules.md`） |
 | 报名立项 | **已完成**（2026-12-28 用户确认） | 已通过用户嘉立创账号完成报名立项 | 无 |
 | 官方 Open API 申请 | **待用户操作** | <https://api.jlcpcb.com>；审核看订单历史，不保证通过；未获批前路 3 是非官方接口 | 用户 |
 | 生命周期来源（Nexar） | **待用户操作** | 需要 Nexar 账号和 API 凭证；目前所有行「无来源，未核实」 | 用户 |
