@@ -2,7 +2,7 @@
 
 #嘉立创EDA AI生态热身赛　AI Agent 赛道　项目：BOM 选型 RAG Agent（`bom-agent`）
 
-本文每条命令都在 **2026-12-27 的全新克隆**里实际运行过一遍，下方的输出与退出码是实测值，不是推测。全新克隆里没有本地生成的回放数据、没有快照、没有模型通道配置——这正是评审 `git clone` 后拿到的状态，3 分钟路线不依赖它们。
+**实测分两批。** 2026-12-27 在全新克隆中走查了 CSV 路线和深挖步骤，当时没有本地回放数据、快照或模型通道。2026-12-28 在开发机补测工程输入、离线自检和单元测试，并用 `git archive` 导出的干净源码复测单元测试。以下按日期标明结果。
 
 ```bash
 git clone https://github.com/body-cmd/bom-rag-agent.git && cd bom-rag-agent
@@ -12,15 +12,35 @@ git clone https://github.com/body-cmd/bom-rag-agent.git && cd bom-rag-agent
 
 ## 一、3 分钟路线（不联网也能走完）
 
-| # | 命令 | 实测输出（2026-12-27，全新克隆） | 退出码 |
+| # | 命令 | 实测输出（第 1 步为 2026-12-28，第 2–5 步为 2026-12-27 全新克隆） | 退出码 |
 |---|---|---|---|
-| 1 | `python3 -m unittest discover -s tests` | `Ran 95 tests … OK (skipped=5)`。跳过的 5 个是精简快照子集测试：子集按 LCSC 条款不随仓库分发，本地生成后自动参与 | 0 |
+| 1 | `python3 -m unittest discover -s tests` | 当前共 109 个单元测试，开发机全部通过。干净源码实测 `Ran 109 tests … OK (skipped=6)`，无精简快照子集跳过 5 个，无 `lceda-pro` CLI 另跳过 1 个 | 0 |
 | 2 | `test_cases/tc6_mutants/run.sh` | `== 汇总 tc6_mutants：断言 91，通过 91，失败 0`。TC6 是合成数据的变异 BOM 故障注入集：10 种注入故障（错封装、库存为 0、价格字段缺失、库类型标错等）全部检出且三态正确，6 行全对的对照 BOM 误报 0 | 0 |
 | 3 | `./bom-agent audit --bom test_cases/tc6_mutants/input_mutants.csv --replay test_cases/tc6_mutants/synthetic --no-snapshot --no-retail --out /tmp/judge-demo` | 末行：`三态裁决：FAIL（退出码 1）\| 门控项 PASS 24 / FAIL 7 / UNMEASURED 4`；上方汇总行：`可贴性 可贴:4, 缺货:1, 库存不足:1, 未找到:1, 未核实:1, 无法审计:2`。注意「未核实」与「无法审计」没有被算进通过 | 1（FAIL 是裁决，不是错误） |
 | 4 | `./bom-agent report --run /tmp/judge-demo --llm off` | `独立重算校验：通过 28 / 28；替代费 报告 20 元 / 重算 20 元 → 一致`；`证据链校验（manifest）：PASS；第 1 步哈希 7 项未通过 0；第 2 步数值 37 项未通过 0`。退出码沿用审计裁决 | 1 |
 | 5 | `./bom-agent verify --run /tmp/judge-demo` | `第 1 步 哈希…：7 项，通过 7，未通过 0`；`第 2 步 数值…：37 项，通过 37，未通过 0`；`裁决：PASS（退出码 0）` | 0 |
 
 第 3–5 步连起来看就是本工具的核心卖点：**审计判 FAIL（变异被抓出来）→ 报告独立重算价格与替代费 → verify 把报告里每个库存/价格数字回溯到原始响应字段**。第 4 步注意用 `;` 而不是 `&&` 连接第 5 步：`report` 的退出码沿用审计裁决（这里是 1），`&&` 会短路。
+
+### 可选演示：直接只读审计 `.eprj3` 工程（2026-12-28）
+
+在仓库根目录运行，使用随仓库提供的合成工程和合成库存回放，无需下载快照。
+
+```bash
+./bom-agent audit --project tests/fixtures/eprj3/valid --replay test_cases/tc6_mutants/synthetic --no-snapshot --out /tmp/eprj3-doc-demo
+./bom-agent report --run /tmp/eprj3-doc-demo --llm off
+./bom-agent verify --run /tmp/eprj3-doc-demo
+```
+
+| 步骤 | 本机耗时 | 实测输出节选 | 退出码 |
+|---|---|---|---|
+| 审计 | 0.088 秒 | `工程提取清单：/tmp/eprj3-doc-demo/extracted_bom.csv，跳过 5 个图元`，`门控项 PASS 15 / FAIL 0 / UNMEASURED 0` | 0 |
+| 报告 | 0.062 秒 | `独立重算校验：通过 16 / 16；替代费 报告 0 元 / 重算 0 元 → 一致` | 0 |
+| 校验 | 0.053 秒 | 哈希 7/7、数值 27/27，`裁决：PASS（退出码 0）` | 0 |
+
+打开 `extracted_bom.csv` 可见 R1、U1、R2 共 3 行，跨两张 `.esch2` 图页的 U1 只计一件。`report.md` 的「输入与清洗」列出跳过原因，R3 关闭了加入 BOM，R4 标为不装配，另有 GND、VCC 和 NC 三个符号。`manifest.json` 中的 7 项哈希包括 `demo.eprj3` 和两张图页。
+
+**验证范围仅限合成样本。** 上述命令不调用专业版 CLI。另一次审计加上 `--verify-cli` 后，`lceda-pro` 4.1.140 的 `format validate` 对两张图页均返回 PASS，各 0 错误、0 警告。格式校验不影响审计裁决，尚未用 GUI 创建的真实工程验证。
 
 ## 二、关键证据在哪几个文件
 
@@ -66,7 +86,10 @@ python3 scripts/scan_secrets.py    # 实测：没有命中
 python3 -m unittest tests.test_rules_quality   # 规则引文与 rules/excerpts/ 摘录对账
 ```
 
-**3.4 只读契约（约 1 分钟）** —— `./bom-agent doctor` 打印 6 行检查（`DOC-3B` 装配库存、`DOC-3A` 零售库存、`DOC-SNAP` 快照、`DOC-OFFICIAL` 官方 API、`DOC-RULES` 规则库、`DOC-READONLY` 只读自检），每行带 rule_id 与三态，末尾有只读声明行。实测（2026-12-27，本机有网络）：3B/3A/RULES/READONLY 为 PASS；全新克隆没有快照，`DOC-SNAP` 为 UNMEASURED，官方 API 未配置为 UNMEASURED，结论行「数据层降级（未测，不是失败）」，退出码 2。doctor 输出里含实时库存数字，属本机实时查询结果——与仓库「具体数值不外发」的口径一致，本文不转载这些数字。
+**3.4 只读契约（约 1 分钟）** —— 当前 `./bom-agent doctor` 打印 **7 行检查**，包括 `DOC-3B` 装配库存、`DOC-3A` 零售库存、`DOC-SNAP` 快照、`DOC-OFFICIAL` 官方 API、`DOC-RULES` 规则库、`DOC-READONLY` 只读自检，以及新增的非必需项 `DOC-LCEDA`。末尾另有只读声明。缺少专业版 CLI 时，最后一项记 UNMEASURED，不影响总裁决。
+
+- 2026-12-27 全新克隆联网走查时，3B、3A、规则库和只读自检通过。缺少快照，官方 API 未配置，总裁决 UNMEASURED，退出码 2。当时尚无 `DOC-LCEDA`。
+- 2026-12-28 开发机实测 `./bom-agent doctor --no-network --json` 耗时 9.825 秒，`checks` 有 7 项，`requests_made` 为 0。快照、规则库、`DOC-READONLY` 和 `DOC-LCEDA`（`JLCEDA Pro 4.1.140.8cc86230`）均 PASS。3B、3A 和官方 API 为 UNMEASURED，其中 3B 是必需项，因此总裁决 UNMEASURED，退出码 2。
 
 **3.5 读两份实验报告（约 5 分钟）** —— `docs/ab-report.md`（A/B 对照：规则层漏检 7/11 → 0/11；解读校验层在压力提示词下拦下 2 段越界、误伤 9/46 段，收益与代价都如实写）与 `docs/multi-model-ledger.md`（4 个模型 × 2 张任务卡逐项结果；失败与待验证如实记录，不按厂商改代码）。再读 `README.md` 的「本工具不证明什么」一节——它明确列出本工具**不能**证明的八件事。
 
