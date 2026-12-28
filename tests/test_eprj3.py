@@ -41,11 +41,11 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(code, expected, stdout.getvalue() + stderr.getvalue())
         return stdout.getvalue() + stderr.getvalue()
 
-    def write_sheet(self, name, records):
+    def write_sheet(self, name, records, empty_payload=""):
         lines = []
         for kind, ident, body in records:
             head = json.dumps({"type": kind, "id": ident})
-            lines.append(head + "||" + (json.dumps(body) if body is not None else "") + "|")
+            lines.append(head + "||" + (json.dumps(body) if body is not None else empty_payload) + "|")
         sheet = self.tmp / (name + ".esch2")
         sheet.write_text("\n".join(lines).removesuffix("|"), encoding="utf-8")
         return sheet
@@ -75,21 +75,43 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual([(r["model"], r["ccode"], r["footprint"]) for r in rows],
                          [("库值", "C999000101", "库封装"), ("实例值", "C999000102", "合成封装")])
 
+    def test_ccode_length_and_audit(self):
+        sheet = self.write_sheet("料号", [
+            ("COMPONENT", "a", {"attrs": {"Designator": "U1", "Supplier Part": "C9990001001"}}),
+            ("COMPONENT", "b", {"attrs": {"Designator": "U2", "Supplier Part": "C99900010001", "Value": "合成值"}}),
+        ])
+        good, bad = parse_eprj3(sheet)["rows"]
+        self.assertEqual(good["ccode"], "C9990001001")
+        self.assertIsNone(bad["ccode"])
+        self.command(2, "audit", "--project", sheet, "--no-live", "--no-snapshot", "--out", self.out)
+        result = json.loads((self.out / "run.json").read_text(encoding="utf-8"))["result"]
+        self.assertEqual([(o["designators"], o["state"]) for o in result["outcomes"] if o["rule_id"] == "BOM-05"],
+                         [(["U2"], "UNMEASURED")])
+
     def test_conflicting_definitions_use_only_local_metadata(self):
-        device = "0" * 31 + "6"
+        refs = {"Device": "0" * 31 + "6", "Footprint": "0" * 31 + "7", "Symbol": "0" * 31 + "8"}
         for n in (1, 2, 3):
             records = [
                 ("DOCHEAD", None, {"docType": "SCH_PAGE"}),
-                ("COMPONENT", "a", {"attrs": {"Device": device, "Designator": "U%d" % n}}),
+                ("COMPONENT", "a", {"attrs": {**refs, "Designator": "U%d" % n}}),
             ]
             if n != 3:
                 records += [
-                    ("DOCHEAD", None, {"docType": "DEVICE", "uuid": device}),
+                    ("DOCHEAD", None, {"docType": "DEVICE", "uuid": refs["Device"]}),
                     ("META", "META", {"title": "器件%d" % n, "attributes": {"LCSC Part": "C99900010%d" % n}}),
+                    ("DOCHEAD", None, {"docType": "FOOTPRINT", "uuid": refs["Footprint"]}),
+                    ("META", "META", {"title": "封装%d" % n}),
+                    ("DOCHEAD", None, {"docType": "SYMBOL", "uuid": refs["Symbol"]}),
+                    ("META", "META", {"title": "符号%d" % n}),
                 ]
             self.write_sheet(str(n), records)
         rows = parse_eprj3(self.tmp)["rows"]
         self.assertEqual([r["ccode"] for r in rows], ["C999000101", "C999000102", None])
+        self.assertEqual([r["footprint"] for r in rows], ["封装1", "封装2", ""])
+        conflicts = [[n["text"] for n in r["notes"] if "跨页定义冲突" in n["text"]] for r in rows]
+        self.assertEqual([len(c) for c in conflicts], [0, 0, 3])
+        for kind, uid in refs.items():
+            self.assertTrue(any(kind.upper() in text and uid in text for text in conflicts[2]))
 
     def test_templates_and_unknown_footprints(self):
         device = "0" * 31 + "3"
@@ -106,6 +128,7 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual([(r["model"], r["footprint"]) for r in rows],
                          [("合成器件", ""), ("", "合成封装"), ("合成值", "")])
         self.assertEqual(rows[1]["status"], "invalid")
+        self.assertFalse(any("跨页定义冲突" in n["text"] for n in rows[0]["notes"]))
 
     def test_device_flags_power_and_simulation(self):
         device, symbol = "0" * 31 + "4", "0" * 31 + "5"
@@ -128,7 +151,7 @@ class ProjectTests(unittest.TestCase):
                          [("U1", "Add into BOM 已关闭"), ("U2", "DNP 标记为不装配"), ("", "电源、地或 NC 符号")])
 
     def test_empty_payload_deletions(self):
-        sheet = self.write_sheet("删除", [
+        records = [
             ("COMPONENT", "a", {"attrs": {"Designator": "U1", "Value": "合成值"}}),
             ("ATTR", "a1", {"parentId": "a", "key": "Value", "value": "已删除"}),
             ("ATTR", "a1", None),
@@ -136,8 +159,11 @@ class ProjectTests(unittest.TestCase):
             ("COMPONENT", "b", None),
             ("LINE", "c", None),
             ("LINE", "d", None),
-        ])
-        self.assertEqual([r["model"] for r in parse_eprj3(sheet)["rows"]], ["合成值"])
+        ]
+        for payload in ("", "null"):
+            with self.subTest(payload=payload):
+                sheet = self.write_sheet("删除", records, empty_payload=payload)
+                self.assertEqual([r["model"] for r in parse_eprj3(sheet)["rows"]], ["合成值"])
 
     def test_discovery_and_single_sheet(self):
         for path in (PROJECT, ENTRY, FIRST):

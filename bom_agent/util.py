@@ -7,6 +7,10 @@ BJ = datetime.timezone(datetime.timedelta(hours=8))
 VERSION = "0.1.0"
 TOOL_UA = "bom-agent/0.1 (read-only; no login; contest-mvp)"
 
+C_CODE_RE = re.compile(r"^C\d{2,10}$")
+C_CODE_NUM_RE = re.compile(r"^\d{2,10}$")
+C_CODE_TOKEN_RE = re.compile(r"\bC\d{2,10}\b")
+
 
 def now_bj():
     return datetime.datetime.now(BJ)

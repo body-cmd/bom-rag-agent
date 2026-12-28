@@ -8,7 +8,7 @@ from decimal import Decimal
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from bom_agent import miniyaml  # noqa: E402
+from bom_agent import commentary, live, miniyaml  # noqa: E402
 from bom_agent.bomparse import BomError, parse_bom  # noqa: E402
 from bom_agent.categories import compare_alternative, check_ldo  # noqa: E402
 from bom_agent.pricing import compute_fee, pick_tier, tier_text  # noqa: E402
@@ -75,6 +75,22 @@ class TestBom(unittest.TestCase):
         self.assertEqual(by[7]["qty"], 2)                    # 数量缺失，按位号个数推断
         self.assertEqual(by[7]["ccode"], "C1653")            # 小写 c 码规范化
         self.assertTrue(all(x["raw"] for x in r["rows"]))    # 保留原文
+
+    def test_ccode_length_and_prefix(self):
+        rows = self._parse("Designator,Comment,Supplier Part,Quantity\n"
+                           "U1,合成值,C9990001001,1\nU2,合成值,9990001001,1\n"
+                           "U3,合成值,C99900010001,1\nU4,合成值,99900010001,1\n")["rows"]
+        self.assertEqual([r["ccode"] for r in rows], ["C9990001001", "C9990001001", None, None])
+        for row in rows[2:]:
+            self.assertEqual(row["status"], "no_ccode")
+            self.assertTrue(any(n["rule"] == "BOM-05" and "2-10" in n["text"] for n in row["notes"]))
+
+    def test_ccode_live_and_commentary(self):
+        valid, invalid = "C9990001001", "C99900010001"
+        live.assert_request_allowed("GET", live.URL_RETAIL % valid)
+        with self.assertRaises(live.ReadOnlyViolation):
+            live.assert_request_allowed("GET", live.URL_RETAIL % invalid)
+        self.assertEqual(commentary._CODE_RE.findall(f"候选 {valid}、{invalid}。"), [valid])
 
     def test_no_header(self):
         with self.assertRaises(BomError):

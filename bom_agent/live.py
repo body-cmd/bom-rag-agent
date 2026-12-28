@@ -18,14 +18,13 @@ import urllib.error
 import urllib.request
 from decimal import Decimal
 
-from .util import TOOL_UA, fmt_ts
+from .util import C_CODE_RE as CODE_RE, TOOL_UA, fmt_ts
 
 URL_RETAIL = "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode=%s"
 URL_ASSEMBLY = ("https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/"
                 "smtGood/selectSmtComponentList/v2")
 MIN_INTERVAL = 0.6          # 秒，要求 >= 0.5
 MAX_CONSECUTIVE_FAILS = 3
-CODE_RE = re.compile(r"^C\d{2,9}$")
 
 # 运行时只读白名单：_http 只放行这两个端点，其余一律抛 ReadOnlyViolation（不发请求）。
 # 方法也受限：3b 只允许 POST 到固定 URL（请求体只有 keyword/currentPage/pageSize 的查询），3a 只允许 GET 商品详情。

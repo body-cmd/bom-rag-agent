@@ -369,7 +369,7 @@ def check_nl_select(exp, runA, runB):
 
 def check_alt_review(exp, run):
     from bom_agent.categories import SPECS, category_of_type_name, compare_alternative
-    from bom_agent.util import norm_package
+    from bom_agent.util import C_CODE_TOKEN_RE, norm_package
     rep = load(os.path.join(run, "report.json"))
     md = open(os.path.join(run, "report.md"), encoding="utf-8").read()
     res = rep["result"]
@@ -426,7 +426,7 @@ def check_alt_review(exp, run):
     bad = []
     for p in c.get("paragraphs", []):
         for sent in re.split(r"[。；\n]", p["text"]):
-            codes = [x for x in re.findall(r"\bC\d{2,9}\b", sent) if x in tier_of]
+            codes = [x for x in C_CODE_TOKEN_RE.findall(sent) if x in tier_of]
             if len(codes) == 1:
                 t = tier_of[codes[0]]
                 other = "需人工复核" if t == "建议验证" else "建议验证"

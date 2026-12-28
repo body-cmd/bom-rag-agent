@@ -53,7 +53,7 @@ export BOM_AGENT_LLM_API_KEY=...                           # 可选；不会写�
 ## 5. 测试
 
 ```bash
-python3 -m unittest discover -s tests            # 114 个单元测试，不联网（没有子集或全量快照时，5 个子集测试自动跳过，未安装专业版命令行另跳过 1 个）
+python3 -m unittest discover -s tests            # 117 个单元测试，不联网（没有子集或全量快照时，5 个子集测试自动跳过，未安装专业版命令行另跳过 1 个）
 test_cases/tc6_mutants/run.sh                    # TC6：变异 BOM 故障注入集，合成数据，不联网，91 条断言
 python3 scripts/check_numbers.py                 # 全仓库数字单一来源审计（文档数字 ↔ docs/measured-numbers.json）
 

@@ -21,7 +21,7 @@
 - 三态裁决（PASS / FAIL / UNMEASURED，退出码 0 / 1 / 2）覆盖 audit、select、report、doctor，缺数据一律 UNMEASURED。
 - 证据链可证伪：每次运行写 `manifest.json`，`bom-agent verify` 重算原始响应哈希并把报告里的库存、价格回溯到原始字段，对不上就退出 1。
 - 规则库 30 条，官方来源的 11 条带逐字引文并与摘录文件对账，5 条经验规则写明数值限定。
-- 6 个测试用例（TC6 是合成数据的变异 BOM 故障注入集，CI 里能跑）、114 个单元测试，CI 在 Python 3.10 与 3.12 上运行。
+- 6 个测试用例（TC6 是合成数据的变异 BOM 故障注入集，CI 里能跑）、117 个单元测试，CI 在 Python 3.10 与 3.12 上运行。
 - 大模型接在两处并有护栏；4 个模型跑过两张任务卡，同模型 A/B 对照已出报告。
 
 **未完成：**
@@ -46,7 +46,7 @@
 
 | 项目 | 数字 | 怎么得到 |
 |---|---|---|
-| 单元测试 | 114 个（无快照跳过 5 个，未安装专业版命令行另跳过 1 个） | `python3 -m unittest discover -s tests` |
+| 单元测试 | 117 个（无快照跳过 5 个，未安装专业版命令行另跳过 1 个） | `python3 -m unittest discover -s tests` |
 | 用例断言 | 共 359 条断言，6 个用例全部通过 | `test_cases/run_all.sh --replay` |
 | 变异 BOM 故障注入（TC6） | 10 种注入故障全部检出且三态正确（召回 10/10）；6 行全部正确的对照 BOM 误报 0 | `test_cases/tc6_mutants/run.sh` |
 | A/B：规则检查层 | 漏检 7/11 → 0/11；完整检出的变异 3/10 → 10/10；变异行上的多余项 2 → 0 | `python3 scripts/ab_experiment.py`，详见 `docs/ab-report.md` |
@@ -85,7 +85,7 @@
 
 ```bash
 git clone https://github.com/body-cmd/bom-rag-agent.git && cd bom-rag-agent
-python3 -m unittest discover -s tests          # 114 个单元测试，不联网
+python3 -m unittest discover -s tests          # 117 个单元测试，不联网
 test_cases/tc6_mutants/run.sh                  # 变异 BOM 故障注入集：91 条断言
 ./bom-agent audit --bom test_cases/tc6_mutants/input_mutants.csv --replay test_cases/tc6_mutants/synthetic \
     --no-snapshot --no-retail --out /tmp/demo; echo "退出码 $?"
@@ -199,7 +199,7 @@ BOM 的可选列：`Library`/库类型（声明基础库或扩展库，与接口
 - 生命周期无来源；官方 Open API 未接入；价格币种按 USD 推定。
 - 替代件只分「建议验证 / 需人工复核」两档，参数相同不等于可直接替换；关键参数只登记了贴片电阻、MLCC、LDO。
 - `select` 只支持 LDO（固定输出）、贴片电阻、MLCC。
-- 只支持 CSV 格式的 BOM；C 码格式按 C + 2–9 位数字，10 位 C 码当前会被忽略（记 UNMEASURED，见 BOM-05 的数值限定）。
+- 支持 CSV 格式的 BOM，也可从 `.eprj3` 工程或单张 `.esch2` 图页只读提取 BOM，尚未与 GUI 导出的 BOM 逐行比对。C 码格式按 `C` 加 2–10 位数字识别（见 BOM-05）。
 - 不画原理图/PCB，不做布局布线、DRC、SI/PI 仿真，不下单。
 
 ## 测试
@@ -213,7 +213,7 @@ BOM 的可选列：`Library`/库类型（声明基础库或扩展库，与接口
 | TC5 | 替代件复核：档位与独立重算一致、共有属性逐项相同；解读段只引用证据 | 44 |
 | TC6 | 变异 BOM 故障注入集（合成数据）：10 种注入故障 + 6 行全对的对照 BOM；三态、退出码、证据链 | 91 |
 
-开发机上共 359 条断言全部通过（TC1–TC5 的实时与回放结果一致；TC6 用合成数据，只有回放）；另有 114 个单元测试，含用桩模型模拟「模型胡说」的护栏测试、证据链负例测试、规则库质量测试、判官测试、中文数量词回归测试；其中 5 个精简子集测试依赖本地数据，没有数据时自动跳过。未安装专业版命令行时，另跳过 1 个格式校验测试。
+开发机上共 359 条断言全部通过（TC1–TC5 的实时与回放结果一致；TC6 用合成数据，只有回放）；另有 117 个单元测试，含用桩模型模拟「模型胡说」的护栏测试、证据链负例测试、规则库质量测试、判官测试、中文数量词回归测试；其中 5 个精简子集测试依赖本地数据，没有数据时自动跳过。未安装专业版命令行时，另跳过 1 个格式校验测试。
 
 **持续集成**（GitHub Actions，Python 3.10 与 3.12）跑：单元测试、TC6、规则库校验、命令行启动检查、密钥扫描、数字单一来源审计。TC1–TC5 不放进 CI：实时模式要访问第三方接口和模型网关，结果随库存变化；回放模式依赖本地生成的回放数据，这些数据按 LCSC 条款不随仓库分发，CI 里没有。TC6 是合成数据，所以在 CI 里跑。
 

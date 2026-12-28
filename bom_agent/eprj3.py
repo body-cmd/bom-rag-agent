@@ -130,11 +130,19 @@ def _resolve(attrs, value):
     return ""
 
 
-def _component_attrs(instance, local, project):
+def _component_attrs(instance, local, project, notes):
     def lookup(kind, attrs):
         key = kind.lower()
         uid = attrs.get(key) or attrs.get(key + "nameuuid")
-        return local.get((kind, uid)) or project.get((kind, uid)) or ("", {})
+        ref = (kind, uid)
+        if ref in local:
+            return local[ref]
+        definition = project.get(ref, ("", {}))
+        if definition is None:
+            notes.append({"rule": "—", "field": "source",
+                          "text": "%s 的 UUID %s 存在跨页定义冲突，本页无定义，未猜测取值，请人工复核" % (kind, uid)})
+            return "", {}
+        return definition
 
     title, defaults = lookup("DEVICE", instance)
     attrs = defaults | instance
@@ -228,7 +236,8 @@ def _read_atoms(path, result):
 def _sheet(path, result, atoms, project):
     components, rows, local = atoms
     for no, raw, instance, part in components:
-        a = _component_attrs(instance, local, project)
+        notes = []
+        a = _component_attrs(instance, local, project, notes)
         ref = a.get("designator", "")
         reason = _skip(a)
         if reason:
@@ -239,11 +248,10 @@ def _sheet(path, result, atoms, project):
                             "devicetitle", "symbolname")
         footprint = _first_text(a, "supplierfootprint", "footprintname", "package", "footprinttitle", "footprint")
         # 按位号拆行，跨页重复也只计一次。同一 C 码的需求量由审计层累计。
-        notes = []
         for designator in _expand_designators(ref, notes) or [""]:
             cells = [designator, model, footprint, a["ccode"], "1" if designator else ""]
             row = _parse_row(no, raw, cells, _HEADER, len(cells), {})
-            row["notes"].extend(notes)
+            row["notes"].extend(note.copy() for note in notes)
             row["part_id"] = part
             row["convert_to_pcb"] = a.get("converttopcb")
             rows.append(row)

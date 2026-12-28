@@ -10,6 +10,8 @@
 import re
 from decimal import Decimal, InvalidOperation
 
+from .util import C_CODE_TOKEN_RE as _CODE_RE
+
 SYSTEM = (
     "你是 BOM 选型报告的解读助手。你只能使用用户给出的【事实清单】写作，不得使用清单之外的任何数字、料号、品牌、型号、"
     "价格或库存；不得自己计算新数字（不要写占比、倍数、差额）；不得推断生命周期（在产/停产/量产/不推荐新设计）；"
@@ -44,7 +46,6 @@ def asserts_direct_replacement(text):
     return False
 VERDICT_WORDS = ["缺货", "库存不足", "未找到", "未核实", "可贴"]
 _NUM_RE = re.compile(r"(?<![A-Za-z0-9])\d[\d,]*(?:\.\d+)?")
-_CODE_RE = re.compile(r"\bC\d{2,9}\b")
 _ENUM_RE = re.compile(r"(?:(?<=^)|(?<=[\s；;。，,：:]))\(?\d{1,2}[）).、](?=\s|[^\d])")   # 列表序号 1） 2. （3）
 
 

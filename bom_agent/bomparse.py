@@ -8,7 +8,8 @@ import io
 import re
 import unicodedata
 
-C_RE = re.compile(r"^C\d{2,9}$")
+from .util import C_CODE_NUM_RE, C_CODE_RE
+
 CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 ZW_RE = re.compile(r"[\u200b-\u200f\u2060\ufeff]")
 RANGE_RE = re.compile(r"^([A-Za-z]+)(\d+)\s*[-~]\s*([A-Za-z]*)(\d+)$")
@@ -179,15 +180,15 @@ def _parse_row(line_no, rawtext, row, header, ncols, all_designators):
         cc = unicodedata.normalize("NFKC", cc_raw).strip().upper().replace(" ", "")
         if cc != cc_raw.upper():
             notes.append({"rule": "BOM-05", "field": "ccode", "text": "C 码已规范化：%r → %r" % (cc_raw, cc)})
-        if C_RE.match(cc):
+        if C_CODE_RE.match(cc):
             ccode = cc
-        elif re.fullmatch(r"\d{2,9}", cc):
+        elif C_CODE_NUM_RE.fullmatch(cc):
             ccode = "C" + cc
             notes.append({"rule": "BOM-05", "field": "ccode",
                           "text": "C 码缺少前缀 C，已补全为 %s（按 LCSC 编码习惯，请人工确认）" % ccode})
         else:
             notes.append({"rule": "BOM-05", "field": "ccode",
-                          "text": "C 码格式不合法：%r（应为 C 加 2-9 位数字），已忽略" % cc_raw})
+                          "text": "C 码格式不合法：%r（应为 C 加 2-10 位数字），已忽略" % cc_raw})
     elif "ccode" in header:
         notes.append({"rule": "BOM-05", "field": "ccode", "text": "C 码为空"})
 

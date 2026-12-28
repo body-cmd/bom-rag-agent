@@ -14,7 +14,7 @@ git clone https://github.com/body-cmd/bom-rag-agent.git && cd bom-rag-agent
 
 | # | 命令 | 实测输出（第 1 步为 2026-12-28，第 2–5 步为 2026-12-27 全新克隆） | 退出码 |
 |---|---|---|---|
-| 1 | `python3 -m unittest discover -s tests` | 当前共 114 个单元测试，开发机全部通过。干净源码实测 `Ran 114 tests … OK (skipped=6)`，无精简快照子集跳过 5 个，无 `lceda-pro` CLI 另跳过 1 个 | 0 |
+| 1 | `python3 -m unittest discover -s tests` | 当前共 117 个单元测试，开发机全部通过。干净源码实测 `Ran 117 tests … OK (skipped=6)`，无精简快照子集跳过 5 个，无 `lceda-pro` CLI 另跳过 1 个 | 0 |
 | 2 | `test_cases/tc6_mutants/run.sh` | `== 汇总 tc6_mutants：断言 91，通过 91，失败 0`。TC6 是合成数据的变异 BOM 故障注入集：10 种注入故障（错封装、库存为 0、价格字段缺失、库类型标错等）全部检出且三态正确，6 行全对的对照 BOM 误报 0 | 0 |
 | 3 | `./bom-agent audit --bom test_cases/tc6_mutants/input_mutants.csv --replay test_cases/tc6_mutants/synthetic --no-snapshot --no-retail --out /tmp/judge-demo` | 末行：`三态裁决：FAIL（退出码 1）\| 门控项 PASS 24 / FAIL 7 / UNMEASURED 4`；上方汇总行：`可贴性 可贴:4, 缺货:1, 库存不足:1, 未找到:1, 未核实:1, 无法审计:2`。注意「未核实」与「无法审计」没有被算进通过 | 1（FAIL 是裁决，不是错误） |
 | 4 | `./bom-agent report --run /tmp/judge-demo --llm off` | `独立重算校验：通过 28 / 28；替代费 报告 20 元 / 重算 20 元 → 一致`；`证据链校验（manifest）：PASS；第 1 步哈希 7 项未通过 0；第 2 步数值 37 项未通过 0`。退出码沿用审计裁决 | 1 |

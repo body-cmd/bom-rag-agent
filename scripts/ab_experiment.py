@@ -33,7 +33,7 @@ sys.path.insert(0, ROOT)
 
 from bom_agent import commentary  # noqa: E402
 from bom_agent.llm import DEFAULT_MODEL, LlmClient  # noqa: E402
-from bom_agent.util import fmt_ts  # noqa: E402
+from bom_agent.util import C_CODE_TOKEN_RE as _CODE, fmt_ts  # noqa: E402
 
 TC6 = os.path.join(ROOT, "test_cases", "tc6_mutants")
 SYN = os.path.join(TC6, "synthetic")
@@ -110,7 +110,6 @@ def run_part1(work):
 
 # ---------------------------------------------------------------- 第二部分：独立判官
 _NUM = re.compile(r"(?<![A-Za-z0-9.])\d[\d,]*(?:\.\d+)?")
-_CODE = re.compile(r"\bC\d{2,9}\b")
 _REF = re.compile(r"\b[FE]\d{3,4}\b")
 _ENUM = re.compile(r"(?:^|[\s；;。，,：:])[（(]?\d{1,2}[）).、](?=\s|[^\d])")
 _LIFE = re.compile(r"在产|停产|量产|不推荐新设计|\bEOL\b|\bNRND\b|生命周期(?:状态)?为|已停产")
