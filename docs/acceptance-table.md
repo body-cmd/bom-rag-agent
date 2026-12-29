@@ -35,7 +35,8 @@
 
 | 事项 | 状态 | 说明 | 卡在谁 |
 |---|---|---|---|
-| **Release v0.2.1** | **已完成**（2026-12-29） | <https://github.com/body-cmd/bom-rag-agent/releases/tag/v0.2.1>。统一国内经济型换料费与规则引文，增强 `verify` 取档、小计和换料费校验，保留混合模板原文，新增 TC7、TC8。`./bom-agent --version` 输出 `bom-agent 0.2.1` | 无 |
+| **Release v0.2.2** | **已完成**（2026-12-30） | <https://github.com/body-cmd/bom-rag-agent/releases/tag/v0.2.2>。新增 README 首屏 TC6 离线报告实拍图、独立官方 BOM 对照脚本 `scripts/compare_cli_bom.py`、修复无 MPN 型号回退为 `Name` 优先（`RA6E2` 与 `H610` 共 1,065 行位号/数量/C 码/型号全部零差异），回填官方 `easyeda-client-cli` Issue #10 / #11。`./bom-agent --version` 输出 `bom-agent 0.2.2` | 无 |
+| **Release v0.2.1** | **已完成**（2026-12-29） | <https://github.com/body-cmd/bom-rag-agent/releases/tag/v0.2.1>。统一国内经济型换料费与规则引文，增强 `verify` 取档、小计和换料费校验，保留混合模板原文，新增 TC7、TC8。该版本 `./bom-agent --version` 输出 `bom-agent 0.2.1` | 无 |
 | **Release v0.2.0** | **已完成**（2026-12-28） | <https://github.com/body-cmd/bom-rag-agent/releases/tag/v0.2.0>；新增 `.eprj3`/`.esch2` 只读解析与可选 `lceda-pro` 格式校验（已实测官方开源 `RA6E2` 与 `H610` 主板）、C 码正则统一至 2–10 位、只读 stdio MCP 服务（5 工具）、离线单文件 `report.html`、Agent `SKILL.md`、10 家不同厂商多模型任务卡（**7 家全 PASS**）。该版本的 `bom_agent/util.py`（当时 `--version` 输出 `bom-agent 0.2.0`） | 无 |
 | **Release v0.1.0** | **已完成**（2026-12-27） | <https://github.com/body-cmd/bom-rag-agent/releases/tag/v0.1.0>；tag 指向 `6d34fdb`（第 5 周完成版基线；最初打在 `6d1bfcc`，已按用户决定删重建修回基线），CI 全绿后所打，非草稿非预发布。说明写清四件套（doctor/audit/select/report）、verify 两步校验、三态裁决、多模型状态（如实：该基线口径为 deepseek 与 glm 全部 PASS、minimax 解析卡 P3 有 1 项 FAIL、qwen 待验证；修复与重跑结果见 main 台账）与已知限制链接 | 无 |
 | 费用三项（¥20/种来源；优选扩展库是否计费；3b 价格币种） | **已完成核对（两项官方确认，币种保持推定）** | 2026-12-28 经 `agg-search` / `crawl-fetch` 核对嘉立创官方公告 <https://m.jlc.com/portal/q2i38538.html>（HTTP 200）：① 经济型扩展库换料费确认为 **20 元/种**（国内标准型 8 元/种，海外经济型 3.07 美元/种仅供对照）；② 经济型基础库与 **SMT 优选合作器件（优选扩展库）免收换料费**；③ 路 3b 源自海外站 `jlcpcb.com` 但 JSON 响应无币种字段，维持「推定 USD，未核实」且默认分币种不相加，仅用户提供 `--fx` 时另列折合参考值 | 无 |

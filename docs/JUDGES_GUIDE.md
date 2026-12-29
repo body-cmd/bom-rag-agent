@@ -131,4 +131,4 @@ python3 -m unittest tests.test_rules_quality   # 规则引文与 rules/excerpts/
 
 ## 五、版本
 
-当前版本 **v0.2.1**（`./bom-agent --version` 输出 `bom-agent 0.2.1`，单一来源是 `bom_agent/util.py` 的 `VERSION`；[Release 说明](https://github.com/body-cmd/bom-rag-agent/releases/tag/v0.2.1)）。
+当前版本 **v0.2.2**（`./bom-agent --version` 输出 `bom-agent 0.2.2`，单一来源是 `bom_agent/util.py` 的 `VERSION`；[Release 说明](https://github.com/body-cmd/bom-rag-agent/releases/tag/v0.2.2)）。
