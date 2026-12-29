@@ -196,7 +196,22 @@ python3 scripts/model_taskcards.py --models auto/qwen3.8-flash --no-ledger   # �
 
 - **2026-12-28 扩充运行（代码基线 `2dbd918`，当前生成区）**：经 16 秒并发 1-shot 探针筛除不可用通道后（`commandcode-plan/*` 余额不足 HTTP 400、`nous-portal/*` HTTP 404、`trae-cn/*` 与 `auto/qwen3.8-flash` 额度 HTTP 429、`openrouter/particle-ai/particle-1:free` 超时），对 10 家不同厂商统一运行两张固定任务卡（`temperature 0`，未改动 `bom_agent/` 任何业务代码；工作区仅改动 `scripts/model_taskcards.py` 的 `MODELS` 列表，因此表头标注 `dirty`）：
   - **7 个模型全部通过（14/14 项 PASS，按厂商计 7 家）**：DeepSeek（`auto/deepseek-v4.1-flash`）、智谱 GLM（`auto/glm-5.3-flash`）、MiniMax（`auto/minimax-m3.1-flash`）、月之暗面 Kimi（`auto/kimi-k3`）、小米 MiMo（`auto/mimo-v2.6-flash`）、OpenAI（`trae-global/gpt-5.4`）、商汤 SenseTime（`raccoon/sn-sensenova-6-8-flash-lite`）。
-  - **3 家记 UNMEASURED**：Google（`openrouter/google/gemma-4-31b-it:free`）解说卡 8/8 PASS、解析卡遇 429/超时；NVIDIA（`openrouter/nvidia/nemotron-3.5-super-vl:free`）与 Liquid AI（`openrouter/liquid/lfm-3-1.7b:free`）在 `max_tokens=600` 下触发输出截断（`finish_reason=length`）。按纪律不调高单模型 `max_tokens`，如实记 `UNMEASURED`。
-  - **0 个 FAIL**。
+  - **3 家记 UNMEASURED**。Google 解说卡 8/8 PASS，解析卡遇 429 和超时。NVIDIA（`openrouter/nvidia/nemotron-3.5-super-vl:free`）与 Liquid AI（`openrouter/liquid/lfm-3-1.7b:free`）解析卡在 `max_tokens=600` 下截断，有效调用分别为 3/8、0/10。两者解说卡均为 `HTTP Error 502: Bad Gateway`，见 [原始汇总](taskcard-results.json) 的 `card2.items` 与 `card2.calls`。
+  - **0 个 FAIL**。`finish_reason=length` 表明本轮输出在预算内未完成。解析卡要求所有调用均有效，只要有截断导致 `invalid_json`，即使重试成功，当前脚本也把该卡记为 `UNMEASURED`。解说卡在最终没有可评判段落时整卡未测，重试后取得有效段落则继续评分并检查 R7。截断可能反映模型在给定预算下的局限，未测不计通过，也没有计入 FAIL。
 - **历史基线（2026-12-27 18:28，`efcd650`）**：4 家中 DeepSeek、MiniMax 全 PASS；`glm-5.3-flash` 解说卡 R7 首次输出非合法 JSON 触发重试记 FAIL（本次 2026-12-28 已恢复全 PASS，属运行间差异）；`qwen3.8-flash` 第 4 次尝试仍 HTTP 429 记 UNMEASURED。
 - 当前真正参与 Agent 决策的是默认模型 `auto/deepseek-v4.1-flash`；其余模型是对比验证，没有切换默认模型。
+
+### 复现本轮工作版本
+
+`meta.dirty=true` 来自运行前对 `bom_agent`、`scripts`、`rules`、`test_cases/tc6_mutants` 的 Git 状态检查。当时仅扩充了 `scripts/model_taskcards.py` 的 `MODELS` 列表和随附注释，随后收录在 `4cd8e6e`。以下命令在临时克隆中还原这项未提交修改，原工作区不受影响。最后一步需要可用的模型网关，会发出真实模型请求。可复现的是代码、任务和参数，模型输出及通道错误可能变化。
+
+```bash
+tmp=$(mktemp -d)
+git clone --quiet --no-local . "$tmp/repro" &&
+cd "$tmp/repro" &&
+git switch --detach 2dbd918 &&
+git restore --source=4cd8e6e --worktree -- scripts/model_taskcards.py &&
+git status --short -- bom_agent scripts rules test_cases/tc6_mutants &&
+git diff -- scripts/model_taskcards.py &&
+python3 scripts/model_taskcards.py
+```

@@ -113,6 +113,13 @@ class ProjectTests(unittest.TestCase):
         for kind, uid in refs.items():
             self.assertTrue(any(kind.upper() in text and uid in text for text in conflicts[2]))
 
+    def test_partial_template_keeps_original_text(self):
+        sheet = self.write_sheet("混合文本", [
+            ("DOCHEAD", None, {"docType": "SCH_PAGE"}),
+            ("COMPONENT", "a", {"attrs": {"Designator": "R1", "Comment": "10k={value}", "Value": "合成值"}}),
+        ])
+        self.assertEqual(parse_eprj3(sheet)["rows"][0]["model"], "10k={value}")
+
     def test_templates_and_unknown_footprints(self):
         device = "0" * 31 + "3"
         sheet = self.write_sheet("引用", [

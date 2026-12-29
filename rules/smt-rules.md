@@ -5,7 +5,7 @@
 
 每条规则都有 `source`：
 
-- `official`：JLCPCB 官方帮助页面，2026-12-27 抓取并阅读。
+- `official`：嘉立创国内公告及 JLCPCB 海外站帮助页，阅读日期见各条来源。
 - `measured`：本项目 Week 1 在本机实测得到（见 `docs/week1-data-spike.md`）。
 - `user`：用户在任务书中指定的参数，官方来源未核实。
 - `heuristic`：项目自行设定的经验阈值，没有官方来源，用户可调。
@@ -13,7 +13,7 @@
 
 每条规则还有三类可读性字段，由 `bom_agent/rules.py` 的 `validate()` 强制检查（缺失或对不上即报错，CI 会失败）：
 
-- `citation`（11 条 `official` 规则）：官方页面的逐字短引文。必须是 `rules/excerpts/jlcpcb-official-excerpts.md` 里同一页面小节某条摘录的子串（空白归一化后比较）。
+- `citation`（12 条 `official` 规则）：官方页面的逐字短引文。必须是 `rules/excerpts/jlcpcb-official-excerpts.md` 里同一页面小节某条摘录的子串（空白归一化后比较）。
 - `examples`（全部 30 条）：`positive` 正例、`negative` 反例、`method` 检查方法（对应的代码位置或数据字段）。
 - `numeric_note`（5 条 `heuristic` 规则：STK-02、BOM-02、BOM-04、BOM-05、LDO-04）：数值限定，写明经验来源和不确定性。
 
@@ -82,8 +82,8 @@ examples:
 
 ## FEE-01 替代费（扩展种类 × 单价，可重算）
 
-替代费 = 去重后的「需计费扩展库料号种类数」× 单价。单价 20 元由用户在任务书中指定。默认按 LIB-02 把优选扩展库排除在计费种类之外，
-可把 `preferred_exempt` 改为 false 重算。报告 JSON 里保存了参与计算的料号清单，`bom-agent report --verify` 会独立重算并比对。
+替代费 = 去重后的「需计费扩展库料号种类数」× 单价。国内经济型非优选扩展库按 20 元/种收取换料费，基础库和 SMT 优选合作器件（优选扩展库，见 LIB-02）免收。国内标准型基础库和扩展库均为 8 元/种，仅作对照。
+报告 JSON 里保存了参与计算的料号清单，`bom-agent report --verify` 会独立重算并比对。
 
 ```yaml
 id: FEE-01
@@ -97,16 +97,18 @@ check:
     currency: CNY
     preferred_exempt: true
     count_by: distinct_ccode
-rationale: 单价由用户指定；官方海外站点公布的是美元费率（见 FEE-02），两者不同，已在报告中分币种列示，不做汇率折算。
+rationale: 采用嘉立创国内经济型正常收费标准。海外站经济型 3.07 美元/种仅作对照（FEE-02），不参与合计。
 source:
-  kind: user
-  title: Week 2 任务书（用户指定：扩展种类 × 20 元）。官方人民币费率未核实。
-  url: docs/week2-mvp.md
-  retrieved: 2026-12-27
+  kind: official
+  title: 嘉立创《基础库和扩展库的区别》官方工作人员回复（经济型）
+  url: https://m.jlc.com/portal/q2i38538.html
+  retrieved: 2026-12-28
+citation: |
+  基础库物料或SMT优选合作器件，无需收取换料费；扩展库物料按 20元/种 收取。
 examples:
   positive: "2 种非优选扩展库件 × 20 元 = 40 元，报告与独立重算一致（TC3）。"
-  negative: "报告里的替代费被篡改，或同一 C 码重复计费：独立重算不一致，report --verify 退出码 1。"
-  method: "pricing.compute_fee 按去重 C 码计数；report.verify 从原始响应重算料号清单与总额，逐项比对。单价 20 元是用户指定值，官方人民币费率未核实。"
+  negative: "篡改 report.json 的换料费总额，或对同一 C 码重复计费，verify 重算不一致，退出码 1。"
+  method: "pricing.compute_fee 按去重 C 码计数；verify 从原始响应重取库类型和优选标记，核对计费清单与总额。"
 ```
 
 ## FEE-02 官方公布费率对照（不进入合计）
@@ -410,7 +412,7 @@ examples:
 
 ## PRC-02 币种分开列示，不求和
 
-3b 接口的价格没有币种字段，数值与 wmsc 的 usdPrice 同量级，推定为美元，但未核实。替代费是人民币。两者不换算、不相加。
+海外站 jlcpcb.com 路 3b 的 JSON 响应无币种字段，推定 USD，未核实。替代费是人民币，默认分币种列示，不换算、不相加。
 
 ```yaml
 id: PRC-02

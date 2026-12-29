@@ -16,7 +16,7 @@ from .alts import find_alternatives
 from .bomparse import parse_bom
 from .eprj3 import parse_eprj3
 from .checks import check_line, F, EOL_RE
-from .pricing import compute_fee, pick_tier, subtotal, tier_text
+from .pricing import FEE_NOTE, compute_fee, pick_tier, subtotal, tier_text
 from .trace import sha256_file
 from .verdict import FAIL, PASS, UNMEASURED, outcome as O, line_state, summarize
 from .util import fmt_ts, ts_from_epoch
@@ -265,8 +265,7 @@ def run_audit(ctx, bom_path, *, project=False, verify_cli=False):
                  for l in lines if l["library_type"] and l["counted"]]
     fee = compute_fee(fee_items, fee_rule.get("per_extended", 20), fee_rule.get("preferred_exempt", True))
     fee["rule"] = "FEE-01"
-    fee["note"] = ("单价 20 元为用户指定，官方人民币费率未核实；官方海外站点公布费率见 FEE-02。"
-                   "默认按 LIB-02 排除优选扩展库，如需把优选扩展库也计费，见 if_preferred_charged_total_cny。")
+    fee["note"] = FEE_NOTE
     materials = sum((l["subtotal"] for l in lines if l["subtotal"] is not None and l["counted"]), Decimal(0))
     priced = sum(1 for l in lines if l["subtotal"] is not None and l["counted"])
     risks = []

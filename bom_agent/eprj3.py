@@ -121,11 +121,9 @@ def _attrs(data):
 def _resolve(attrs, value):
     # 只解整字段引用，不执行表达式。循环、缺失或嵌套过深时让调用者回退。
     for _ in range(8):
-        if "={" not in value:
-            return value
         match = _TEMPLATE.fullmatch(value)
         if not match:
-            return ""
+            return value
         value = attrs.get(_key(match[1]), "")
     return ""
 

@@ -76,7 +76,7 @@ def check_tristate(run_dir, rep, md, tag=""):
           bool(mv.get("step1") and mv["step1"]["total"] > 0), "步骤1 %s" % (mv.get("step1") or {}).get("total"))
     check(t + "证据链：第 1 步哈希全部一致（%s 项）" % (mv.get("step1") or {}).get("total"),
           bool(mv.get("step1")) and mv["step1"]["failed"] == 0)
-    check(t + "证据链：第 2 步报告数值全部能在原始响应字段里找到（%s 项）" % (mv.get("step2") or {}).get("total"),
+    check(t + "证据链：第 2 步库存、取档与计价核对通过（%s 项）" % (mv.get("step2") or {}).get("total"),
           bool(mv.get("step2")) and mv["step2"]["total"] > 0 and mv["step2"]["failed"] == 0)
     check(t + "证据链：报告内嵌的 manifest 校验 = PASS", rep["manifest_verify"]["state"] == "PASS", rep["manifest_verify"]["state"])
     check(t + "报告 Markdown 含「三态裁决」一节", "三态裁决（rule_id" in md)

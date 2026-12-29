@@ -27,8 +27,8 @@ def _tool(name, description, properties, *required):
 
 
 _TOOLS = {t["name"]: t for t in (
-    _tool("doctor", "检查数据源、规则库和只读契约。no_network 可禁用联网探测，interval 为请求间隔秒数。",
-          {"snapshot": _STRING, "no_network": _BOOL, "interval": {"type": "number", "minimum": 0}}),
+    _tool("doctor", "检查数据源、规则库和只读契约。no_network 可禁用联网探测，no_snapshot 可跳过快照，interval 为请求间隔秒数。",
+          {"snapshot": _STRING, "no_snapshot": _BOOL, "no_network": _BOOL, "interval": {"type": "number", "minimum": 0}}),
     _tool("audit_bom", "只读审计 BOM CSV 的装配库存、价格、替代费与风险。boards 指定板数，replay 使用本地回放。",
           {"bom_path": _STRING, **_AUDIT}, "bom_path"),
     _tool("audit_project", "从工程目录、.eprj3 或 .esch2 提取 BOM 并审计。verify_cli 可选只读格式校验。",

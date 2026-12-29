@@ -27,9 +27,9 @@ class TestRuleQuality(unittest.TestCase):
 
     def test_counts(self):
         kinds = [r["source"]["kind"] for r in self.rs.rules]
-        self.assertEqual(kinds.count("official"), 11)
+        self.assertEqual(kinds.count("official"), 12)
         self.assertEqual(kinds.count("heuristic"), 5)
-        self.assertEqual(sum(1 for r in self.rs.rules if r.get("citation")), 11)
+        self.assertEqual(sum(1 for r in self.rs.rules if r.get("citation")), 12)
         self.assertEqual(sum(1 for r in self.rs.rules if r.get("examples")), 30)
         self.assertEqual(sum(1 for r in self.rs.rules if r.get("numeric_note")), 5)
 

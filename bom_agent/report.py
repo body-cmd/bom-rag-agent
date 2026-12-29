@@ -4,21 +4,21 @@ import os
 from decimal import Decimal
 
 from .html_report import render_html
-from .pricing import compute_fee, pick_tier, tier_text
+from .pricing import FEE_NOTE, compute_fee, pick_tier, tier_text
 from .util import fmt_ts, VERSION
 
 POOL_NOTE = ("`wmsc.lcsc.com`（3a）返回 **LCSC 零售库存**；`jlcpcb.com` SMT 接口（3b）返回 **JLCPCB 装配库存**。"
              "SMT 可贴性只用装配库存，两个库存池不混用；零售库存仅作参考。")
 LIMITS = [
     "生命周期（在产/停产）：无来源，未核实。Nexar 未接入，不由模型推断。",
-    "3b 价格无币种字段，按 USD 推定但未核实；替代费为人民币；两者不换算（除非用户用 --fx 提供汇率）。",
+    "海外站 jlcpcb.com 路 3b 的 JSON 无币种字段，推定 USD，未核实；替代费为人民币；两者不换算（除非用户用 --fx 提供汇率）。",
     "路 3 的两个接口都是非官方、无文档的公开接口，可能随时变更或加风控；失败时已降级并在报告中写明。",
     "快照只用于检索，库存与价格不取自快照；快照逐条记录的抓取时间不同，见各行说明。",
     "替代件只分「建议验证 / 需人工复核」两档，不是可直接替换的结论：属性表不含引脚排列、热设计、外围要求、认证。",
     "官方 Open API 未接入（无凭证；MVP 不构造签名请求）。",
-    "替代费单价 20 元为用户指定值，官方人民币费率未核实；默认排除优选扩展库（官方 FAQ），可在规则 FEE-01 修改。",
+    FEE_NOTE,
     "本工具只读：不登录、不下单、不访问购物车和账号接口。",
-    "大模型只做两件事：把自然语言需求解析成约束（要通过原文落地校验，与规则抽取冲突时以规则为准），"
+    "大模型只做两件事：把自然语言需求解析成约束（要通过原文落地校验，冲突时以从原文按规则抽取的值为准并标注冲突），"
     "以及写解读段（逐句核对：料号和数字必须出现在证据里，否则丢弃）。模型不可用时降级为纯规则模式，报告会写明。",
 ]
 
@@ -44,6 +44,7 @@ def build_report(run, evidence, ruleset, llm=None, manifest_dir=None, guard=True
     rep = {"report_version": VERSION, "generated_at": fmt_ts(), "meta": run["meta"],
            "data_sources": run["data_sources"], "degradations": run["degradations"],
            "limits": limits, "result": run["result"], "evidence": evidence}
+    rep["fee_params"] = ruleset.params("FEE-01")
     r = run["result"]
     cited = set()
     if r["kind"] == "audit":
@@ -78,7 +79,6 @@ def build_report(run, evidence, ruleset, llm=None, manifest_dir=None, guard=True
             for k in c["constraints"]:
                 cited.add(k["rule"])
         cited.update(["RNK-01", "FEE-01", "PRC-01", "PRC-02", "STK-02", "LCY-01", "SNP-01"])
-        rep["fee_params"] = ruleset.params("FEE-01")
         rep["verification"] = verify_select(rep)
     # 证据链校验（manifest）：哈希 + 数值两步；没有清单则 UNMEASURED
     from .manifest import verify_run
@@ -548,7 +548,7 @@ def _md_select(rep, out):
             c["query_time"], c["evidence"]["snapshot"] + "（快照日期 %s，仅检索）" % (
                 rep["evidence"].get(c["evidence"]["snapshot"], {}).get("snapshot_date") or "未知")))
     w("")
-    w("*：物料价为推定 USD（未核实币种）；替代费为 CNY（FEE-01：扩展库非优选 × 20 元）；两者不换算。")
+    w("*：物料价为推定 USD（未核实币种）；替代费为 CNY（FEE-01：非优选扩展库 × %s 元）；两者不换算。" % rep["fee_params"]["per_extended"])
     w("")
     if r["shortfall"]:
         w("**注意：** " + r["shortfall"])

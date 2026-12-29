@@ -197,6 +197,27 @@ class TestEvidenceChain(unittest.TestCase):
         self.assertEqual(res["state"], FAIL)
         self.assertTrue(any("unit_price" in c["name"] for c in res["step2"]["checks"] if not c["pass"]))
 
+    def test_wrong_tier_subtotal_and_fee_fail_step2(self):
+        path = os.path.join(self.run, "report.json")
+        original = jload(path)
+        # 首行只需两件，故意改用十件档。每次只改一个字段。
+        wrong_price = original["result"]["lines"][0]["asm"]["prices"][1][2]
+        for target, field, value in (("lines", "unit_price", wrong_price), ("rows", "unit_price", wrong_price),
+                                     ("lines", "subtotal", "1"), ("rows", "subtotal", "1"),
+                                     ("fee", "total_cny", "0")):
+            with self.subTest(target=target, field=field):
+                rep = json.loads(json.dumps(original))
+                obj = {"lines": rep["result"]["lines"][0], "rows": rep["rows"][0],
+                       "fee": rep["result"]["totals"]["fee"]}[target]
+                self.assertNotEqual(obj[field], value)
+                obj[field] = value
+                jdump(path, rep)
+                result = cli(["verify", "--run", self.run])
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn("FAIL", result.stdout)
+                self.assertIn(field, result.stdout)
+                self.assertEqual(verify_run(self.run, rep)["step1"]["failed"], 0)
+
     def test_tamper_reported_retail_stock_fails_step2(self):
         p = os.path.join(self.run, "report.json")
         rep = jload(p)

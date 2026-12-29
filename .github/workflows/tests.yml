@@ -7,7 +7,7 @@ name: tests
 #     结果也会随库存变化而变；
 #   - 回放模式依赖「本地生成的回放数据」（接口原始响应、模型调用记录、精简快照子集）。这些数据源自 LCSC/JLCPCB，
 #     按其条款不随公开仓库分发，所以 CI 里没有。生成方法见 docs/reproduce.md 和 fixtures/README.md。
-# TC6（变异 BOM 故障注入集）用的是提交在仓库里的合成数据（test_cases/tc6_mutants/synthetic），所以 CI 里能跑。
+# TC6–TC8 共用仓库内的合成工程或合成回放，不访问外部数据源。
 # 单元测试里依赖子集/全量快照的用例（tests/test_subset.py）在没有这些文件时自动跳过。
 on:
   push:
@@ -33,6 +33,10 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: TC6 变异 BOM 故障注入集（合成数据回放，不联网）
         run: test_cases/tc6_mutants/run.sh
+      - name: TC7 工程审计与源文件篡改（合成回放）
+        run: test_cases/tc7_eprj3_audit/run.sh
+      - name: TC8 只读 MCP 子进程通信（合成回放）
+        run: test_cases/tc8_mcp_smoke/run.sh
       - name: 规则库校验（30 条规则：source、官方引文与摘录文件对账、正反例、经验规则的数值限定）
         run: |
           python - <<'PY'

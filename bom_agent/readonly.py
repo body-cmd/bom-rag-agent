@@ -1,7 +1,7 @@
 """只读契约的静态自检：doctor 每次运行都会执行，并在输出里声明结果。
 
 契约：全流程只读，不调用下单、购物车、登录、支付类接口。
-自检四项（都是对本仓库源码的机械检查，不是对外部接口行为的证明）：
+自检四项（都是对 bom_agent/ 目录直属 Python 源码的机械检查，不是对外部接口行为的证明）：
   1 端点白名单：live.py 里登记的端点只有 3a 商品详情（GET）与 3b 装配库存查询（POST）；
     每个端点路径的「操作段」（最后一段）必须是只读动词（select/get/query/list/detail 开头）。
   2 禁用词：端点路径的操作段里不得出现 add/create/submit/update/delete/save/pay/checkout/login/signin/passport/order 等词。
@@ -97,7 +97,7 @@ def self_check():
 def doctor_outcome():
     r = self_check()
     if r["state"] == PASS:
-        text = ("只读自检通过：端点白名单 %d 个（%s）；操作段均为只读动词且无写类禁用词；网络库只在 %s 导入。"
+        text = ("只读自检通过（bom_agent/ 目录直属 Python 源码）：端点白名单 %d 个（%s）；操作段均为只读动词且无写类禁用词；网络库只在 %s 导入。"
                 "子进程仅限 lceda_cli.py，未检出写入或会话命令字面量。契约：全流程只读，不调用下单/购物车/登录/支付接口。" % (
                     len(r["endpoints"]), "；".join("%s %s %s" % (e["method"], e["host"], e["operation"]) for e in r["endpoints"]),
                     "、".join(r["network_modules_only_in"])))

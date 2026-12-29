@@ -7,7 +7,7 @@ manifest.json（每次 live/replay 运行写入运行目录）记录：
 
 verify 分两步，任何一步不通过都返回 FAIL（退出码 1）：
   第 1 步 哈希：重算每个原始响应文件的 SHA256 与清单比对；文件被改动、被删除都会失败。
-  第 2 步 数值：报告里每个库存、价格、单价数值，都必须能在对应证据的原始响应字段里找到（逐项比对，数值相等）。
+  第 2 步 数值：核对库存和原始阶梯价，按需求数量取档，重算审计小计和去重后的换料费。
 没有清单返回 UNMEASURED（退出码 2）；清单内没有可比对的库存/价格时仍检查已有哈希，无失败时返回 UNMEASURED（退出码 2）。
 
 局限（如实声明）：校验证明「报告数值与保存的原始响应一致、原始响应自清单生成后未被改动」。
@@ -18,6 +18,7 @@ import json
 import os
 from decimal import Decimal, InvalidOperation
 
+from .pricing import compute_fee, pick_tier, subtotal
 from .rules import ROOT
 from .util import VERSION, fmt_ts
 from .verdict import FAIL, PASS, UNMEASURED
@@ -141,7 +142,8 @@ def verify_hashes(manifest):
 # ------------------------------------------------------------------ 第 2 步：数值
 def _dec(x):
     try:
-        return Decimal(str(x))
+        value = Decimal(str(x))
+        return value if value.is_finite() else None
     except (InvalidOperation, ValueError):
         return None
 
@@ -164,9 +166,12 @@ class _Raw:
             if not os.path.exists(path):
                 out = (None, "原始响应文件不存在")
             else:
-                with open(path, encoding="utf-8") as f:
-                    rec = json.load(f)
-                out = (rec, None)
+                try:
+                    with open(path, encoding="utf-8") as f:
+                        rec = json.load(f)
+                    out = (rec, None) if isinstance(rec, dict) else (None, "原始响应不是对象")
+                except (OSError, ValueError):
+                    out = (None, "原始响应无法读取或解析")
         self._cache[eid] = out
         return out
 
@@ -175,7 +180,9 @@ class _Raw:
         if err:
             return None, err
         ev = self.evidence.get(eid) or {}
-        code = ev.get("code") or self.by_eid[eid]["code"]
+        code = self.by_eid[eid]["code"]
+        if ev.get("code") and ev["code"] != code:
+            return None, "报告与清单的证据料号不一致"
         it = next((x for x in _items((rec or {}).get("body")) if x.get("componentCode") == code), None)
         return (it, None) if it else (None, "原始响应里没有 %s 的条目" % code)
 
@@ -190,15 +197,29 @@ def _claims(rep):
     """从报告里抽取所有「库存/价格」声明：(位置, 证据编号, 种类, 值)。种类见 verify_numbers。"""
     res, out = rep["result"], []
     if res["kind"] == "audit":
+        # 同一料号的所有行共享数量档，行小计只乘该行数量。
+        rows = rep.get("rows") or []
+        need = {}
+        for l in res["lines"]:
+            if l.get("ccode") and l.get("qty_total"):
+                need[l["ccode"]] = need.get(l["ccode"], 0) + l["qty_total"]
         for i, l in enumerate(res["lines"]):
+            row = rows[i] if i < len(rows) else None
+            qty = need.get(l.get("ccode"))
             a = l.get("asm") or {}
             if a.get("ok") and a.get("found") and a.get("evidence"):
                 e = a["evidence"]
                 out.append(("行%s asm.stock" % l["line_no"], e, "asm_stock", a.get("stock")))
                 for k, (s, en, p) in enumerate(a.get("prices") or []):
                     out.append(("行%s asm.prices[%d]" % (l["line_no"], k), e, "asm_tier", (s, en, p)))
-                if l.get("unit_price") is not None:
-                    out.append(("行%s unit_price" % l["line_no"], e, "asm_price_any", l["unit_price"]))
+                for field, obj in (("行", l), ("报告行", row)):
+                    if obj is None:
+                        continue
+                    label = field + str(l["line_no"])
+                    out.append((label + " unit_price", e, "asm_price", (obj.get("unit_price"), qty)))
+                    if l.get("qty_total") and (obj.get("subtotal") is not None or obj.get("unit_price") is not None):
+                        out.append((label + " subtotal", e, "asm_subtotal",
+                                    (obj.get("subtotal"), qty, l["qty_total"])))
             rt = l.get("retail") or {}
             if rt.get("ok") and rt.get("found") and rt.get("evidence"):
                 out.append(("行%s retail.stock" % l["line_no"], rt["evidence"], "retail_stock", rt.get("stock")))
@@ -208,19 +229,11 @@ def _claims(rep):
                 if e:
                     out.append(("行%s 替代 %s stock" % (l["line_no"], c["code"]), e, "asm_stock", c.get("stock")))
                     if c.get("unit_price") is not None:
-                        out.append(("行%s 替代 %s unit_price" % (l["line_no"], c["code"]), e, "asm_price_any", c["unit_price"]))
-        # 报告表（rows）里再出现一遍的数值，同样必须能溯源
-        lines = res["lines"]
-        for i, row in enumerate(rep.get("rows") or []):
-            l = lines[i] if i < len(lines) else None
-            if not l:
+                        out.append(("行%s 替代 %s unit_price" % (l["line_no"], c["code"]), e, "asm_price", (c["unit_price"], qty)))
+            if row is None:
                 continue
-            a = l.get("asm") or {}
             if row.get("assembly_stock") is not None and a.get("evidence"):
                 out.append(("报告行%s assembly_stock" % row["line_no"], a["evidence"], "asm_stock", row["assembly_stock"]))
-            if row.get("unit_price") is not None and a.get("evidence"):
-                out.append(("报告行%s unit_price" % row["line_no"], a["evidence"], "asm_price_any", row["unit_price"]))
-            rt = l.get("retail") or {}
             if row.get("retail_stock") is not None and rt.get("evidence"):
                 out.append(("报告行%s retail_stock" % row["line_no"], rt["evidence"], "retail_stock", row["retail_stock"]))
     else:
@@ -230,8 +243,42 @@ def _claims(rep):
                 continue
             out.append(("候选 %s stock" % c["code"], e, "asm_stock", c.get("stock")))
             if c.get("unit_price") is not None:
-                out.append(("候选 %s unit_price" % c["code"], e, "asm_price_any", c["unit_price"]))
+                out.append(("候选 %s unit_price" % c["code"], e, "asm_price", (c["unit_price"], res["requirement"]["qty"])))
     return out
+
+
+def _tiers(item):
+    return [(_dec(x.get("startNumber")), _dec(x.get("endNumber")), _dec(x.get("productPrice")))
+            for x in item.get("componentPrices") or []]
+
+
+def _check_fee(rep, raw):
+    """用原始库类型和优选标志重算。无装配证据时，零费用不能把未测变成通过。"""
+    items = []
+    has_assembly = False
+    for line in rep["result"]["lines"]:
+        asm = line.get("asm") or {}
+        if not (asm.get("ok") and asm.get("found") and asm.get("evidence")):
+            continue
+        item, err = raw.asm_item(asm["evidence"])
+        if err:
+            return None  # 原始响应缺失已经在库存比对时报错
+        has_assembly = True
+        if line["verdict"] == "可贴":
+            items.append({"ccode": item["componentCode"], "library_type": item.get("componentLibraryType"),
+                          "preferred": item.get("preferredComponentFlag")})
+    if not has_assembly:
+        return None
+    cfg = rep.get("fee_params") or {}
+    fee = (rep["result"].get("totals") or {}).get("fee") or {}
+    unit = cfg.get("per_extended", fee.get("unit_cny"))
+    exempt = cfg.get("preferred_exempt", fee.get("preferred_exempt"))
+    expected = compute_fee(items, unit, exempt) if _dec(unit) is not None else {}
+    ok = (bool(expected) and _dec(expected["total_cny"]) == _dec(fee.get("total_cny"))
+          and _dec(unit) == _dec(fee.get("unit_cny")) and exempt == fee.get("preferred_exempt")
+          and expected["charged_codes"] == fee.get("charged_codes"))
+    return {"step": 2, "name": "N fee.total_cny", "pass": ok,
+            "detail": "报告 %s，按非豁免扩展库料号去重重算 %s 元" % (fee.get("total_cny"), expected.get("total_cny"))}
 
 
 def verify_numbers(rep, manifest):
@@ -239,34 +286,48 @@ def verify_numbers(rep, manifest):
     checks = []
     for where, eid, kind, val in _claims(rep):
         name = "N %s" % where
-        if kind in ("asm_stock", "asm_tier", "asm_price_any"):
+        if kind.startswith("asm_"):
             it, err = raw.asm_item(eid)
             if err:
                 checks.append({"step": 2, "name": name, "pass": False, "detail": "无法取得原始响应（%s）：%s" % (eid, err)})
                 continue
             if kind == "asm_stock":
                 got = it.get("stockCount")
-                ok = got is not None and _dec(got) == _dec(val)
+                ok = _dec(got) is not None and _dec(got) == _dec(val)
                 detail = "报告 %s，原始响应 stockCount=%s" % (val, got)
             elif kind == "asm_tier":
                 s, en, p = val
-                tiers = [(_dec(x.get("startNumber")), _dec(x.get("endNumber")), _dec(x.get("productPrice")))
-                         for x in it.get("componentPrices") or []]
+                tiers = _tiers(it)
                 ok = (_dec(s), _dec(en), _dec(p)) in tiers
                 detail = "报告档位 %s-%s 单价 %s %s原始响应 componentPrices" % (s, en, p, "在" if ok else "不在")
             else:
-                prices = [_dec(x.get("productPrice")) for x in it.get("componentPrices") or []]
-                ok = _dec(val) in prices and _dec(val) is not None
-                detail = "报告单价 %s %s原始响应 componentPrices[].productPrice" % (val, "在" if ok else "不在")
+                reported, qty = val[:2]
+                tiers = _tiers(it)
+                if any(None in tier for tier in tiers):
+                    ok, detail = False, "原始价格档缺少有效数值"
+                elif qty is None:
+                    ok = reported is None or _dec(reported) in [t[2] for t in tiers]
+                    detail = "缺少需求数量，仅核对单价 %s 是否在原始价格档中" % reported
+                else:
+                    tier = pick_tier(tiers, qty)
+                    expected = tier[2] if tier else None
+                    if kind == "asm_subtotal":
+                        expected = subtotal(val[2], expected)
+                    ok = reported is None if expected is None else _dec(reported) == expected
+                    detail = "报告 %s，按累计需求 %s 取档重算 %s" % (reported, qty, expected)
         else:
             res, err = raw.retail_result(eid)
             if err or res is None:
                 checks.append({"step": 2, "name": name, "pass": False, "detail": "无法取得原始响应（%s）：%s" % (eid, err or "result 为空")})
                 continue
             got = res.get("stockNumber")
-            ok = got is not None and _dec(got) == _dec(val)
+            ok = _dec(got) is not None and _dec(got) == _dec(val)
             detail = "报告 %s，原始响应 stockNumber=%s" % (val, got)
         checks.append({"step": 2, "name": name, "pass": bool(ok), "detail": detail})
+    if rep["result"]["kind"] == "audit":
+        fee = _check_fee(rep, raw)
+        if fee:
+            checks.append(fee)
     return checks
 
 

@@ -2,6 +2,10 @@
 from decimal import Decimal
 
 
+FEE_NOTE = ("嘉立创国内经济型换料费（FEE-01）：非优选扩展库 20 元/种，基础库与 SMT 优选合作器件"
+            "（优选扩展库）免收。国内标准型 8 元/种、海外经济型 3.07 美元/种仅供对照。")
+
+
 def pick_tier(prices, qty):
     """prices: [(start, end, Decimal)]，end=-1 表示无上限。返回 (start, end, price) 或 None。"""
     for start, end, price in sorted(prices):

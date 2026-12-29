@@ -2,7 +2,7 @@
 
 #嘉立创EDA AI生态热身赛　AI Agent 赛道　项目：BOM 选型 RAG Agent（`bom-agent`）
 
-**实测分两批。** 2026-12-27 在全新克隆中走查了 CSV 路线和深挖步骤，当时没有本地回放数据、快照或模型通道。2026-12-28 在开发机补测工程输入、离线自检和单元测试，并用 `git archive` 导出的干净源码复测单元测试。以下按日期标明结果。
+**实测记录。** 2026-12-27 在全新克隆中走查了 CSV 路线和深挖步骤，当时没有本地回放数据、快照或模型通道。2026-12-28 在开发机补测工程输入、离线自检和单元测试。2026-12-29 用干净源码复测 v0.2.1 的单元测试和 TC6–TC8。
 
 ```bash
 git clone https://github.com/body-cmd/bom-rag-agent.git && cd bom-rag-agent
@@ -12,15 +12,20 @@ git clone https://github.com/body-cmd/bom-rag-agent.git && cd bom-rag-agent
 
 ## 一、3 分钟路线（不联网也能走完）
 
-| # | 命令 | 实测输出（第 1 步为 2026-12-28，第 2–5 步为 2026-12-27 全新克隆） | 退出码 |
+| # | 命令 | 实测输出（2026-12-29 按 v0.2.1 复核） | 退出码 |
 |---|---|---|---|
-| 1 | `python3 -m unittest discover -s tests` | 当前共 127 个单元测试，开发机全部通过。干净源码环境下，无精简快照子集跳过 5 个，无 `lceda-pro` CLI 另跳过 1 个 | 0 |
+| 1 | `python3 -m unittest discover -s tests` | 当前共 129 个单元测试，开发机全部通过。干净源码环境下，无精简快照子集跳过 5 个，无 `lceda-pro` CLI 另跳过 1 个 | 0 |
 | 2 | `test_cases/tc6_mutants/run.sh` | `== 汇总 tc6_mutants：断言 91，通过 91，失败 0`。TC6 是合成数据的变异 BOM 故障注入集：10 种注入故障（错封装、库存为 0、价格字段缺失、库类型标错等）全部检出且三态正确，6 行全对的对照 BOM 误报 0 | 0 |
 | 3 | `./bom-agent audit --bom test_cases/tc6_mutants/input_mutants.csv --replay test_cases/tc6_mutants/synthetic --no-snapshot --no-retail --out /tmp/judge-demo` | 末行：`三态裁决：FAIL（退出码 1）\| 门控项 PASS 24 / FAIL 7 / UNMEASURED 4`；上方汇总行：`可贴性 可贴:4, 缺货:1, 库存不足:1, 未找到:1, 未核实:1, 无法审计:2`。注意「未核实」与「无法审计」没有被算进通过 | 1（FAIL 是裁决，不是错误） |
-| 4 | `./bom-agent report --run /tmp/judge-demo --llm off` | `独立重算校验：通过 28 / 28；替代费 报告 20 元 / 重算 20 元 → 一致`；`证据链校验（manifest）：PASS；第 1 步哈希 7 项未通过 0；第 2 步数值 37 项未通过 0`。退出码沿用审计裁决 | 1 |
-| 5 | `./bom-agent verify --run /tmp/judge-demo` | `第 1 步 哈希…：7 项，通过 7，未通过 0`；`第 2 步 数值…：37 项，通过 37，未通过 0`；`裁决：PASS（退出码 0）` | 0 |
+| 4 | `./bom-agent report --run /tmp/judge-demo --llm off` | `独立重算校验：通过 28 / 28；替代费 报告 20 元 / 重算 20 元 → 一致`；`证据链校验（manifest）：PASS；第 1 步哈希 7 项未通过 0；第 2 步数值 50 项未通过 0`。退出码沿用审计裁决 | 1 |
+| 5 | `./bom-agent verify --run /tmp/judge-demo` | `第 1 步 哈希…：7 项，通过 7，未通过 0`；`第 2 步 数值…：50 项，通过 50，未通过 0`；`裁决：PASS（退出码 0）` | 0 |
 
-第 3–5 步连起来看就是本工具的核心卖点：**审计判 FAIL（变异被抓出来）→ 报告独立重算价格与替代费 → verify 把报告里每个库存/价格数字回溯到原始响应字段**。第 4 步注意用 `;` 而不是 `&&` 连接第 5 步：`report` 的退出码沿用审计裁决（这里是 1），`&&` 会短路。
+另外两套离线用例可直接在干净克隆中运行，均无需快照、模型或专业版客户端。
+
+- `test_cases/tc7_eprj3_audit/run.sh` 通过 17 条断言，包括累计取档、损坏图页和篡改副本后校验退出 1。
+- `test_cases/tc8_mcp_smoke/run.sh` 通过 23 条断言，使用真实 stdio 子进程验证 MCP 初始化、工具调用、业务失败与协议错误。
+
+第 3–5 步连起来看就是本工具的核心卖点：**审计判 FAIL（变异被抓出来）→ 报告独立重算价格与替代费 → verify 核对原始库存和价格档，重算审计行小计和换料费**。第 4 步注意用 `;` 而不是 `&&` 连接第 5 步：`report` 的退出码沿用审计裁决（这里是 1），`&&` 会短路。
 
 ### 可选演示：直接只读审计 `.eprj3` 工程（2026-12-28）
 
@@ -36,13 +41,13 @@ git clone https://github.com/body-cmd/bom-rag-agent.git && cd bom-rag-agent
 |---|---|---|---|
 | 审计 | 0.088 秒 | `工程提取清单：/tmp/eprj3-doc-demo/extracted_bom.csv，跳过 5 个图元`，`门控项 PASS 15 / FAIL 0 / UNMEASURED 0` | 0 |
 | 报告 | 0.062 秒 | `独立重算校验：通过 16 / 16；替代费 报告 0 元 / 重算 0 元 → 一致` | 0 |
-| 校验 | 0.053 秒 | 哈希 7/7、数值 27/27，`裁决：PASS（退出码 0）` | 0 |
+| 校验 | 约 0.1 秒 | 哈希 7/7、数值 34/34，`裁决：PASS（退出码 0）` | 0 |
 
 打开 `extracted_bom.csv` 可见 R1、U1、R2 共 3 行，跨两张 `.esch2` 图页的 U1 只计一件。`report.md` 的「输入与清洗」列出跳过原因，R3 关闭了加入 BOM，R4 标为不装配，另有 GND、VCC 和 NC 三个符号。`manifest.json` 中的 7 项哈希包括 `demo.eprj3` 和两张图页。
 
 **上表为合成样本结果。** 上述命令不调用专业版 CLI。另一次审计加上 `--verify-cli` 后，`lceda-pro` 4.1.140 的 `format validate` 对两张图页均返回 PASS，各 0 错误、0 警告。格式校验不影响审计裁决。
 
-另测官方开源示例 RA6E2 和 H610，分别提取 32 和 1,033 行。关闭实时查询和快照后，审计、报告、校验均返回 2，工程源文件哈希分别通过 5/5 和 35/35，没有可比对的库存和价格。两份工程各抽查一张图页，专业版 CLI 均报告缺少必填字段。尚未对照 GUI 导出的 BOM。
+另测两份官方开源示例。`RA6E2` 为 4 页、32 行 BOM、32 个有效 C 码、5 项源文件哈希。`H610` 为 34 页、196,847 行原始记录、1,033 行 BOM、969 个有效 C 码、35 项源文件哈希。关闭实时查询和快照后，审计、报告、校验均返回 2，工程源文件哈希分别通过 5/5 和 35/35，没有可比对的库存和价格。两份工程各抽查一张图页，专业版 CLI 均报告缺少必填字段。尚未对照 GUI 导出的 BOM。
 
 ## 二、关键证据在哪几个文件
 
@@ -66,7 +71,7 @@ git clone https://github.com/body-cmd/bom-rag-agent.git && cd bom-rag-agent
 sed -i 's/"stockCount": [0-9]*/"stockCount": 99999999/' test_cases/tc6_mutants/synthetic/raw/assembly_C999000201.json
 ./bom-agent verify --run /tmp/judge-demo
 # 实测输出：第 1 步「7 项，通过 6，未通过 1」FAIL 哈希不一致；
-#           第 2 步「37 项，通过 35，未通过 2」FAIL 报告 90000，原始响应 stockCount=99999999；裁决 FAIL（退出码 1）
+#           第 2 步「50 项，通过 48，未通过 2」FAIL 报告 90000，原始响应 stockCount=99999999；裁决 FAIL（退出码 1）
 git checkout -- test_cases/tc6_mutants/synthetic/raw/assembly_C999000201.json   # 恢复
 ./bom-agent verify --run /tmp/judge-demo    # 恢复后重新校验：裁决 PASS（退出码 0）
 ```
@@ -77,7 +82,7 @@ git checkout -- test_cases/tc6_mutants/synthetic/raw/assembly_C999000201.json   
 
 ```bash
 python3 -m unittest tests.test_verdict_manifest tests.test_llm_guard tests.test_cn_qty -v
-# 实测：Ran 54 tests … OK
+# 实测：Ran 55 tests … OK
 ```
 
 **3.3 自审计命令（约 1 分钟）** —— 仓库自己审计自己：
@@ -100,8 +105,8 @@ python3 -m unittest tests.test_rules_quality   # 规则引文与 rules/excerpts/
 - **TC1–TC5 的回放**：依赖 `--record` 在本机生成的接口原始响应与模型调用记录，这些数据源自 LCSC/JLCPCB，按其条款不随公开仓库分发。生成方法见 `docs/reproduce.md` 与 `fixtures/README.md`（下载公开快照 → `run_all.sh --record` → `build_snapshot_subset.py` → `--replay`）。
 - **实时模式**：需要网络与约 4.1 GB 的 jlcparts 快照（`scripts/fetch_snapshot.sh`），实时结果随库存变化，不进 CI。
 - **模型接入**：默认读本机 OpenAI 兼容网关（`BOM_AGENT_LLM_BASE_URL` / `BOM_AGENT_LLM_MODEL` 可覆盖）；没有模型时自动降级为纯规则并在报告里写明。CI 里不调用模型。
-- CI（GitHub Actions，Python 3.10 与 3.12）跑的是：单元测试、TC6、规则库校验、命令行启动检查、密钥扫描、数字单一来源审计——全部不联网、不依赖本地数据，所以是真绿。
+- CI（GitHub Actions，Python 3.10 与 3.12）跑的是：单元测试、TC6–TC8、规则库校验、命令行启动检查、密钥扫描、数字单一来源审计——全部不联网、不依赖本地数据，所以是真绿。
 
 ## 五、版本
 
-当前版本 **v0.2.0**（`./bom-agent --version` 输出 `bom-agent 0.2.0`，单一来源是 `bom_agent/util.py` 的 `VERSION`；Release 见仓库 Releases 页）。
+当前版本 **v0.2.1**（`./bom-agent --version` 输出 `bom-agent 0.2.1`，单一来源是 `bom_agent/util.py` 的 `VERSION`；[Release 说明](https://github.com/body-cmd/bom-rag-agent/releases/tag/v0.2.1)）。

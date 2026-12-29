@@ -135,7 +135,7 @@ def doctor_result(a):
             probe, format(ret["stock"], ","), ret["query_time"], ret["evidence"]))
     else:
         add("DOC-3A", "路 3a 零售库存 wmsc.lcsc.com", UNMEASURED, False, "查 %s 未得到结果：%s" % (probe, ret["error"] or "未找到"))
-    snap, err = _open_snapshot(a.snapshot, trace)
+    snap, err = (None, "已禁用快照") if a.no_snapshot else _open_snapshot(a.snapshot, trace)
     if snap:
         i = snap.info()
         row = snap.get(probe)
@@ -429,7 +429,7 @@ def cmd_report(a):
 
 
 def verify_result(a):
-    """证据链两步校验：1) 重算原始响应哈希；2) 报告里每个库存/价格数值都能在原始响应字段里找到。"""
+    """证据链两步校验：1) 重算原始响应哈希；2) 核对库存与价格档，重算审计小计和换料费。"""
     run_dir = os.path.abspath(a.run) if a.run else _latest_run()
     if not run_dir or not os.path.isdir(run_dir):
         raise CommandError(EXIT_ENV, "没有找到运行目录。用 --run 指定。")
@@ -450,7 +450,7 @@ def cmd_verify(a):
     state = res["state"]
     print("bom-agent verify  运行目录 %s" % run_dir)
     print("报告：%s" % (rp or "未找到（只做第 1 步）"))
-    for k, label in (("step1", "第 1 步 哈希（重算清单文件 SHA256）"), ("step2", "第 2 步 数值（报告库存/价格 ∈ 原始响应字段）")):
+    for k, label in (("step1", "第 1 步 哈希（重算清单文件 SHA256）"), ("step2", "第 2 步 数值（库存、取档与计价重算）")):
         st = res.get(k)
         if st is None:
             print("%s：未执行" % label)
@@ -500,7 +500,9 @@ def build_parser():
         sp.add_argument("--no-live", action="store_true", help="禁用实时请求（所有库存价格为未核实）")
 
     d = sub.add_parser("doctor", help="检查数据层三路可用性")
-    d.add_argument("--snapshot")
+    snapshots = d.add_mutually_exclusive_group()
+    snapshots.add_argument("--snapshot")
+    snapshots.add_argument("--no-snapshot", action="store_true", help="跳过本地快照探测")
     d.add_argument("--out")
     d.add_argument("--interval", type=float, default=MIN_INTERVAL)
     d.add_argument("--no-network", action="store_true")
@@ -541,7 +543,7 @@ def build_parser():
     llm_flags(rp)
     rp.set_defaults(fn=cmd_report)
 
-    vf = sub.add_parser("verify", help="证据链两步校验：原始响应哈希 + 报告数值回溯到原始字段")
+    vf = sub.add_parser("verify", help="证据链两步校验：原始文件哈希 + 库存、取档与审计计价重算")
     vf.add_argument("--run", help="运行目录（默认最近一次）")
     vf.add_argument("--report", help="要校验的报告 JSON（默认运行目录里的 report.json）")
     vf.set_defaults(fn=cmd_verify)

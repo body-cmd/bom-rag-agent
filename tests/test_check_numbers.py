@@ -28,6 +28,7 @@ class TestScan(unittest.TestCase):
     def test_repo_registry_matches_repo_docs(self):
         """仓库里真实的文档与登记值一致（不现场重算，重算由 CI 里的脚本步骤负责）。"""
         reg = cn.load_registry(ROOT)
+        self.assertEqual(len(cn.scan_text("TC7 0、TC8 0）", reg)), 2)
         problems = []
         import glob
         for g in cn.SCAN_GLOBS:
@@ -38,7 +39,7 @@ class TestScan(unittest.TestCase):
                 with open(path, encoding="utf-8") as f:
                     problems += cn.scan_text(f.read(), reg, rel)
         self.assertEqual(problems, [])
-        self.assertEqual(sum(reg["assertions"]["tc%d" % i] for i in range(1, 7)), reg["assertions"]["total"])
+        self.assertEqual(sum(reg["assertions"]["tc%d" % i] for i in range(1, reg["cases"]["total"] + 1)), reg["assertions"]["total"])
 
 
 if __name__ == "__main__":

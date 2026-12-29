@@ -4,7 +4,7 @@ import re
 from decimal import Decimal, InvalidOperation
 
 BJ = datetime.timezone(datetime.timedelta(hours=8))
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 TOOL_UA = "bom-agent/0.1 (read-only; no login; contest-mvp)"
 
 C_CODE_RE = re.compile(r"^C\d{2,10}$")

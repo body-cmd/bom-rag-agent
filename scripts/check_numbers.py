@@ -2,9 +2,9 @@
 """全仓库数字单一来源审计。
 
 单一来源是 docs/measured-numbers.json（只存计数，不存任何接口数据）。本脚本做三件事：
-  1 能现场重算的数字就重算并与登记值比对：单元测试个数、规则条数（总数/官方/经验）、TC6 断言数；
+  1 能现场重算的数字就重算并与登记值比对：单元测试个数、规则条数（总数/官方/经验）、TC6–TC8 断言数；
     TC1-TC5 的断言数依赖本地生成的回放数据，只有本机存在 last_run_replay.log 时才重算，否则标注「未重算」，不假装核对过；
-  2 扫描 README、docs、fixtures 里的数字表述（「N 个单元测试」「共 N 条断言」「N 条规则」「N 个模型」「TCn N」等），
+  2 扫描 README、docs、skills、fixtures 里的数字表述（「N 个单元测试」「共 N 条断言」「N 条规则」「N 个模型」「TCn N」等），
     与登记值不一致就报错；
   3 历史文档（week2/week3 的当周记录）不参与数字比对，但必须带「历史记录」抬头，说明现行数字以 README 为准。
 退出码：0 一致；1 有不一致；64 用法错误。
@@ -23,22 +23,25 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 HISTORICAL = {"docs/week2-mvp.md", "docs/week3-llm.md"}              # 当周记录，数字是当时的；必须带「历史记录」抬头
 GENERATED = {"docs/ab-evidence.md", "docs/ab-report.md"}              # 脚本生成的实验报告，数字来自 ab-results.json，另行核对
-SCAN_GLOBS = ["README.md", "docs/*.md", "fixtures/README.md", "docs/evidence/README.md", "docs/examples/README.md"]
+SCAN_GLOBS = ["README.md", "skills/bom-agent/SKILL.md", "rules/smt-rules.md", "docs/*.md", "fixtures/README.md", "docs/evidence/README.md", "docs/examples/README.md"]
+
+LOCAL_CASES = ["tc1_stm32_audit", "tc2_ldo_select", "tc3_shortage_alt", "tc4_nl_select", "tc5_alt_review"]
+CI_CASES = ["tc6_mutants", "tc7_eprj3_audit", "tc8_mcp_smoke"]
 
 PHRASES = [
     # (正则, 登记项路径, 说明)
     (re.compile(r"(\d+) 个单元测试"), ("unit_tests",), "单元测试个数"),
     (re.compile(r"共 ?(\d+) 条断言"), ("assertions", "total"), "断言总数"),
     (re.compile(r"(\d+) 条规则"), ("rules", "total"), "规则条数"),
-    (re.compile(r"(\d+) 条 ?`official` ?规则"), ("rules", "official"), "官方来源规则条数"),
+    (re.compile(r"(\d+) 条 ?(?:`official` ?|官方来源)规则"), ("rules", "official"), "官方来源规则条数"),
     (re.compile(r"(\d+) 条 ?`heuristic` ?规则"), ("rules", "heuristic"), "经验规则条数"),
     (re.compile(r"(\d+) 个模型(?!全部通过|通过)"), ("models", "tested"), "参与任务卡的模型数"),
     (re.compile(r"(\d+) 个模型(?:全部)?通过"), ("models", "all_pass"), "全部通过的模型数"),
     (re.compile(r"(\d+) 个(?:测试)?用例(?!的)"), ("cases", "total"), "用例个数"),
     (re.compile(r"(\d+) 个变异"), ("tc6", "mutants"), "变异个数"),
 ]
-CASE_RE = re.compile(r"\bTC([1-6]) (\d+)(?=[、，,）)])")                  # 「TC1 62、TC2 51」写法
-ROW_RE = re.compile(r"^\| TC([1-6]) \|.*\| (\d+) \|\s*$", re.M)          # README 测试表：最后一列是断言数
+CASE_RE = re.compile(r"\bTC([1-8]) (\d+)(?=[、，,）)])")                  # 「TC1 62、TC2 51」写法
+ROW_RE = re.compile(r"^\| TC([1-8]) \|.*\| (\d+) \|\s*$", re.M)          # README 测试表：最后一列是断言数
 
 
 def load_registry(root):
@@ -88,15 +91,26 @@ def recompute(root, reg):
     for k, v in got.items():
         if v != reg["rules"][k]:
             problems.append("规则 %s 现场 %d，登记值 %d" % (k, v, reg["rules"][k]))
-    r = subprocess.run([os.path.join(root, "test_cases", "tc6_mutants", "run.sh")], capture_output=True, text=True)
-    m = re.search(r"== 汇总 tc6_mutants：断言 (\d+)，通过 (\d+)，失败 (\d+)", r.stdout)
-    if not m:
-        problems.append("TC6 没有产出汇总行")
-    else:
-        done.append("TC6 断言 %s" % m.group(1))
-        if int(m.group(1)) != reg["assertions"]["tc6"] or m.group(3) != "0":
-            problems.append("TC6 现场断言 %s（失败 %s），登记值 %d" % (m.group(1), m.group(3), reg["assertions"]["tc6"]))
-    for i, name in enumerate(["tc1_stm32_audit", "tc2_ldo_select", "tc3_shortage_alt", "tc4_nl_select", "tc5_alt_review"], 1):
+    cases = {"total": len(LOCAL_CASES) + len(CI_CASES), "need_local_data": len(LOCAL_CASES), "run_in_ci": len(CI_CASES)}
+    if cases != reg["cases"]:
+        problems.append("用例分类 %s 与登记值 %s 不符" % (cases, reg["cases"]))
+    with open(os.path.join(root, ".github", "workflows", "tests.yml"), encoding="utf-8") as f:
+        workflow = f.read()
+    for name in CI_CASES:
+        key = name.split("_")[0]
+        path = "test_cases/%s/run.sh" % name
+        if "run: " + path not in workflow:
+            problems.append("CI 缺少 %s" % path)
+        r = subprocess.run([os.path.join(root, path)], capture_output=True, text=True)
+        m = re.search(r"^== 汇总 %s：断言 (\d+)，通过 (\d+)，失败 (\d+)$" % name, r.stdout, re.M)
+        if not m:
+            problems.append("%s 没有产出汇总行" % key.upper())
+            continue
+        total, passed, failed = map(int, m.groups())
+        done.append("%s 断言 %d" % (key.upper(), total))
+        if r.returncode or total != reg["assertions"][key] or passed != total or failed:
+            problems.append("%s 退出 %d，%s，登记值 %d" % (key.upper(), r.returncode, m[0], reg["assertions"][key]))
+    for i, name in enumerate(LOCAL_CASES, 1):
         log = os.path.join(root, "test_cases", name, "last_run_replay.log")
         if not os.path.exists(log):
             skipped.append("TC%d（没有本地回放日志，依赖本地生成的回放数据）" % i)
@@ -110,9 +124,9 @@ def recompute(root, reg):
         done.append("TC%d 断言 %d" % (i, a))
         if a != reg["assertions"]["tc%d" % i] or fl != 0:
             problems.append("TC%d 回放日志断言 %d（失败 %d），登记值 %d" % (i, a, fl, reg["assertions"]["tc%d" % i]))
-    s = sum(reg["assertions"]["tc%d" % i] for i in range(1, 7))
+    s = sum(reg["assertions"]["tc%d" % i] for i in range(1, cases["total"] + 1))
     if s != reg["assertions"]["total"]:
-        problems.append("登记的断言总数 %d ≠ 六个用例之和 %d" % (reg["assertions"]["total"], s))
+        problems.append("登记的断言总数 %d ≠ 全部用例之和 %d" % (reg["assertions"]["total"], s))
     return problems, done, skipped
 
 
