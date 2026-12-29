@@ -24,7 +24,7 @@
 
 | 要求 | 状态 | 证据 | 复现命令 | 量化标准 |
 |---|---|---|---|---|
-| `.eprj3` / `.esch2` 只读工程接入与可选 CLI 校验 | **已完成（已测合成样本和两份官方开源工程，待对照 GUI 导出的 BOM）** | `bom_agent/eprj3.py` 从原理图提取 BOM，`manifest.json` 记录工程入口和两张图页的哈希。`--verify-cli` 可选调用 `lceda-pro format validate`，独立于审计裁决 | `./bom-agent audit --project tests/fixtures/eprj3/valid --replay test_cases/tc6_mutants/synthetic --no-snapshot --out /tmp/eprj3-doc-demo`，再按[评审导览](JUDGES_GUIDE.md)生成报告并校验。另跑时可加 `--verify-cli` | 2 张图页提取 3 行、跳过 5 个图元，门控 15 项全部 PASS，重算 16/16，哈希 7/7，数值 34/34。合成样本另测 CLI 4.1.140，两页均为 0 错误、0 警告。`RA6E2` 为 4 页、32 行 BOM、32 个有效 C 码、5 项源文件哈希。`H610` 为 34 页、196,847 行原始记录、1,033 行 BOM、969 个有效 C 码、35 项源文件哈希。两份开源工程各抽查一页，CLI 均提示缺少必填字段 |
+| `.eprj3` / `.esch2` 只读工程接入与可选 CLI 校验 | **已完成（`RA6E2` 已对照官方 `getBomFile` 导出，`H610` 待对照）** | `bom_agent/eprj3.py` 从原理图提取 BOM，`manifest.json` 记录工程入口和两张图页的哈希。`--verify-cli` 可选调用 `lceda-pro format validate`，独立于审计裁决 | `./bom-agent audit --project tests/fixtures/eprj3/valid --replay test_cases/tc6_mutants/synthetic --no-snapshot --out /tmp/eprj3-doc-demo`，再按[评审导览](JUDGES_GUIDE.md)生成报告并校验。另跑时可加 `--verify-cli` | 2 张图页提取 3 行、跳过 5 个图元，门控 15 项全部 PASS，重算 16/16，哈希 7/7，数值 34/34。合成样本另测 CLI 4.1.140，两页均为 0 错误、0 警告。`RA6E2` 为 4 页、32 行 BOM、32 个有效 C 码、5 项源文件哈希；2026-12-29 对照 `JLCEDA Pro 4.1.140` `getBomFile` 官方导出：**32/32 位号、数量、C 码、型号零差异**，`H1/H2/H3` 跳过项一致（封装字段格式不同）。`H610` 为 34 页、196,847 行原始记录、1,033 行 BOM、969 个有效 C 码、35 项源文件哈希。两份开源工程各抽查一页，CLI 均提示缺少必填字段 |
 | 接入大模型，独立 Agent | **已完成** | `bom_agent/llm.py`、`nlparse.py`、`commentary.py`；两处接入点（`select` 自然语言解析、`report` 解读段）；`docs/week3-llm.md`（历史记录）。Agent 是独立的 CLI，不依赖开发环境里的任何编码助手 | `./bom-agent select --req "一颗 5V 转 3.3V、500mA、SOT-223、优先基础库的 LDO" --parse-only` | 打印模型解析核对表；调用记录 `llm_calls.jsonl` 含 厂商/模型/时间/输入摘要/输出摘要/状态 |
 | 模型不编造料号/价格/库存 | **已完成** | 落地校验 + 逐段证据校验；`tests/test_llm_guard.py`（桩测试）、`tests/test_ab_judge.py` 和 TC4/TC5 断言；A/B 对照见 `docs/ab-report.md` | `python3 -m unittest tests.test_llm_guard tests.test_ab_judge`；`python3 scripts/ab_experiment.py` | 解读段的料号与数字 100% 出现在事实清单里；A/B 压力条件下 B 组越界段落 0（A 组 2） |
 | 模型不可用时降级 | **已完成** | `--llm auto` 降级并在报告写明 | `./bom-agent report --run <运行目录> --llm-base-url http://127.0.0.1:1/v1` | 报告出现「降级为纯规则报告」；退出码仍是裁决（0/1/2），不是错误 |
@@ -64,6 +64,6 @@
 
 ## 五、总体判断
 
-工程只读提取、审计、报告、离线 HTML、stdio MCP、Agent Skill 与证据校验已就绪，已在合成样本和两份官方开源工程上运行；10 家不同厂商多模型任务卡验证中 **7 家全部通过**；报名立项已完成。下一步对照 GUI 导出的 BOM，核对位号、数量和跳过项。演示视频已录制动态版 v3（`v0.2.1`，175.6 秒，含 live `select` 核心镜头），待用户审核上传 B 站并附完整话题，并在官网提交仓库与视频链接，保持评审期间可访问。
+工程只读提取、审计、报告、离线 HTML、stdio MCP、Agent Skill 与证据校验已就绪，已在合成样本和两份官方开源工程上运行；`RA6E2` 已完成与 `JLCEDA Pro 4.1.140` `getBomFile` 官方导出的 32 行逐行对照（位号、数量、C 码、型号零差异，`H1/H2/H3` 跳过项一致）。10 家不同厂商多模型任务卡验证中 **7 家全部通过**；报名立项已完成。演示视频已录制动态版 v3（`v0.2.1`，175.6 秒，含 live `select` 核心镜头），待用户审核上传 B 站并附完整话题，并在官网提交仓库与视频链接，保持评审期间可访问。
 
 TC6–TC8 可直接离线运行，TC1–TC5 仍需本地回放数据。官方 API 与 Nexar 待申请，Qwen 待额度恢复后补验。建议在 DeepSeek 平台退出所有登录会话。

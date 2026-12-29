@@ -1,6 +1,8 @@
 # bom-agent：BOM 选型 RAG Agent
 
-#嘉立创EDA AI生态热身赛　AI Agent 赛道
+#嘉立创EDA AI生态热身赛　#嘉立创EDA CLI API AI硬件开发工具生态热身赛　AI Agent 赛道
+
+> 赛事活动页与灵感库页对统一话题给出两种写法，此处一并保留。
 
 [![tests](https://github.com/body-cmd/bom-rag-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/body-cmd/bom-rag-agent/actions/workflows/tests.yml)
 
@@ -24,7 +26,7 @@
 - 证据链可证伪：审计和选型写 `manifest.json`，`bom-agent verify` 重算原始响应哈希并把报告里的库存、价格回溯到原始字段，对不上就退出 1。
 - 规则库 30 条，12 条官方来源规则带逐字引文并与摘录文件对账，5 条经验规则写明数值限定。
 - 8 个测试用例（TC6–TC8 纯合成，干净克隆即可离线运行）、129 个单元测试，CI 在 Python 3.10 与 3.12 上运行。
-- 官方开源工程离线提取结果中，`RA6E2` 为 4 页、32 行 BOM、32 个有效 C 码、5 项源文件哈希。`H610` 为 34 页、196,847 行原始记录、1,033 行 BOM、969 个有效 C 码、35 项源文件哈希。两者均未联网核实库存，尚未与 GUI 导出逐行比对。
+- 官方开源工程离线提取结果中，`RA6E2` 为 4 页、32 行 BOM、32 个有效 C 码、5 项源文件哈希；2026-12-29 已通过 `JLCEDA Pro 4.1.140`（`--no-headless` + `SCH_ManufactureData.getBomFile`）导出官方 BOM 逐行对照：**32/32 位号、数量、C 码、型号零差异**，`H1/H2/H3` 跳过项一致（封装字段格式不同，详见 [docs/limitations.md](docs/limitations.md)）。`H610` 为 34 页、196,847 行原始记录、1,033 行 BOM、969 个有效 C 码、35 项源文件哈希，尚未与官方导出逐行比对。两者均未联网核实库存。
 - 大模型接在两处并有护栏；10 个模型（10 家不同厂商）跑过两张任务卡，7 个模型全部通过，同模型 A/B 对照已出报告。
 
 **未完成：**
@@ -65,7 +67,7 @@
 |---|---|
 | `bom-agent doctor` | 检查数据层与只读契约：实时装配库存、实时零售库存、快照、官方 API 凭证、规则库、`DOC-READONLY` 自检；每项带 rule_id 与三态 |
 | `bom-agent audit --bom x.csv` | 逐行可贴性审计：基础/扩展库、装配库存、分档价格、小计、替代费、风险清单、缺货替代件；每行带三态与 rule_id |
-| `bom-agent audit --project <路径> [--verify-cli]` | 只读提取工程目录、.eprj3 入口所在目录（递归，发现多个 .eprj3 则报错拒绝）内的 `.esch2` 或单个 `.esch2`，生成 `extracted_bom.csv`。可选校验按文件显示，不影响审计裁决（已测合成样本和两份官方开源工程，尚未对照 GUI 导出的 BOM） |
+| `bom-agent audit --project <路径> [--verify-cli]` | 只读提取工程目录、.eprj3 入口所在目录（递归，发现多个 .eprj3 则报错拒绝）内的 `.esch2` 或单个 `.esch2`，生成 `extracted_bom.csv`。可选校验按文件显示，不影响审计裁决（`RA6E2` 已对照官方 `getBomFile` 导出：32/32 位号、数量、C 码、型号零差异；`H610` 尚未对照） |
 | `bom-agent select --req "<需求>"` | 按约束检索，给出 3 个带引用排序的候选；需求可以是自然语言，大模型解析后打印核对表 |
 | `bom-agent report --run <目录>` | 生成 Markdown、JSON 和可筛选的离线单文件 `report.html` 报告，独立重算价格和替代费，并生成只引用证据的模型解读段；`--verify` 将独立重算与清单校验结果计入退出码 |
 | `bom-agent verify --run <目录>` | 证据链两步校验：重算原始响应和工程源文件 SHA256；核对库存、阶梯价和取档单价，重算审计行小计及换料费总额 |
@@ -206,7 +208,7 @@ BOM 的可选列：`Library`/库类型（声明基础库或扩展库，与接口
 - 生命周期无来源；官方 Open API 未接入；价格币种按 USD 推定。
 - 替代件只分「建议验证 / 需人工复核」两档，参数相同不等于可直接替换；关键参数只登记了贴片电阻、MLCC、LDO。
 - `select` 只支持 LDO（固定输出）、贴片电阻、MLCC。
-- 支持 CSV 格式的 BOM，也可从 `.eprj3` 工程或单张 `.esch2` 图页只读提取 BOM，尚未与 GUI 导出的 BOM 逐行比对。C 码格式按 `C` 加 2–10 位数字识别（见 BOM-05）。
+- 支持 CSV 格式的 BOM，也可从 `.eprj3` 工程或单张 `.esch2` 图页只读提取 BOM（`RA6E2` 已完成与官方 `JLCEDA Pro 4.1.140` `getBomFile` 导出的 32 行逐行对照，`H610` 尚未对照）。C 码格式按 `C` 加 2–10 位数字识别（见 BOM-05）。
 - 不画原理图/PCB，不做布局布线、DRC、SI/PI 仿真，不下单。
 
 ## 测试
