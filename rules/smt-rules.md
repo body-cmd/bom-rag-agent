@@ -9,12 +9,12 @@
 - `measured`：本项目 Week 1 在本机实测得到（见 `docs/week1-data-spike.md`）。
 - `user`：用户在任务书中指定的参数，官方来源未核实。
 - `heuristic`：项目自行设定的经验阈值，没有官方来源，用户可调。
-- `engineering`：物理或算术恒等式，不依赖外部来源。
+- `engineering`：物理或算术恒等式，以及项目定义的工程一致性检查。
 
 每条规则还有三类可读性字段，由 `bom_agent/rules.py` 的 `validate()` 强制检查（缺失或对不上即报错，CI 会失败）：
 
 - `citation`（12 条 `official` 规则）：官方页面的逐字短引文。必须是 `rules/excerpts/jlcpcb-official-excerpts.md` 里同一页面小节某条摘录的子串（空白归一化后比较）。
-- `examples`（全部 30 条）：`positive` 正例、`negative` 反例、`method` 检查方法（对应的代码位置或数据字段）。
+- `examples`（全部 34 条）：`positive` 正例、`negative` 反例、`method` 检查方法（对应的代码位置或数据字段）。
 - `numeric_note`（5 条 `heuristic` 规则：STK-02、BOM-02、BOM-04、BOM-05、LDO-04）：数值限定，写明经验来源和不确定性。
 
 三态裁决：每条规则的检查结果是 PASS / FAIL / UNMEASURED 之一（退出码 0 / 1 / 2），缺数据一律 UNMEASURED。
@@ -833,4 +833,95 @@ examples:
   positive: "候选按基础库、优选扩展库、封装一致、库存余量、替代费、单价、库存的顺序排序，每个因子带证据编号。"
   negative: "没有任何候选通过硬约束与实时核实：RNK-01 FAIL，并说明没有放宽约束。"
   method: "select.run_select 的排序键与 check.params.order 一致，报告逐因子列出依据。"
+```
+
+---
+
+## 十、BOM 与贴片坐标（CPL / PnP）
+
+仅在审计指定 `--cpl` 时执行。按位号核对，层信息只统计非空行，不检查坐标、角度或单位。
+以下是项目的工程检查，不能代替装配工艺确认。
+
+## CPL-01 BOM 有、CPL 缺
+
+```yaml
+id: CPL-01
+title: 检查 CPL 遗漏位号
+scope: bom
+severity: block
+check:
+  type: missing_in_cpl
+rationale: BOM 中待贴装的器件缺少坐标记录，可能漏贴。
+source:
+  kind: engineering
+  title: 项目工程检查（BOM 与贴片位号差集）
+  url: bom_agent/cplcheck.py
+  retrieved: 2026-12-30
+examples:
+  positive: "BOM 中 R1、R2 在 CPL 均有记录，PASS。"
+  negative: "BOM 中 R5 在 CPL 中缺失，FAIL。"
+  method: "check_cpl 对有效 BOM 行的位号去重，排除跳过项和仅标为 DNP 的位号，再减去 CPL 贴装位号集合。"
+```
+
+## CPL-02 CPL 有、BOM 缺
+
+```yaml
+id: CPL-02
+title: 检查缺少 BOM 对应项的贴装位号
+scope: bom
+severity: block
+check:
+  type: missing_in_bom
+rationale: 贴片坐标中多出的位号可能导致多贴或无法确定物料。
+source:
+  kind: engineering
+  title: 项目工程检查（贴片位号与 BOM 差集）
+  url: bom_agent/cplcheck.py
+  retrieved: 2026-12-30
+examples:
+  positive: "CPL 多出 MH1、TP1、FID1、MTG_1 或工程关闭 Add into BOM 的 H1，跳过这些位号。"
+  negative: "CPL 多出 R99 或 TPA3116，FAIL。"
+  method: "check_cpl 排除工程中关闭纳入 BOM 的位号及完整匹配 MH、TP、FID、MTG 加可选数字后缀的位号，再计算 CPL 与 BOM 的差集。"
+```
+
+## CPL-03 CPL 重复位号
+
+```yaml
+id: CPL-03
+title: 检查 CPL 贴装位号唯一性
+scope: bom
+severity: block
+check:
+  type: duplicate_cpl_designator
+rationale: 同一位号出现多次，无法唯一确定贴装记录。
+source:
+  kind: engineering
+  title: 项目工程检查（贴装位号唯一性）
+  url: bom_agent/cplcheck.py
+  retrieved: 2026-12-30
+examples:
+  positive: "R1、R2 各出现一次，PASS。"
+  negative: "r1 和 R1 分别出现在两条贴装记录中，FAIL。"
+  method: "check_cpl 对清理、转大写并展开范围后的贴装位号计数，列出参与比对且出现多次的位号。"
+```
+
+## CPL-04 CPL 不贴装标记（DNP）
+
+```yaml
+id: CPL-04
+title: 提示核对 CPL 中的 DNP 行
+scope: bom
+severity: info
+check:
+  type: cpl_dnp
+rationale: 无法仅凭标记确认装配变体。DNP 行不参与双向差集，单独提醒复核，不计入退出码。
+source:
+  kind: engineering
+  title: 项目工程检查（显式装配标记）
+  url: bom_agent/cplparse.py
+  retrieved: 2026-12-30
+examples:
+  positive: "型号为 DNP123 且没有不贴装标记，照常比对。"
+  negative: "Populate 为 no 或备注含独立单词 DNP，报告 DNP 行数并记为非门控 UNMEASURED。"
+  method: "parse_cpl 按列名区分 DNP 的肯定值和 Populate 的否定值，或在备注、型号中匹配独立的 DNP 或 do not populate。"
 ```

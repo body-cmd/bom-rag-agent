@@ -15,6 +15,7 @@ from bom_agent.pricing import compute_fee, pick_tier, tier_text  # noqa: E402
 from bom_agent.req import ReqError, parse_requirement  # noqa: E402
 from bom_agent.rules import load_rules  # noqa: E402
 from bom_agent.util import norm_package, parse_quantity  # noqa: E402
+from scripts.check_numbers import load_registry  # noqa: E402
 
 
 class TestYaml(unittest.TestCase):
@@ -124,8 +125,7 @@ class TestPricing(unittest.TestCase):
 class TestRulesAndReq(unittest.TestCase):
     def test_rules(self):
         rs = load_rules()
-        self.assertGreaterEqual(len(rs.rules), 20)
-        self.assertLessEqual(len(rs.rules), 30)
+        self.assertEqual(len(rs.rules), load_registry(ROOT)["rules"]["total"])
         self.assertEqual(rs.validate(), [])
         self.assertEqual(rs.params("FEE-01")["per_extended"], 20)
 

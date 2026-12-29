@@ -3,6 +3,7 @@ import json
 import os
 from decimal import Decimal
 
+from .cplcheck import cpl_summary
 from .html_report import render_html
 from .pricing import FEE_NOTE, compute_fee, pick_tier, tier_text
 from .util import fmt_ts, VERSION
@@ -72,6 +73,7 @@ def build_report(run, evidence, ruleset, llm=None, manifest_dir=None, guard=True
             })
             for f in l["findings"]:
                 cited.add(f["rule"])
+        cited.update(o["rule_id"] for o in r.get("outcomes", []) if o["rule_id"].startswith("CPL-"))
         rep["rows"] = rows
         rep["verification"] = verify(rep)
     else:
@@ -281,7 +283,7 @@ def render_md(rep):
     w("| 编号 | 类型 | 来源 | 查询时间 | 成功 |")
     w("|---|---|---|---|---|")
     shown = [e for e in rep["evidence"].values()
-             if e["kind"] in ("live_assembly", "live_retail", "user_input", "eprj3_source")]
+             if e["kind"] in ("live_assembly", "live_retail", "user_input", "eprj3_source", "cpl_source")]
     for e in shown[:80]:
         w("| %s | %s | %s | %s | %s |" % (e["id"], e["kind"], _esc(e["source"]), e["query_time"],
                                            "是" if e["ok"] else "否"))
@@ -408,6 +410,12 @@ def _md_audit(rep, out):
         w("|---|---|---|")
         for ln, n in sorted(notes, key=lambda x: x[0]):
             w("| %s | %s | %s |" % (ln, n["rule"], _esc(n["text"])))
+        w("")
+    if r.get("cpl"):
+        w("### BOM 与 CPL 位号核对")
+        w("")
+        for text in cpl_summary(r["cpl"]):
+            w("- " + _esc(text))
         w("")
     w("## 3. 逐行审计")
     w("")

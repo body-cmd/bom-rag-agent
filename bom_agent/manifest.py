@@ -1,7 +1,7 @@
 """证据链可证伪：运行清单（manifest）与两步校验。
 
 manifest.json（每次 live/replay 运行写入运行目录）记录：
-  - 每个原始响应文件和工程源文件的 SHA256、字节数、查询时间；
+  - 每个原始响应文件、工程源文件和 CPL 文件的 SHA256、字节数、查询时间；
   - 字段路径索引（只列路径，不含值）：报告里的库存、价格、库类型等应该能在原始响应的哪些字段找到。
 清单里不含任何接口数值，所以清单本身可以公开；原始响应文件是否公开由数据来源条款决定。
 
@@ -24,6 +24,7 @@ from .util import VERSION, fmt_ts
 from .verdict import FAIL, PASS, UNMEASURED
 
 RAW_KINDS = ("live_assembly", "live_retail")
+SOURCE_KINDS = {"eprj3_source": "工程源文件", "cpl_source": "CPL 贴片坐标文件"}
 MANIFEST = "manifest.json"
 ASM_FIELDS = ("stockCount", "canPresaleNumber", "componentLibraryType", "preferredComponentFlag",
               "componentSpecificationEn", "componentModelEn")
@@ -82,7 +83,7 @@ def field_index(kind, code, rec):
 def build_manifest(run_dir, evidence):
     entries, absent = [], []
     for eid, e in sorted(evidence.items()):
-        if e.get("kind") == "eprj3_source":
+        if e.get("kind") in SOURCE_KINDS:
             # 用解析时的摘要，即使查询库存期间源文件变化也不能重设基线。
             p = e["raw_file"]
             entries.append({"evidence_id": eid, "route": e["kind"], "code": None, "path": _rel(p),
@@ -127,8 +128,8 @@ def verify_hashes(manifest):
     for e in manifest["entries"]:
         path = _resolve(e["path"])
         name = "H %s %s_%s" % (e["evidence_id"], e["route"], e["code"])
-        if e["route"] == "eprj3_source":
-            name = "H %s 工程源文件 %s" % (e["evidence_id"], e["path"])
+        if e["route"] in SOURCE_KINDS:
+            name = "H %s %s %s" % (e["evidence_id"], SOURCE_KINDS[e["route"]], e["path"])
         if not os.path.isfile(path):
             checks.append({"step": 1, "name": name, "pass": False, "detail": "文件不存在（已删除或被移动）：%s" % e["path"]})
             continue
@@ -152,7 +153,7 @@ class _Raw:
     """按证据编号读取（并缓存）原始响应；只读清单登记且哈希已核对的文件。"""
 
     def __init__(self, manifest, evidence):
-        self.by_eid = {e["evidence_id"]: e for e in manifest["entries"] if e["route"] != "eprj3_source"}
+        self.by_eid = {e["evidence_id"]: e for e in manifest["entries"] if e["route"] not in SOURCE_KINDS}
         self.evidence = evidence
         self._cache = {}
 

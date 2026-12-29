@@ -8,6 +8,7 @@ from decimal import Decimal
 from . import lceda_cli, official
 from .audit import Ctx, run_audit
 from .bomparse import BomError
+from .cplcheck import cpl_summary
 from .eprj3 import is_eprj3_input
 from .cli_table import table, wlen
 from . import readonly
@@ -227,9 +228,10 @@ def audit_result(a):
         if a.bom is not None and (os.path.isdir(a.bom) or is_eprj3_input(a.bom)):
             raise BomError("工程目录、.eprj3 或 .esch2 文件请使用 --project")
         result = run_audit(ctx, a.project if a.project is not None else a.bom,
-                           project=a.project is not None, verify_cli=a.verify_cli)
+                           project=a.project is not None, verify_cli=a.verify_cli, cpl_path=a.cpl)
     except BomError as e:
-        raise CommandError(EXIT_INPUT, "BOM 解析失败：%s" % e) from e
+        label = "BOM/CPL" if a.cpl is not None else "BOM"
+        raise CommandError(EXIT_INPUT, "%s 解析失败：%s" % (label, e)) from e
     except FileNotFoundError as e:
         raise CommandError(EXIT_ENV, "找不到输入文件：%s" % e) from e
     finally:
@@ -261,6 +263,8 @@ def _print_audit(r, run, run_dir):
         rows.append([l["line_no"], ",".join(l["designators"])[:14] or "—", (l["model"] or "—")[:18],
                      l["ccode"] or "—", lib, stock, l["verdict"], l.get("tri_state") or "—", " ".join(bad) or "—"])
     print(table(["行号", "位号", "型号", "C码", "库", "装配库存", "可贴性", "三态", "非 PASS 的 rule_id"], rows))
+    if r.get("cpl"):
+        print("\n".join(cpl_summary(r["cpl"])))
     t = r["totals"]
     f = t["fee"]
     names = {"route3b": "路3b装配库存", "route3a": "路3a零售库存", "snapshot": "快照", "official": "官方API"}
@@ -513,6 +517,7 @@ def build_parser():
     source = au.add_mutually_exclusive_group(required=True)
     source.add_argument("--bom", help="BOM CSV 路径")
     source.add_argument("--project", help="工程目录、.eprj3 入口或单个 .esch2 原理图")
+    au.add_argument("--cpl", help="贴片坐标文件（CPL / PnP），与 BOM 双向核对位号并检查重复")
     au.add_argument("--verify-cli", action="store_true", help="用本机 lceda-pro 只读校验每张原理图（可选，不参与裁决）")
     au.add_argument("--boards", type=int, default=1, help="板数（需求量 = 每板数量 × 板数）")
     au.add_argument("--no-retail", action="store_true", help="不查 3a 零售库存")

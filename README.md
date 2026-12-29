@@ -28,8 +28,8 @@
 - 命令行 `doctor / audit / select / report / verify` 全部可用，数据层三路（装配库存、零售库存、快照）与降级路径都实测过。
 - 三态裁决（PASS / FAIL / UNMEASURED，退出码 0 / 1 / 2）覆盖 audit、select、report、doctor，缺数据一律 UNMEASURED。
 - 证据链可证伪：审计和选型写 `manifest.json`，`bom-agent verify` 重算原始响应哈希并把报告里的库存、价格回溯到原始字段，对不上就退出 1。
-- 规则库 30 条，12 条官方来源规则带逐字引文并与摘录文件对账，5 条经验规则写明数值限定。
-- 8 个测试用例（TC6–TC8 纯合成，干净克隆即可离线运行）、148 个单元测试，CI 在 Python 3.10 与 3.12 上运行。
+- 规则库 34 条，12 条官方来源规则带逐字引文并与摘录文件对账，5 条经验规则写明数值限定。
+- 8 个测试用例（TC6–TC8 纯合成，干净克隆即可离线运行）、165 个单元测试，CI 在 Python 3.10 与 3.12 上运行。
 - 2026-12-29 用专业版 4.1.140 逐页导出两份开源工程的官方 BOM。**RA6E2 的 32 个位号、数量、C 码和型号全部一致。H610 的 34 页全部导出，1,033 个位号、数量、C 码和型号全部一致。** 封装另计，两者均未联网核实库存。见[复测步骤与统计](docs/JUDGES_GUIDE.md#可选复测官方-bom)和[解析限制](docs/limitations.md)。
 - 大模型接在两处并有护栏；10 个模型（10 家不同厂商）跑过两张任务卡，7 个模型全部通过，同模型 A/B 对照已出报告。
 
@@ -50,19 +50,19 @@
 | G4 | 大模型不编造：模型只能引用证据，护栏的收益与代价有实测 | `python3 scripts/ab_experiment.py`（A/B 对照）、`python3 scripts/model_taskcards.py`（多模型任务卡）；结果见 `docs/ab-report.md`、`docs/multi-model-ledger.md` |
 | G5 | 只读，且不分发 LCSC 数据 | `./bom-agent doctor` 打印 `DOC-READONLY` 自检行；`python3 scripts/scan_secrets.py` 无命中；`.gitignore` 排除来源于 LCSC/JLCPCB 的数据文件 |
 
-## 最新实测数字（2026-12-29）
+## 最新实测数字（2026-12-30）
 
 以下数字都由命令实测得到，单一来源是 `docs/measured-numbers.json`，`python3 scripts/check_numbers.py` 核对全仓库文档与它一致。
 
 | 项目 | 数字 | 怎么得到 |
 |---|---|---|
-| 单元测试 | 148 个（无快照跳过 5 个，未安装专业版命令行另跳过 1 个） | `python3 -m unittest discover -s tests` |
+| 单元测试 | 165 个（无快照跳过 5 个，未安装专业版命令行另跳过 1 个） | `python3 -m unittest discover -s tests` |
 | 用例断言 | 共 399 条断言，8 个用例全部通过 | `test_cases/run_all.sh --replay` |
 | 变异 BOM 故障注入（TC6） | 10 种注入故障全部检出且三态正确（召回 10/10）；6 行全部正确的对照 BOM 误报 0 | `test_cases/tc6_mutants/run.sh` |
 | A/B：规则检查层 | 漏检 7/11 → 0/11；完整检出的变异 3/10 → 10/10；变异行上的多余项 2 → 0 | `python3 scripts/ab_experiment.py`，详见 `docs/ab-report.md` |
 | A/B：解读证据校验层（deepseek-v4.1-flash，N=10 × 2 条件） | 正常提示词：模型 42 段，越界 0，两组无差别；压力提示词：A 组 2 段越界、B 组 0，校验层误伤 9/46 段 | 同上 |
 | verify 负例 | 改动一个响应、只加一个空行、删除一个响应、改报告里的装配或零售库存、错用其他档单价、改小计或换料费总额，均被发现（退出 1）；没有清单退出 2 | `python3 -m unittest tests.test_verdict_manifest` |
-| 规则 | 30 条，其中官方来源 12 条（带逐字引文）、经验规则 5 条（带数值限定） | `python3 -m unittest tests.test_rules_quality` |
+| 规则 | 34 条，其中官方来源 12 条（带逐字引文）、经验规则 5 条（带数值限定） | `python3 -m unittest tests.test_rules_quality` |
 | 多模型任务卡 | 10 个模型（10 家不同厂商，基线 `2dbd918`，2026-12-28）：7 个模型全部通过（DeepSeek、智谱 GLM、MiniMax、Kimi、小米 MiMo、OpenAI、商汤）；Google 解说卡 PASS、解析卡 429/超时记 UNMEASURED；NVIDIA、Liquid AI 解析卡在 `max_tokens=600` 下截断，解说卡均遇 HTTP 502，两卡记 UNMEASURED | `python3 scripts/model_taskcards.py`，详见 `docs/multi-model-ledger.md` |
 
 ## 它做什么
@@ -72,10 +72,11 @@
 | `bom-agent doctor` | 检查数据层与只读契约：实时装配库存、实时零售库存、快照、官方 API 凭证、规则库、`DOC-READONLY` 自检；每项带 rule_id 与三态 |
 | `bom-agent audit --bom x.csv` | 逐行可贴性审计：基础/扩展库、装配库存、分档价格、小计、替代费、风险清单、缺货替代件；每行带三态与 rule_id |
 | `bom-agent audit --project <路径> [--verify-cli]` | 只读提取工程目录、.eprj3 入口所在目录（递归，发现多个 .eprj3 则报错拒绝）内的 `.esch2` 或单个 `.esch2`，生成 `extracted_bom.csv`。可选格式校验按文件显示，不影响审计裁决 |
+| `bom-agent audit --bom x.csv --cpl placement.csv` | 也可搭配 `--project`。核对 BOM 与贴片坐标的位号，漏贴、多贴或重复报 FAIL，DNP 行单列提示，不校验坐标数值 |
 | `python3 scripts/compare_cli_bom.py --project /tmp/h610-work --no-headless --timeout 180 --json` | 独立对照工具。需要本地专业版 CLI，在临时副本上逐页导出官方 BOM，与离线解析结果核对。已有编辑器进程时跳过，详见[评审导览](docs/JUDGES_GUIDE.md#可选复测官方-bom) |
 | `bom-agent select --req "<需求>"` | 按约束检索，给出 3 个带引用排序的候选；需求可以是自然语言，大模型解析后打印核对表 |
 | `bom-agent report --run <目录>` | 生成 Markdown、JSON 和可筛选的离线单文件 `report.html` 报告，独立重算价格和替代费，并生成只引用证据的模型解读段；`--verify` 将独立重算与清单校验结果计入退出码 |
-| `bom-agent verify --run <目录>` | 证据链两步校验：重算原始响应和工程源文件 SHA256；核对库存、阶梯价和取档单价，重算审计行小计及换料费总额 |
+| `bom-agent verify --run <目录>` | 证据链两步校验：重算原始响应、工程源文件和 CPL 的 SHA256；核对库存、阶梯价和取档单价，重算审计行小计及换料费总额 |
 | `bom-agent mcp` | 通过标准输入输出提供自检、BOM 审计、工程审计、选型和证据校验，接入示例见 [Agent Skill](skills/bom-agent/SKILL.md) |
 
 **退出码**（`audit`、`select`、`report --verify`、`verify`、`doctor` 一致）：
@@ -97,7 +98,7 @@
 
 ```bash
 git clone https://github.com/body-cmd/bom-rag-agent.git && cd bom-rag-agent
-python3 -m unittest discover -s tests          # 148 个单元测试，不联网
+python3 -m unittest discover -s tests          # 165 个单元测试，不联网
 test_cases/tc6_mutants/run.sh                  # 变异 BOM 故障注入集：91 条断言
 test_cases/tc7_eprj3_audit/run.sh              # 工程审计与图页篡改：17 条断言
 test_cases/tc8_mcp_smoke/run.sh                # MCP 子进程通信与错误恢复：23 条断言
@@ -140,7 +141,7 @@ BOM 的可选列：`Library`/库类型（声明基础库或扩展库，与接口
 
 ```
 解析清洗 BOM ─► 逐 C 码：检索（快照元数据 → 3b 装配库存 → 3a 零售库存）
-             ─► 约束检查（规则库 30 条，每条带 source；每个检查项输出 rule_id + 三态）
+             ─► 约束检查（规则库 34 条，每条带 source；每个检查项输出 rule_id + 三态）
              ─► 缺货/库存不足 → 快照找替代候选 → 实时核实 → 参数比对 → 带引用排序
              ─► 汇总：分档价格、替代费、风险清单、总裁决 ─► 报告 ─► 模型解读段（逐句核对证据）
              ─► manifest.json：原始响应哈希 + 字段路径索引 ─► verify 两步校验
@@ -179,7 +180,7 @@ BOM 的可选列：`Library`/库类型（声明基础库或扩展库，与接口
 - **不证明价格币种与下单价。** 3b 价格没有币种字段，按 USD 推定、未核实；实际价格以嘉立创下单页为准，且不含 PCB、钢网、开机费、焊点费、X-ray 费。
 - **不证明替代件可以直接替换。** 参数相同不等于可直接替换：属性表不含引脚排列、热设计、外围要求和认证。
 - **不证明元件在产。** 生命周期没有数据源，永久 UNMEASURED。
-- **PASS 不等于订单会成功。** PASS 只表示本工具实现的检查项都通过；规则库只有 30 条，没覆盖的故障类型（引脚定义、电气参数等）看不见。
+- **PASS 不等于订单会成功。** PASS 只表示本工具实现的检查项都通过；规则库只有 34 条，没覆盖的故障类型（引脚定义、电气参数等）看不见。
 - **TC6 的召回 10/10 不是真实 BOM 的召回率。** 10 种变异是照着规则库设计的。
 - **不证明模型输出语义正确。** 校验的是文字能否落到证据上，不是推理对不对。
 - **UNMEASURED 不是通过。** 它的意思是「没测到」。
@@ -229,7 +230,7 @@ BOM 的可选列：`Library`/库类型（声明基础库或扩展库，与接口
 | TC7 | 合成工程审计、跨页累计取档、损坏行隔离和图页篡改检测 | 17 |
 | TC8 | 真实 MCP 子进程通信、五工具清单、业务失败和协议错误恢复 | 23 |
 
-开发机上共 399 条断言全部通过（TC1–TC5 的实时与回放结果一致；TC6–TC8 只用合成回放）；另有 148 个单元测试，含用桩模型模拟「模型胡说」的护栏测试、证据链负例测试、规则库质量测试、判官测试、中文数量词回归测试；其中 5 个精简子集测试依赖本地数据，没有数据时自动跳过。未安装专业版命令行时，另跳过 1 个格式校验测试。
+开发机上共 399 条断言全部通过（TC1–TC5 的实时与回放结果一致；TC6–TC8 只用合成回放）；另有 165 个单元测试，含用桩模型模拟「模型胡说」的护栏测试、证据链负例测试、规则库质量测试、判官测试、中文数量词回归测试；其中 5 个精简子集测试依赖本地数据，没有数据时自动跳过。未安装专业版命令行时，另跳过 1 个格式校验测试。
 
 **持续集成**（GitHub Actions，Python 3.10 与 3.12）跑：单元测试、TC6–TC8、规则库校验、命令行启动检查、密钥扫描、数字单一来源审计。TC1–TC5 不放进 CI：实时模式要访问第三方接口和模型网关，结果随库存变化；回放模式依赖本地生成的回放数据，这些数据按 LCSC 条款不随仓库分发，CI 里没有。
 
@@ -242,7 +243,7 @@ MIT，见 `LICENSE`。仓库不含 LCSC/JLCPCB 来源的数据：不分发 jlcpa
 ```
 bom-agent                 启动脚本
 bom_agent/                源码（verdict.py 三态；manifest.py 证据链；readonly.py 只读自检）
-rules/smt-rules.md        规则库（Markdown + YAML，30 条）
+rules/smt-rules.md        规则库（Markdown + YAML，34 条）
 rules/excerpts/           官方文档摘录（规则 citation 的对账文件）
 test_cases/               8 个用例：输入 + 预期 + 运行脚本；tc6_mutants 含合成数据与生成器
 .github/workflows/        持续集成

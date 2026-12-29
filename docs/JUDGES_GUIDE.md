@@ -14,7 +14,7 @@ git clone https://github.com/body-cmd/bom-rag-agent.git && cd bom-rag-agent
 
 | # | 命令 | 实测输出（2026-12-29 按 v0.2.1 复核） | 退出码 |
 |---|---|---|---|
-| 1 | `python3 -m unittest discover -s tests` | 当前共 148 个单元测试，开发机全部通过。干净源码环境下，无精简快照子集跳过 5 个，无 `lceda-pro` CLI 另跳过 1 个 | 0 |
+| 1 | `python3 -m unittest discover -s tests` | 当前共 165 个单元测试，开发机全部通过。干净源码环境下，无精简快照子集跳过 5 个，无 `lceda-pro` CLI 另跳过 1 个 | 0 |
 | 2 | `test_cases/tc6_mutants/run.sh` | `== 汇总 tc6_mutants：断言 91，通过 91，失败 0`。TC6 是合成数据的变异 BOM 故障注入集：10 种注入故障（错封装、库存为 0、价格字段缺失、库类型标错等）全部检出且三态正确，6 行全对的对照 BOM 误报 0 | 0 |
 | 3 | `./bom-agent audit --bom test_cases/tc6_mutants/input_mutants.csv --replay test_cases/tc6_mutants/synthetic --no-snapshot --no-retail --out /tmp/judge-demo` | 末行：`三态裁决：FAIL（退出码 1）\| 门控项 PASS 24 / FAIL 7 / UNMEASURED 4`；上方汇总行：`可贴性 可贴:4, 缺货:1, 库存不足:1, 未找到:1, 未核实:1, 无法审计:2`。注意「未核实」与「无法审计」没有被算进通过 | 1（FAIL 是裁决，不是错误） |
 | 4 | `./bom-agent report --run /tmp/judge-demo --llm off` | `独立重算校验：通过 28 / 28；替代费 报告 20 元 / 重算 20 元 → 一致`；`证据链校验（manifest）：PASS；第 1 步哈希 7 项未通过 0；第 2 步数值 50 项未通过 0`。退出码沿用审计裁决 | 1 |
@@ -80,7 +80,7 @@ python3 scripts/compare_cli_bom.py --project /tmp/h610-work --no-headless --time
 | 多模型验证：两张固定任务卡、每模型逐项 PASS/FAIL/UNMEASURED、参数列与纪律 | `docs/multi-model-ledger.md` |
 | 已知限制四部分（明确不做 / 模型兼容性 / 其他限制 / 实测踩坑录） | `docs/limitations.md` |
 | 官方要求逐项验收、复现命令、量化标准、待用户事项 | `docs/acceptance-table.md` |
-| 30 条规则的出处、逐字引文、正反例、检查方法 | `rules/smt-rules.md`、`rules/excerpts/`（官方文档摘录，引文与摘录由测试对账） |
+| 34 条规则的出处、逐字引文、正反例、检查方法 | `rules/smt-rules.md`、`rules/excerpts/`（官方文档摘录，引文与摘录由测试对账） |
 | 证据链清单的样例（合成数据，可公开） | `docs/examples/run-manifest.sample.json` |
 | 变异 BOM 集怎么来的 | `test_cases/tc6_mutants/make_synthetic.py`（生成器与合成数据都在仓库里） |
 | 全仓库数字的单一来源 | `docs/measured-numbers.json` |

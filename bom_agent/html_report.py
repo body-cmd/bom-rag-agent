@@ -4,6 +4,7 @@ import hashlib
 import html
 import os
 
+from .cplcheck import cpl_summary
 from .verdict import STATES
 
 _STYLE = """
@@ -155,6 +156,8 @@ def _inputs(r):
                  for s in parse["skipped"])
     if notes:
         out.append(_details("清洗与跳过记录", _table(["行号", "位号", "规则", "说明"], notes)))
+    if r.get("cpl"):
+        out.append('<h3>BOM 与 CPL 位号核对</h3>' + _items(cpl_summary(r["cpl"])))
     return ''.join(out) + '</section>'
 
 

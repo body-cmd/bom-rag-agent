@@ -17,7 +17,7 @@ _BOOL = {"type": "boolean"}
 _COUNT = {"type": "integer", "minimum": 1}
 _COMMON = {"no_live": _BOOL, "replay": _STRING, "snapshot": _STRING, "out": _STRING}
 _AUDIT = {**_COMMON, "boards": _COUNT, "no_snapshot": _BOOL, "no_retail": _BOOL,
-          "no_alt": _BOOL, "alt_extended": _BOOL}
+          "no_alt": _BOOL, "alt_extended": _BOOL, "cpl": _STRING}
 
 
 def _tool(name, description, properties, *required):
@@ -96,6 +96,8 @@ def _execute(name, args):
     if command == "audit":
         summary.update(totals=result["totals"], verdict_counts=result["verdict_counts"],
                        risks=result["risks"], inputs=result["inputs"], cli_checks=result["parse"].get("cli_checks", []))
+        if result.get("cpl"):
+            summary["cpl"] = result["cpl"]
     else:
         summary.update(retrieval=result["retrieval"], candidates=result["candidates"], shortfall=result["shortfall"])
     return verdict["state"], verdict["exit_code"], run["meta"]["run_dir"], summary

@@ -10,11 +10,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from bom_agent.rules import RuleSet, load_rules  # noqa: E402
+from scripts.check_numbers import load_registry  # noqa: E402
 
 
 class TestRuleQuality(unittest.TestCase):
     def setUp(self):
         self.rs = load_rules()
+        self.counts = load_registry(ROOT)["rules"]
 
     def _mutated(self, rid, fn):
         rules = copy.deepcopy(self.rs.rules)
@@ -23,15 +25,15 @@ class TestRuleQuality(unittest.TestCase):
 
     def test_repo_rules_are_valid(self):
         self.assertEqual(self.rs.validate(), [])
-        self.assertEqual(len(self.rs.rules), 30)
+        self.assertEqual(len(self.rs.rules), self.counts["total"])
 
     def test_counts(self):
         kinds = [r["source"]["kind"] for r in self.rs.rules]
-        self.assertEqual(kinds.count("official"), 12)
-        self.assertEqual(kinds.count("heuristic"), 5)
-        self.assertEqual(sum(1 for r in self.rs.rules if r.get("citation")), 12)
-        self.assertEqual(sum(1 for r in self.rs.rules if r.get("examples")), 30)
-        self.assertEqual(sum(1 for r in self.rs.rules if r.get("numeric_note")), 5)
+        self.assertEqual(kinds.count("official"), self.counts["official"])
+        self.assertEqual(kinds.count("heuristic"), self.counts["heuristic"])
+        self.assertEqual(sum(1 for r in self.rs.rules if r.get("citation")), self.counts["official"])
+        self.assertEqual(sum(1 for r in self.rs.rules if r.get("examples")), self.counts["total"])
+        self.assertEqual(sum(1 for r in self.rs.rules if r.get("numeric_note")), self.counts["heuristic"])
 
     def test_citation_mismatch_is_an_error(self):
         rs = self._mutated("LIB-02", lambda r: r.__setitem__("citation", "Preferred Extended Parts are always free."))

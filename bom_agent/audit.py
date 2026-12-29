@@ -14,6 +14,8 @@ from decimal import Decimal
 from . import lceda_cli
 from .alts import find_alternatives
 from .bomparse import parse_bom
+from .cplcheck import check_cpl
+from .cplparse import designators, parse_cpl
 from .eprj3 import parse_eprj3
 from .checks import check_line, F, EOL_RE
 from .pricing import FEE_NOTE, compute_fee, pick_tier, subtotal, tier_text
@@ -93,7 +95,7 @@ def _project_input(ctx, path, started, verify_cli):
     return parsed, sources, bom
 
 
-def run_audit(ctx, bom_path, *, project=False, verify_cli=False):
+def run_audit(ctx, bom_path, *, project=False, verify_cli=False, cpl_path=None):
     tr = ctx.trace
     started = fmt_ts()
     if project:
@@ -113,6 +115,19 @@ def run_audit(ctx, bom_path, *, project=False, verify_cli=False):
              {"rows": len(rows), "skipped": len(parsed["skipped"]),
               "invalid": sum(1 for r in rows if r["status"] == "invalid"),
               "header_map": parsed["header_map"]}, evidence)
+
+    cpl_summary, cpl_checks = None, []
+    if cpl_path is not None:
+        cpl = parse_cpl(cpl_path)
+        ev_cpl = tr.add_evidence("cpl_source", "贴片坐标文件 %s" % os.path.basename(cpl["path"]), started,
+                                 summary={"sha256": cpl["sha256"], "encoding": cpl["encoding"]}, raw_file=cpl["path"])
+        if ctx.rules_on:
+            excluded = {d for s in parsed["skipped"] if s["reason"] == "Add into BOM 已关闭"
+                        for d in designators(s["designator"])}
+            cpl_summary, cpl_checks = check_cpl(rows, cpl, excluded, evidence + [ev_cpl])
+            tr.event("check", "cpl.compare", {"file": cpl["path"]}, cpl_summary, evidence + [ev_cpl])
+        else:
+            ctx.degrade("--no-rules 对照模式已登记 CPL 文件，未执行位号核对。")
 
     # 累计需求量（同一 C 码）
     need_by_code = {}
@@ -283,6 +298,7 @@ def run_audit(ctx, bom_path, *, project=False, verify_cli=False):
     if ctx.rules_on:
         all_outs.append(O("LCY-01", UNMEASURED, "生命周期（在产/停产）没有数据源（Nexar 未接入），整份 BOM 永久未核实；"
                           "不计入退出码，否则所有运行的退出码都会固定为 2", permanent=True, line_no=None, ccode=None, designators=[]))
+    all_outs.extend(cpl_checks)
     result = {
         "kind": "audit", "started_at": started, "finished_at": fmt_ts(),
         "inputs": {"bom": os.path.abspath(bom_path), "sha256": sha256_file(bom_path), "boards": ctx.boards},
@@ -304,6 +320,10 @@ def run_audit(ctx, bom_path, *, project=False, verify_cli=False):
         "outcomes": all_outs, "verdict": summarize(all_outs),
         "mode": {"rules_on": ctx.rules_on},
     }
+    if cpl_path is not None:
+        result["inputs"]["cpl"] = cpl["path"]
+    if cpl_summary is not None:
+        result["cpl"] = cpl_summary
     if project:
         result["inputs"].update(project=parsed["path"], source_kind=parsed["source_kind"],
                                 source_files=parsed["source_files"], entry_files=parsed["entry_files"])

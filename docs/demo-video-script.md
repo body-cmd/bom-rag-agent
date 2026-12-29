@@ -90,5 +90,5 @@
 | S2b 的 `audit --project` 命令 | 0，提取 3 行，跳过 5 个图元，门控 PASS 15 / FAIL 0 / UNMEASURED 0 | 0.088 s |
 | `./bom-agent report --run /tmp/eprj3-doc-demo --llm off` | 0，独立重算通过 16/16 | 0.062 s |
 | `./bom-agent verify --run /tmp/eprj3-doc-demo` | 0，哈希通过 7/7，数值通过 34/34 | 约 0.1 s |
-| `python3 -m unittest discover -s tests`（S5 ①） | 0，录制时 129 项全部通过，无跳过。当前源码共 148 个单元测试 | 约 17 s |
+| `python3 -m unittest discover -s tests`（S5 ①） | 0，录制时 129 项全部通过，无跳过。当前源码共 165 个单元测试 | 约 17 s |
 | `test_cases/run_all.sh --replay`（v0.2.1） | 0，8 个用例共 399 条断言通过 | 约 3 s |
