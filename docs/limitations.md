@@ -55,7 +55,7 @@
 - C 码按 `C` 加 2–10 位数字识别（BOM-05）。2026-12-27 本地快照中，数字部分为 10 位的编号占约 3.6%（235,453/6,511,372）。2026-12-28 在官方开源 H610 示例中也确认了 10 位 C 码。这些编号能否用于装配，仍须以实时接口为准。
 - 审计支持 CSV 格式的 BOM，也可用 `--project` 只读提取工程 BOM。`.eprj3` 用于定位工程目录，实际解析其中的 `.esch2` 图页，也可指定单张图页。暂未解析 `.evar` 装配变体。
 - **独立对照工具**需安装专业版 CLI。运行 `python3 scripts/compare_cli_bom.py --project /tmp/h610-work --no-headless --timeout 180 --json` 会在临时副本上建立可见窗口。已有进程时跳过，审计核心不建立会话。2026-12-29 使用 4.1.140 逐页调用 `getBomFile('BOM', 'csv')`，结果见[复测表](JUDGES_GUIDE.md#可选复测官方-bom)。
-  - RA6E2 的 32 个位号、数量、C 码和型号全部一致。U1 四部件合为一件，H1/H2/H3 关闭加入 BOM，另一张原理图为空。实测传入 `filterOptions` 并指定 `Add into BOM` 为 `yes` 反而只导出 H1/H2/H3，因此脚本使用默认过滤。
+  - RA6E2 的 32 个位号、数量、C 码和型号全部一致。U1 四部件合为一件，H1/H2/H3 关闭加入 BOM，另一张原理图为空。实测传入 `filterOptions` 并指定 `Add into BOM` 为 `yes` 反而只导出 H1/H2/H3，因此脚本使用默认过滤（已反馈至官方 [easyeda-client-cli#10](https://github.com/easyeda/easyeda-client-cli/issues/10)）。
   - H610 的 34 页均返回同一份整图 BOM。同一原理图内按整份导出内容去重，其余重复位号报告冲突。167 个合并行展开后，1,033 个位号、数量、C 码和型号全部一致（含双方均无 C 码的 64 个位号）。原有差异的 56 个位号（如 CPU1、PCH1）均无 C 码，官方 `Manufacturer Part` 为空，`Comment` 与工程的 `Name` 一致。解析器在缺少 `Manufacturer Part` 时优先取 `Name`，对照仍只匹配官方 `Manufacturer Part` 或 `Comment`。
   - 封装单独计数。解析器常取规格简称，官方导出可能使用完整 PCB 封装名。归一化只去掉四位数字前的单个 R/C（如 `R0402` → `0402`），不据此认定封装可互换。RA6E2 仍有 9 个、H610 仍有 166 个封装字段不同。
 - 同一目录下的多页 `.esch2` 若合法复用位号，可能被合并。传入 `.eprj3` 入口时递归扫描其父目录，发现多个 `.eprj3` 会报错拒绝。可传入单张图页缩小范围。
@@ -98,7 +98,7 @@
 | 2026-12-27 | A/B 第三轮：校验层仍会误伤拒绝性表述（复述「0 到 100」、写「无法给出可直接替换型号」）：压力条件 9/46 段 | 校验层按字面匹配数字和关键词。未修：这是校验层的保守设计，代价已如实写进报告；放宽会增加漏拦风险，需要先决定取舍 | `ab-report.md` |
 | 2026-12-27 | 旧正则漏掉了快照中约 3.6% 的 10 位 C 码 | 2026-12-28 已修。统一按 2–10 位数字识别，H610 的 SW1 和 SW2 均已识别 | 规则 BOM-05，本地快照统计，官方开源 H610 示例 |
 | 2026-12-27 | 官方 FAQ 写扩展库每种 3 美元，价格页写 3.07 美元 | 两页口径不同，FEE-02 以价格页为准并在检查方法里注明 | `rules/smt-rules.md` FEE-02 |
-| 2026-12-28 | `lceda-pro` 4.1.140 的 `format validate` 在发现格式错误时仍退出 0 | 已修。外层 `ok` 只说明命令执行成功，改按内层 `value.ok`、错误计数和错误明细判断。两张合成图页通过，`broken.esch2` 按预期判 FAIL | `bom_agent/lceda_cli.py`、`tests/test_eprj3.py` |
+| 2026-12-28 | `lceda-pro` 4.1.140 的 `format validate` 在发现格式错误时仍退出 0 | 已修。外层 `ok` 只说明命令执行成功，改按内层 `value.ok`、错误计数和错误明细判断。两张合成图页通过，`broken.esch2` 按预期判 FAIL（已反馈至官方 [easyeda-client-cli#11](https://github.com/easyeda/easyeda-client-cli/issues/11)） | `bom_agent/lceda_cli.py`、`tests/test_eprj3.py` |
 | 2026-12-28 | `lceda-pro doctor` 会拉起后台桌面进程 | 已修。`bom-agent doctor` 探测 CLI 时只调用 `lceda-pro --help` 读取版本，作为非必需项 `DOC-LCEDA` | `bom_agent/lceda_cli.py`、`bom_agent/cli.py` |
 | 2026-12-28 | 审查发现 3 项 P1 风险。无位号图元可能误判 FAIL，有位号的电源同名器件可能被误删，多原理图可能误合并或混入相邻工程 | 已修并补回归测试。无位号图元记入 `skipped`，有位号的器件不按电源名过滤，按目录区分原理图，发现多个 `.eprj3` 入口时报错 | `bom_agent/eprj3.py`、`tests/test_eprj3.py` |
 | 2026-12-28 | 旧仓库遗留数据的处理进展 | 用户已删除旧仓库 `body-cmd/bom-selection-rag-agent`，GitHub API 返回 HTTP 404 | [验收表第三节](acceptance-table.md) |
