@@ -113,6 +113,16 @@ class ProjectTests(unittest.TestCase):
         for kind, uid in refs.items():
             self.assertTrue(any(kind.upper() in text and uid in text for text in conflicts[2]))
 
+    def test_model_field_priority(self):
+        sheet = self.write_sheet("型号优先级", [
+            ("DOCHEAD", None, {"docType": "SCH_PAGE"}),
+            ("COMPONENT", "a", {"attrs": {"Designator": "U1", "Name": "芯片", "Value": "规格"}}),
+            ("COMPONENT", "b", {"attrs": {"Designator": "U2", "Manufacturer Part": "SYN-2",
+                                          "Name": "芯片", "Value": "规格"}}),
+            ("COMPONENT", "c", {"attrs": {"Designator": "R1", "Value": "10k"}}),
+        ])
+        self.assertEqual([r["model"] for r in parse_eprj3(sheet)["rows"]], ["芯片", "SYN-2", "10k"])
+
     def test_partial_template_keeps_original_text(self):
         sheet = self.write_sheet("混合文本", [
             ("DOCHEAD", None, {"docType": "SCH_PAGE"}),

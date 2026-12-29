@@ -242,7 +242,7 @@ def _sheet(path, result, atoms, project):
             result["skipped"].append({"source_file": str(path), "line_no": no,
                                       "designator": ref, "reason": reason})
             continue
-        model = _first_text(a, "manufacturerpart", "comment", "value", "devicename", "name",
+        model = _first_text(a, "manufacturerpart", "name", "comment", "value", "devicename",
                             "devicetitle", "symbolname")
         footprint = _first_text(a, "supplierfootprint", "footprintname", "package", "footprinttitle", "footprint")
         # 按位号拆行，跨页重复也只计一次。同一 C 码的需求量由审计层累计。

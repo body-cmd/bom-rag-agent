@@ -1,7 +1,7 @@
 {
  "_说明": "全仓库数字的单一来源（只存计数，不存接口数据）。README、验收表、台账、复现说明里的数字必须与这里一致，scripts/check_numbers.py 会核对（CI 里也跑）。改了代码或用例后，先重算再改这里。",
  "measured_on": "2026-12-29",
- "unit_tests": 147,
+ "unit_tests": 148,
  "unit_tests_skipped_without_local_data": 5,
  "assertions": {"tc1": 62, "tc2": 51, "tc3": 50, "tc4": 61, "tc5": 44, "tc6": 91, "tc7": 17, "tc8": 23, "total": 399},
  "cases": {"total": 8, "need_local_data": 5, "run_in_ci": 3},

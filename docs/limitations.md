@@ -56,7 +56,7 @@
 - 审计支持 CSV 格式的 BOM，也可用 `--project` 只读提取工程 BOM。`.eprj3` 用于定位工程目录，实际解析其中的 `.esch2` 图页，也可指定单张图页。暂未解析 `.evar` 装配变体。
 - **独立对照工具**需安装专业版 CLI。运行 `python3 scripts/compare_cli_bom.py --project /tmp/h610-work --no-headless --timeout 180 --json` 会在临时副本上建立可见窗口。已有进程时跳过，审计核心不建立会话。2026-12-29 使用 4.1.140 逐页调用 `getBomFile('BOM', 'csv')`，结果见[复测表](JUDGES_GUIDE.md#可选复测官方-bom)。
   - RA6E2 的 32 个位号、数量、C 码和型号全部一致。U1 四部件合为一件，H1/H2/H3 关闭加入 BOM，另一张原理图为空。实测传入 `filterOptions` 并指定 `Add into BOM` 为 `yes` 反而只导出 H1/H2/H3，因此脚本使用默认过滤。
-  - H610 的 34 页均返回同一份整图 BOM。同一原理图内按整份导出内容去重，其余重复位号报告冲突。167 个合并行展开后，1,033 个位号、数量和 C 码全部一致（含双方均无 C 码的 64 个位号）。**型号差异 56 个，退出 1。** 这 56 个位号均无 C 码，官方 `Manufacturer Part` 为空，`Comment` 与工程的 `Name` 一致。解析器没有取到 `Manufacturer Part` 或 `Comment`，按当前优先级使用 `Value`。例如 CPU1、PCH1 均属此类。对照仍按官方型号或备注匹配，未放宽到 `Value`。
+  - H610 的 34 页均返回同一份整图 BOM。同一原理图内按整份导出内容去重，其余重复位号报告冲突。167 个合并行展开后，1,033 个位号、数量、C 码和型号全部一致（含双方均无 C 码的 64 个位号）。原有差异的 56 个位号（如 CPU1、PCH1）均无 C 码，官方 `Manufacturer Part` 为空，`Comment` 与工程的 `Name` 一致。解析器在缺少 `Manufacturer Part` 时优先取 `Name`，对照仍只匹配官方 `Manufacturer Part` 或 `Comment`。
   - 封装单独计数。解析器常取规格简称，官方导出可能使用完整 PCB 封装名。归一化只去掉四位数字前的单个 R/C（如 `R0402` → `0402`），不据此认定封装可互换。RA6E2 仍有 9 个、H610 仍有 166 个封装字段不同。
 - 同一目录下的多页 `.esch2` 若合法复用位号，可能被合并。传入 `.eprj3` 入口时递归扫描其父目录，发现多个 `.eprj3` 会报错拒绝。可传入单张图页缩小范围。
 - 实例上的 `Supplier Part` 为空串或 `null` 时，当前按继承器件库值处理。EasyEDA GUI 中清空属性是否表示清除而非继承，待对照 GUI 导出的 BOM 后确认。
