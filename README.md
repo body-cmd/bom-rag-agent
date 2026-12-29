@@ -10,6 +10,10 @@
 
 仓库：<https://github.com/body-cmd/bom-rag-agent>
 
+![TC6 离线 BOM 审计报告预览](docs/assets/report-preview.png)
+
+纯合成故障注入用例 TC6 离线 HTML 报告实拍，零外部资源加载
+
 2026-12-27 为撤出 LCSC 数据，重建了干净仓库 `bom-rag-agent`，因此本仓库提交历史从 12 月 27 日开始。此前的开发过程见[第 1 周](docs/week1-data-spike.md)、[第 2 周](docs/week2-mvp.md)和[第 3 周](docs/week3-llm.md)记录。未补造提交或回填时间，后续持续迭代。
 
 **评审导览（3 分钟路线 + 10 分钟深挖路线，含干净源码离线复测）：[docs/JUDGES_GUIDE.md](docs/JUDGES_GUIDE.md)**
@@ -25,8 +29,8 @@
 - 三态裁决（PASS / FAIL / UNMEASURED，退出码 0 / 1 / 2）覆盖 audit、select、report、doctor，缺数据一律 UNMEASURED。
 - 证据链可证伪：审计和选型写 `manifest.json`，`bom-agent verify` 重算原始响应哈希并把报告里的库存、价格回溯到原始字段，对不上就退出 1。
 - 规则库 30 条，12 条官方来源规则带逐字引文并与摘录文件对账，5 条经验规则写明数值限定。
-- 8 个测试用例（TC6–TC8 纯合成，干净克隆即可离线运行）、129 个单元测试，CI 在 Python 3.10 与 3.12 上运行。
-- 官方开源工程离线提取结果中，`RA6E2` 为 4 页、32 行 BOM、32 个有效 C 码、5 项源文件哈希；2026-12-29 已通过 `JLCEDA Pro 4.1.140`（`--no-headless` + `SCH_ManufactureData.getBomFile`）导出官方 BOM 逐行对照：**32/32 位号、数量、C 码、型号零差异**，`H1/H2/H3` 跳过项一致（封装字段格式不同，详见 [docs/limitations.md](docs/limitations.md)）。`H610` 为 34 页、196,847 行原始记录、1,033 行 BOM、969 个有效 C 码、35 项源文件哈希，尚未与官方导出逐行比对。两者均未联网核实库存。
+- 8 个测试用例（TC6–TC8 纯合成，干净克隆即可离线运行）、147 个单元测试，CI 在 Python 3.10 与 3.12 上运行。
+- 2026-12-29 用专业版 4.1.140 逐页导出两份开源工程的官方 BOM。**RA6E2 的 32 个位号、数量、C 码和型号全部一致。H610 的 34 页全部导出，1,033 个位号、数量和 C 码一致，56 个位号的型号有差异。** 封装另计，两者均未联网核实库存。见[复测步骤与统计](docs/JUDGES_GUIDE.md#可选复测官方-bom)和[解析限制](docs/limitations.md)。
 - 大模型接在两处并有护栏；10 个模型（10 家不同厂商）跑过两张任务卡，7 个模型全部通过，同模型 A/B 对照已出报告。
 
 **未完成：**
@@ -52,7 +56,7 @@
 
 | 项目 | 数字 | 怎么得到 |
 |---|---|---|
-| 单元测试 | 129 个（无快照跳过 5 个，未安装专业版命令行另跳过 1 个） | `python3 -m unittest discover -s tests` |
+| 单元测试 | 147 个（无快照跳过 5 个，未安装专业版命令行另跳过 1 个） | `python3 -m unittest discover -s tests` |
 | 用例断言 | 共 399 条断言，8 个用例全部通过 | `test_cases/run_all.sh --replay` |
 | 变异 BOM 故障注入（TC6） | 10 种注入故障全部检出且三态正确（召回 10/10）；6 行全部正确的对照 BOM 误报 0 | `test_cases/tc6_mutants/run.sh` |
 | A/B：规则检查层 | 漏检 7/11 → 0/11；完整检出的变异 3/10 → 10/10；变异行上的多余项 2 → 0 | `python3 scripts/ab_experiment.py`，详见 `docs/ab-report.md` |
@@ -67,7 +71,8 @@
 |---|---|
 | `bom-agent doctor` | 检查数据层与只读契约：实时装配库存、实时零售库存、快照、官方 API 凭证、规则库、`DOC-READONLY` 自检；每项带 rule_id 与三态 |
 | `bom-agent audit --bom x.csv` | 逐行可贴性审计：基础/扩展库、装配库存、分档价格、小计、替代费、风险清单、缺货替代件；每行带三态与 rule_id |
-| `bom-agent audit --project <路径> [--verify-cli]` | 只读提取工程目录、.eprj3 入口所在目录（递归，发现多个 .eprj3 则报错拒绝）内的 `.esch2` 或单个 `.esch2`，生成 `extracted_bom.csv`。可选校验按文件显示，不影响审计裁决（`RA6E2` 已对照官方 `getBomFile` 导出：32/32 位号、数量、C 码、型号零差异；`H610` 尚未对照） |
+| `bom-agent audit --project <路径> [--verify-cli]` | 只读提取工程目录、.eprj3 入口所在目录（递归，发现多个 .eprj3 则报错拒绝）内的 `.esch2` 或单个 `.esch2`，生成 `extracted_bom.csv`。可选格式校验按文件显示，不影响审计裁决 |
+| `python3 scripts/compare_cli_bom.py --project /tmp/h610-work --no-headless --timeout 180 --json` | 独立对照工具。需要本地专业版 CLI，在临时副本上逐页导出官方 BOM，与离线解析结果核对。已有编辑器进程时跳过，详见[评审导览](docs/JUDGES_GUIDE.md#可选复测官方-bom) |
 | `bom-agent select --req "<需求>"` | 按约束检索，给出 3 个带引用排序的候选；需求可以是自然语言，大模型解析后打印核对表 |
 | `bom-agent report --run <目录>` | 生成 Markdown、JSON 和可筛选的离线单文件 `report.html` 报告，独立重算价格和替代费，并生成只引用证据的模型解读段；`--verify` 将独立重算与清单校验结果计入退出码 |
 | `bom-agent verify --run <目录>` | 证据链两步校验：重算原始响应和工程源文件 SHA256；核对库存、阶梯价和取档单价，重算审计行小计及换料费总额 |
@@ -92,7 +97,7 @@
 
 ```bash
 git clone https://github.com/body-cmd/bom-rag-agent.git && cd bom-rag-agent
-python3 -m unittest discover -s tests          # 129 个单元测试，不联网
+python3 -m unittest discover -s tests          # 147 个单元测试，不联网
 test_cases/tc6_mutants/run.sh                  # 变异 BOM 故障注入集：91 条断言
 test_cases/tc7_eprj3_audit/run.sh              # 工程审计与图页篡改：17 条断言
 test_cases/tc8_mcp_smoke/run.sh                # MCP 子进程通信与错误恢复：23 条断言
@@ -208,7 +213,7 @@ BOM 的可选列：`Library`/库类型（声明基础库或扩展库，与接口
 - 生命周期无来源；官方 Open API 未接入；价格币种按 USD 推定。
 - 替代件只分「建议验证 / 需人工复核」两档，参数相同不等于可直接替换；关键参数只登记了贴片电阻、MLCC、LDO。
 - `select` 只支持 LDO（固定输出）、贴片电阻、MLCC。
-- 支持 CSV 格式的 BOM，也可从 `.eprj3` 工程或单张 `.esch2` 图页只读提取 BOM（`RA6E2` 已完成与官方 `JLCEDA Pro 4.1.140` `getBomFile` 导出的 32 行逐行对照，`H610` 尚未对照）。C 码格式按 `C` 加 2–10 位数字识别（见 BOM-05）。
+- 支持 CSV 格式的 BOM，也可从 `.eprj3` 工程或单张 `.esch2` 图页只读提取 BOM。官方 BOM 对照单独统计封装差异，详见[解析限制](docs/limitations.md)。C 码格式按 `C` 加 2–10 位数字识别（见 BOM-05）。
 - 不画原理图/PCB，不做布局布线、DRC、SI/PI 仿真，不下单。
 
 ## 测试
@@ -224,7 +229,7 @@ BOM 的可选列：`Library`/库类型（声明基础库或扩展库，与接口
 | TC7 | 合成工程审计、跨页累计取档、损坏行隔离和图页篡改检测 | 17 |
 | TC8 | 真实 MCP 子进程通信、五工具清单、业务失败和协议错误恢复 | 23 |
 
-开发机上共 399 条断言全部通过（TC1–TC5 的实时与回放结果一致；TC6–TC8 只用合成回放）；另有 129 个单元测试，含用桩模型模拟「模型胡说」的护栏测试、证据链负例测试、规则库质量测试、判官测试、中文数量词回归测试；其中 5 个精简子集测试依赖本地数据，没有数据时自动跳过。未安装专业版命令行时，另跳过 1 个格式校验测试。
+开发机上共 399 条断言全部通过（TC1–TC5 的实时与回放结果一致；TC6–TC8 只用合成回放）；另有 147 个单元测试，含用桩模型模拟「模型胡说」的护栏测试、证据链负例测试、规则库质量测试、判官测试、中文数量词回归测试；其中 5 个精简子集测试依赖本地数据，没有数据时自动跳过。未安装专业版命令行时，另跳过 1 个格式校验测试。
 
 **持续集成**（GitHub Actions，Python 3.10 与 3.12）跑：单元测试、TC6–TC8、规则库校验、命令行启动检查、密钥扫描、数字单一来源审计。TC1–TC5 不放进 CI：实时模式要访问第三方接口和模型网关，结果随库存变化；回放模式依赖本地生成的回放数据，这些数据按 LCSC 条款不随仓库分发，CI 里没有。
 

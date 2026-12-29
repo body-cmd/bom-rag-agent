@@ -14,7 +14,7 @@ git clone https://github.com/body-cmd/bom-rag-agent.git && cd bom-rag-agent
 
 | # | 命令 | 实测输出（2026-12-29 按 v0.2.1 复核） | 退出码 |
 |---|---|---|---|
-| 1 | `python3 -m unittest discover -s tests` | 当前共 129 个单元测试，开发机全部通过。干净源码环境下，无精简快照子集跳过 5 个，无 `lceda-pro` CLI 另跳过 1 个 | 0 |
+| 1 | `python3 -m unittest discover -s tests` | 当前共 147 个单元测试，开发机全部通过。干净源码环境下，无精简快照子集跳过 5 个，无 `lceda-pro` CLI 另跳过 1 个 | 0 |
 | 2 | `test_cases/tc6_mutants/run.sh` | `== 汇总 tc6_mutants：断言 91，通过 91，失败 0`。TC6 是合成数据的变异 BOM 故障注入集：10 种注入故障（错封装、库存为 0、价格字段缺失、库类型标错等）全部检出且三态正确，6 行全对的对照 BOM 误报 0 | 0 |
 | 3 | `./bom-agent audit --bom test_cases/tc6_mutants/input_mutants.csv --replay test_cases/tc6_mutants/synthetic --no-snapshot --no-retail --out /tmp/judge-demo` | 末行：`三态裁决：FAIL（退出码 1）\| 门控项 PASS 24 / FAIL 7 / UNMEASURED 4`；上方汇总行：`可贴性 可贴:4, 缺货:1, 库存不足:1, 未找到:1, 未核实:1, 无法审计:2`。注意「未核实」与「无法审计」没有被算进通过 | 1（FAIL 是裁决，不是错误） |
 | 4 | `./bom-agent report --run /tmp/judge-demo --llm off` | `独立重算校验：通过 28 / 28；替代费 报告 20 元 / 重算 20 元 → 一致`；`证据链校验（manifest）：PASS；第 1 步哈希 7 项未通过 0；第 2 步数值 50 项未通过 0`。退出码沿用审计裁决 | 1 |
@@ -47,7 +47,29 @@ git clone https://github.com/body-cmd/bom-rag-agent.git && cd bom-rag-agent
 
 **上表为合成样本结果。** 上述命令不调用专业版 CLI。另一次审计加上 `--verify-cli` 后，`lceda-pro` 4.1.140 的 `format validate` 对两张图页均返回 PASS，各 0 错误、0 警告。格式校验不影响审计裁决。
 
-另测两份官方开源示例。`RA6E2` 为 4 页、32 行 BOM、32 个有效 C 码、5 项源文件哈希；2026-12-29 已在 `JLCEDA Pro 4.1.140` 可见窗口（`--no-headless` + `SCH_ManufactureData.getBomFile`）导出官方 BOM 逐行比对：**32/32 位号、数量（U1 四部件合并为 1）、C 码、型号零差异**，`Add into BOM` 关闭项 `H1/H2/H3` 3/3 吻合，`Schematic2/P1` 双方均为 0 行；差异仅在封装字段格式（简称 vs 库内完整 PCB 封装名）。`H610` 为 34 页、196,847 行原始记录、1,033 行 BOM、969 个有效 C 码、35 项源文件哈希，尚未对照官方导出 BOM。关闭实时查询和快照后，审计、报告、校验均返回 2，工程源文件哈希分别通过 5/5 和 35/35，没有可比对的库存和价格。两份工程各抽查一张图页，专业版 CLI 均报告缺少必填字段。
+### 可选复测官方 BOM
+
+在 Linux 上安装专业版 CLI，准备 [easyeda-viewer 开源样例](https://github.com/easyeda/easyeda-viewer/tree/main/samples) 的完整工程目录，分别放在下列路径。样例、官方原始导出和本机报告均不随仓库分发。
+
+```bash
+python3 scripts/compare_cli_bom.py --project /tmp/ra6e2-work/RA6E2.eprj3 --no-headless --json
+python3 scripts/compare_cli_bom.py --project /tmp/h610-work --no-headless --timeout 180 --json --out /tmp/h610-bom-compare.json
+```
+
+此脚本独立于 `bom-agent`，需要 `pgrep` 和 `lceda-pro`（可设 `LCEDA_PRO_BIN`）。它先复制完整工程，随后在副本上建立临时会话，逐页调用 `getBomFile('BOM', 'csv')`，结束后销毁本次窗口并删除副本。检测到既有进程或会话时跳过。默认 `--mode half_offline`、每条命令限时 60 秒，默认打开可见窗口，旧版 3.2.131 使用 `--headless` 曾返回空页面树。
+
+退出码 0 表示位号集合、数量、C 码和型号一致，1 表示存在差异或位号冲突，2 表示未测（如页面树为空、CLI 不可用或导出中断）。按官方合并行核对数量，型号匹配 `Manufacturer Part` 或 `Comment` 任一非空值。封装单独计数，不参与裁决。报告只保留统计和差异位号，使用 `--out` 时请指定工程目录外的文件。
+
+2026-12-29 使用 JLCEDA Pro 4.1.140 可见窗口实测。封装三档依次统计原文一致、去掉四位数字前的 R/C 后一致、仍有差异的位号数。
+
+| 工程 | 已导出 / 官方图页 | 去重后官方合并行 | 官方位号 / 解析行 | 位号、数量、C 码差异 | 型号差异 | 封装三档 | 退出码 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| RA6E2 | 2/2 | 20 | 32/32 | 0、0、0 | 0 | 0 / 23 / 9 | 0 |
+| H610 | 34/34 | 167 | 1,033/1,033 | 0、0、0 | 56 | 56 / 811 / 166 | 1 |
+
+- RA6E2 有 4 个 `.esch2` 文件，其中 2 个属于仿真。两张原理图页中一张为空。U1 四部件合成一件，H1/H2/H3 均关闭加入 BOM。32 个位号均有有效 C 码。
+- H610 共 196,847 行原始记录。34 次导出都返回同一份整图 BOM，按所属原理图和完整导出内容去掉 33 份重复结果。969 个位号有有效 C 码，另 64 个双方均无 C 码。56 个型号差异均出现在后者，详见[解析限制](limitations.md)。
+- 另一次关闭实时查询和快照的审计中，两份工程的审计、报告、校验都返回 2，工程源文件哈希分别通过 5/5 和 35/35，没有可比对的库存和价格。各抽查一张图页时，专业版 CLI 格式校验均报告缺少必填字段。
 
 ## 二、关键证据在哪几个文件
 
