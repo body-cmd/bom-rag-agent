@@ -18,7 +18,7 @@
 
 **评审导览（3 分钟路线 + 10 分钟深挖路线，含干净源码离线复测）：[docs/JUDGES_GUIDE.md](docs/JUDGES_GUIDE.md)**
 
-当前版本：**v0.2.2**（[Release 说明](https://github.com/body-cmd/bom-rag-agent/releases/tag/v0.2.2)；`./bom-agent --version` 输出 `bom-agent 0.2.2`，版本号单一来源是 `bom_agent/util.py` 的 `VERSION`）
+当前版本：**v0.2.3**（[Release 说明](https://github.com/body-cmd/bom-rag-agent/releases/tag/v0.2.3)；`./bom-agent --version` 输出 `bom-agent 0.2.3`，版本号单一来源是 `bom_agent/util.py` 的 `VERSION`）
 
 **只读契约：全流程只读，不调用下单、购物车、登录、支付接口。** 运行时有端点白名单，`doctor` 每次运行都做静态自检并打印声明（细节见下文「只读契约」）。核心只用 Python 标准库。
 

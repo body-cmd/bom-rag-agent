@@ -35,6 +35,7 @@
 
 | 事项 | 状态 | 说明 | 卡在谁 |
 |---|---|---|---|
+| **Release v0.2.3** | **已完成**（2026-12-30） | <https://github.com/body-cmd/bom-rag-agent/releases/tag/v0.2.3>。本版新增 `--cpl` 贴片坐标一致性检查（CPL-01 BOM 有、CPL 缺；CPL-02 CPL 有、BOM 缺；CPL-03 CPL 重复位号；CPL-04 不贴装标记 DNP）与证据链校验（`bom_agent/cplparse.py`、`bom_agent/cplcheck.py`、`tests/test_cpl.py`，audit/report/离线 HTML/stdio MCP 同步接入，功能原提交 `d8ee3eb`），其余为 v0.2.2 全部内容；已知事项如实：多模型 10 家中 7 家全 PASS、3 家 UNMEASURED、0 FAIL。该版本 `./bom-agent --version` 输出 `bom-agent 0.2.3` | 无 |
 | **Release v0.2.2** | **已完成**（2026-12-30） | <https://github.com/body-cmd/bom-rag-agent/releases/tag/v0.2.2>。新增 README 首屏 TC6 离线报告实拍图、独立官方 BOM 对照脚本 `scripts/compare_cli_bom.py`、修复无 MPN 型号回退为 `Name` 优先（`RA6E2` 与 `H610` 共 1,065 行位号/数量/C 码/型号全部零差异），回填官方 `easyeda-client-cli` Issue #10 / #11。`./bom-agent --version` 输出 `bom-agent 0.2.2` | 无 |
 | **Release v0.2.1** | **已完成**（2026-12-29） | <https://github.com/body-cmd/bom-rag-agent/releases/tag/v0.2.1>。统一国内经济型换料费与规则引文，增强 `verify` 取档、小计和换料费校验，保留混合模板原文，新增 TC7、TC8。该版本 `./bom-agent --version` 输出 `bom-agent 0.2.1` | 无 |
 | **Release v0.2.0** | **已完成**（2026-12-28） | <https://github.com/body-cmd/bom-rag-agent/releases/tag/v0.2.0>；新增 `.eprj3`/`.esch2` 只读解析与可选 `lceda-pro` 格式校验（已实测官方开源 `RA6E2` 与 `H610` 主板）、C 码正则统一至 2–10 位、只读 stdio MCP 服务（5 工具）、离线单文件 `report.html`、Agent `SKILL.md`、10 家不同厂商多模型任务卡（**7 家全 PASS**）。该版本的 `bom_agent/util.py`（当时 `--version` 输出 `bom-agent 0.2.0`） | 无 |
