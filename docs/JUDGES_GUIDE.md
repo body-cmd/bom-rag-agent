@@ -16,6 +16,8 @@ git clone https://github.com/body-cmd/bom-rag-agent.git && cd bom-rag-agent
 
 在线模式与本地完整模式的差别（如实说明）：本站运行模式为规则审计 + 实时只读查询，按合规红线**不托管 LCSC 快照子集**，因此 `select_part` 在线处于无快照模式、如实返回不可用（不是在线可用）；含快照检索的完整选型复现走本地——clone 后按 README「一分钟复现」那条命令（`./bom-agent audit --project examples/demo-eprj3 --replay test_cases/tc6_mutants/synthetic --no-snapshot --no-retail --out /tmp/demo-eprj3`）或本指南第一节的路线即可。
 
+公网实测（2026-12-30）：`initialize` 返回 200（serverInfo `bom-agent 0.2.3`、protocolVersion `2024-11-05`）、`tools/list` 返回 200（5 个工具，与 `bom_agent/mcp.py` 一致）、`tools/call doctor` 返回 200，doctor 的实时两路（路 3b 装配库存、路 3a 零售库存）在服务器上均为 PASS（带时间戳）。**预期现象，请勿误读**：在线调用 `doctor` 时整体状态显示 UNMEASURED，原因只是服务器按既定方针不托管快照、快照一路无数据；实时两路是 PASS 的——属预期降级，不是故障。
+
 ## 一、3 分钟路线（不联网也能走完）
 
 | # | 命令 | 实测输出（2026-12-29 按 v0.2.1 复核） | 退出码 |
