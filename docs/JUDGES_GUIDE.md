@@ -10,6 +10,12 @@ git clone https://github.com/body-cmd/bom-rag-agent.git && cd bom-rag-agent
 
 环境：只要 Python 3（3.10 以上），零第三方依赖。退出码约定：**0 = PASS，1 = FAIL，2 = UNMEASURED（没测到，不是通过）**，64 及以上才是工具错误。
 
+## 在线体验（公网 MCP，不用 clone）
+
+不想 clone 仓库也可以先试调：把 `https://d72af674.nameocean.app/mcp`（Streamable HTTP）填进任意支持 MCP 的客户端即可调用，5 个只读工具（`doctor`、`audit_bom`、`audit_project`、`select_part`、`verify_run`）与仓库内 `./bom-agent mcp` 的实现同名同口径。落地页 <https://d72af674.nameocean.app/>，健康检查 `GET /health` 返回 `{"ok": true}`（2026-12-30 复核）。
+
+在线模式与本地完整模式的差别（如实说明）：本站运行模式为规则审计 + 实时只读查询，按合规红线**不托管 LCSC 快照子集**，因此 `select_part` 在线处于无快照模式、如实返回不可用（不是在线可用）；含快照检索的完整选型复现走本地——clone 后按 README「一分钟复现」那条命令（`./bom-agent audit --project examples/demo-eprj3 --replay test_cases/tc6_mutants/synthetic --no-snapshot --no-retail --out /tmp/demo-eprj3`）或本指南第一节的路线即可。
+
 ## 一、3 分钟路线（不联网也能走完）
 
 | # | 命令 | 实测输出（2026-12-29 按 v0.2.1 复核） | 退出码 |

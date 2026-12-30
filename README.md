@@ -114,6 +114,33 @@ python3 -m unittest discover -s tests          # 165 个单元测试，不联网
 
 BOM 的可选列：`Library`/库类型（声明基础库或扩展库，与接口比对，不一致记 `LIB-01` FAIL）、`Note`/备注（写了停产/EOL 之类，记行级 `LCY-01` UNMEASURED：本工具没有生命周期数据源，只能标记，不下结论）。
 
+## 在线试用（公网 MCP）
+
+已部署公网只读 MCP 服务，不用 clone 仓库也能试调：
+
+- 落地页：<https://d72af674.nameocean.app/>；健康检查 `GET https://d72af674.nameocean.app/health` 返回 `{"ok": true}`（2026-12-30 复核）
+- MCP 端点：`POST https://d72af674.nameocean.app/mcp`（Streamable HTTP）
+- 5 个只读工具，与仓库内 `./bom-agent mcp`（实现见 `bom_agent/mcp.py`）同名同口径：
+  - `doctor`：检查数据源、规则库和只读契约
+  - `audit_bom`：只读审计 BOM CSV 的装配库存、价格、替代费与风险
+  - `audit_project`：从工程目录、`.eprj3` 或 `.esch2` 提取 BOM 并审计
+  - `select_part`：按自然语言需求检索候选料号
+  - `verify_run`：校验运行目录的原始文件哈希与报告数值
+
+通用 MCP 客户端配置示例（字段名以你的客户端文档为准）：
+
+```json
+{
+  "mcpServers": {
+    "bom-agent": {
+      "url": "https://d72af674.nameocean.app/mcp"
+    }
+  }
+}
+```
+
+**在线模式的边界（如实说明）**：本站运行模式为规则审计 + 实时只读查询；按合规红线**不托管 LCSC 快照子集**，因此 `select_part` 在线处于无快照模式，会如实返回不可用——不是在线可用。含快照检索的完整选型复现走本地：见上面的「快速开始」与下面的「一分钟复现」、`docs/reproduce.md`。本地 stdio 服务的配置见 `skills/bom-agent/SKILL.md` 的「MCP 配置」。
+
 ## 一分钟复现（评委路线）
 
 仓库内置一个最小可解析的嘉立创 EDA 专业版工程样本 [`examples/demo-eprj3/`](examples/demo-eprj3/)（内容与单测夹具 `tests/fixtures/eprj3/valid` 相同，C 码为合成号段，不对应真实器件）。克隆后一条命令即可离线跑通 `audit --project`，看到逐行审计结果：
