@@ -269,7 +269,7 @@ def _print_audit(r, run, run_dir):
     f = t["fee"]
     names = {"route3b": "路3b装配库存", "route3a": "路3a零售库存", "snapshot": "快照", "official": "官方API"}
     print("\n数据源：" + "；".join("%s=%s" % (names[k], v["status"]) for k, v in run["data_sources"].items()))
-    print("物料合计 %s（推定 USD，%d/%d 行有价）| 替代费 %s 元 = %d 种 × %s（%s）| 风险 %d 条 | 可贴性 %s" % (
+    print("物料合计 %s（USD，币种未获官方明文确认，%d/%d 行有价）| 替代费 %s 元 = %d 种 × %s（%s）| 风险 %d 条 | 可贴性 %s" % (
         t["materials_usd_presumed"], t["priced_lines"], t["total_lines"], f["total_cny"], f["charged_count"],
         f["unit_cny"], "、".join(f["charged_codes"]) or "无", len(r["risks"]),
         ", ".join("%s:%d" % kv for kv in r["verdict_counts"].items())))

@@ -241,10 +241,10 @@ def run_audit(ctx, bom_path, *, project=False, verify_cli=False, cpl_path=None):
                 rec["subtotal"] = subtotal(rec["qty_total"], tp[2])
                 rec["findings"].append(F(
                     "PRC-01", "info",
-                    "价格档位按该 C 码累计需求 %d 取档 %s，单价 %s（推定 USD）。" %
+                    "价格档位按该 C 码累计需求 %d 取档 %s，单价 %s（USD，币种未获官方明文确认）。" %
                     (need_total, rec["tier_range"], tp[2]), [asm["evidence"]]))
                 if ctx.rules_on:
-                    rec["outcomes"].append(O("PRC-01", PASS, "价格档 %s 单价 %s（币种为推定 USD，未核实）" % (rec["tier_range"], tp[2]),
+                    rec["outcomes"].append(O("PRC-01", PASS, "价格档 %s 单价 %s（USD，币种未获官方明文确认）" % (rec["tier_range"], tp[2]),
                                              evidence=[asm["evidence"]]))
             else:
                 rec["findings"].append(F("PRC-01", "warn", "接口没有返回价格档，价格未核实。", [asm["evidence"]]))
@@ -309,7 +309,7 @@ def run_audit(ctx, bom_path, *, project=False, verify_cli=False, cpl_path=None):
         "lines": [_ser(l) for l in lines],
         "totals": {
             "materials_usd_presumed": str(materials), "priced_lines": priced, "total_lines": len(lines),
-            "materials_note": "推定 USD（3b 接口无币种字段，未核实）；只计入「可贴」且有已核实价格的行；缺货/库存不足/未找到/无法审计的行不计入",
+            "materials_note": "USD（3b 接口无币种字段，币种未获官方明文确认）；只计入「可贴」且有已核实价格的行；缺货/库存不足/未找到/无法审计的行不计入",
             "fee": fee,
             "fx_cny_per_usd_user_supplied": str(ctx.fx) if ctx.fx else None,
             "combined_cny_user_fx": (str((materials * ctx.fx + Decimal(fee["total_cny"])).quantize(Decimal("0.01")))

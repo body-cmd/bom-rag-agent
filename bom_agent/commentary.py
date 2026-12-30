@@ -82,7 +82,7 @@ def build_facts(rep):
         t = r["totals"]
         fee = t["fee"]
         add("本次审计 %d 行，可贴性统计：%s。" % (t["total_lines"], "，".join("%s %d" % kv for kv in r["verdict_counts"].items())))
-        add("物料合计 %s（推定 USD，只计入可贴行）；替代费 %s 元 = %d 种 × %s 元，涉及料号 %s。" % (
+        add("物料合计 %s（USD，只计入可贴行；币种未获官方明文确认）；替代费 %s 元 = %d 种 × %s 元，涉及料号 %s。" % (
             t["materials_usd_presumed"], fee["total_cny"], fee["charged_count"], fee["unit_cny"],
             "、".join(fee["charged_codes"]) or "无"))
         if fee["exempt_preferred_codes"]:
@@ -133,7 +133,7 @@ def build_facts(rep):
             rt["snapshot_rows"], rt["pool_after_dedupe"], rt["live_verified"], rt["passed"], rt["rejected"]))
         for c in r["candidates"]:
             lib = "基础库" if c["library_type"] == "base" else ("优选扩展库" if c["preferred"] else "扩展库")
-            add("排名 %d：%s（%s，%s），封装 %s，%s，装配库存 %s，单价 %s（推定 USD，档位 %s），替代费 %s 元。" % (
+            add("排名 %d：%s（%s，%s），封装 %s，%s，装配库存 %s，单价 %s（USD，档位 %s；币种未获官方明文确认），替代费 %s 元。" % (
                 c["rank"], c["code"], c["model"], c["brand"], c["package"], lib, c["stock"],
                 c["unit_price"], c["tier_range"], c["fee_cny"]), [c["evidence"]["live"]])
             for k in c["constraints"]:

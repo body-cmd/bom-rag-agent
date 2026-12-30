@@ -128,6 +128,14 @@ class TestRulesAndReq(unittest.TestCase):
         self.assertEqual(len(rs.rules), load_registry(ROOT)["rules"]["total"])
         self.assertEqual(rs.validate(), [])
         self.assertEqual(rs.params("FEE-01")["per_extended"], 20)
+        # 三个费用参数为用户拍板口径（2026-12-30）：经济型 20 元/种、优选豁免不变、3b 按 USD 列示并带注脚，钉死防止漂移
+        fee = rs.params("FEE-01")
+        self.assertEqual((fee["currency"], fee["preferred_exempt"]), ("CNY", True))
+        self.assertIn("经济型口径", rs.get("FEE-01")["title"] + rs.get("FEE-01")["rationale"])
+        self.assertIn("大陆官网未检索到", rs.get("LIB-02")["rationale"])
+        label = rs.params("PRC-02")["materials_currency_label"]
+        self.assertIn("USD", label)
+        self.assertIn("未获官方明文确认", label)
 
     def test_req_text(self):
         r = parse_requirement("5V→3.3V/500mA，SOT-223，基础库优先")

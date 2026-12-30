@@ -250,7 +250,7 @@ def _select(rep):
                       ((c["rank"], c["code"], c["model"], c["package"], c["stock"] if c["live_verified"] else "未核实",
                         c["unit_price"], c["tier_range"], c["total_materials"],
                         c["fee_cny"] if c["live_verified"] else "未核实", c["unverified_count"]) for c in r["candidates"])))
-    out.append('<p>* 物料价按 USD 推定，币种未核实。替代费以人民币计。</p></section><section><h2>候选明细</h2>')
+    out.append('<p>* 物料价按 USD 列示，币种未获官方明文确认。替代费以人民币计（经济型口径，FEE-01）。</p></section><section><h2>候选明细</h2>')
     out.append(_candidates(r))
     return ''.join(out) + '</section>'
 

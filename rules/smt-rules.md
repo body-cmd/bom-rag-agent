@@ -56,7 +56,7 @@ examples:
 
 ## LIB-02 优选扩展库免上料费
 
-优选扩展库（Preferred Extended）在经济型 PCBA 中免上料费。接口字段 `preferredComponentFlag` 为 true 时视为优选扩展库。
+优选扩展库（Preferred Extended）在经济型 PCBA 中免上料费。接口字段 `preferredComponentFlag` 为 true 时视为优选扩展库。依据如实标注：海外官网（jlcpcb.com FAQ 问题 7）口径明确；大陆官网未检索到「优选扩展库」免上料费的明文（国内公告以「SMT 优选合作器件」表述免收，两处是否同一口径未核实）。
 
 ```yaml
 id: LIB-02
@@ -66,7 +66,7 @@ severity: info
 check:
   type: preferred_exempt
   params: {}
-rationale: 官方 FAQ 问题 7 说明优选扩展库可免除经济型 PCB 装配的上料费。标准型 PCBA 的收费不同，见 FEE-02。
+rationale: 官方 FAQ 问题 7 说明优选扩展库可免除经济型 PCB 装配的上料费。依据标注：海外官网口径明确，大陆官网未检索到「优选扩展库」明文（国内公告以「SMT 优选合作器件」表述免收，是否同一口径未核实）。标准型 PCBA 的收费不同，见 FEE-02。
 source:
   kind: official
   title: JLCPCB PCB Assembly FAQs，问题 7
@@ -82,12 +82,12 @@ examples:
 
 ## FEE-01 替代费（扩展种类 × 单价，可重算）
 
-替代费 = 去重后的「需计费扩展库料号种类数」× 单价。国内经济型非优选扩展库按 20 元/种收取换料费，基础库和 SMT 优选合作器件（优选扩展库，见 LIB-02）免收。国内标准型基础库和扩展库均为 8 元/种，仅作对照。
+替代费 = 去重后的「需计费扩展库料号种类数」× 单价。**本工具按经济型口径计价**：国内经济型非优选扩展库按 20 元/种收取换料费，基础库和 SMT 优选合作器件（优选扩展库，见 LIB-02）免收。来源为两处嘉立创官方页面：jlc.com《SMT下单教程》（2025-04-23 更新）载明「扩展库换料费：20元每种物料」；《基础库和扩展库的区别》官方工作人员回复给出经济型与标准型的区分原文（见下方 citation 与 rules/excerpts）。国内标准型基础库和扩展库均为 8 元/种，仅作对照，不参与计价。
 报告 JSON 里保存了参与计算的料号清单，`bom-agent report --verify` 会独立重算并比对。
 
 ```yaml
 id: FEE-01
-title: 替代费 = 扩展库料号种类 × 单价
+title: 替代费 = 扩展库料号种类 × 单价（经济型口径）
 scope: global
 severity: info
 check:
@@ -97,12 +97,12 @@ check:
     currency: CNY
     preferred_exempt: true
     count_by: distinct_ccode
-rationale: 采用嘉立创国内经济型正常收费标准。海外站经济型 3.07 美元/种仅作对照（FEE-02），不参与合计。
+rationale: 采用嘉立创国内经济型正常收费标准（经济型口径）。来源为 jlc.com《SMT下单教程》（2025-04-23 更新，原文「扩展库换料费 20元每种物料」）与《基础库和扩展库的区别》官方工作人员回复（经济型扩展库 20 元/种、基础库与 SMT 优选合作器件免收；标准型两类均 8 元/种）。海外站经济型 3.07 美元/种仅作对照（FEE-02），不参与合计。
 source:
   kind: official
-  title: 嘉立创《基础库和扩展库的区别》官方工作人员回复（经济型）
+  title: 嘉立创《基础库和扩展库的区别》官方工作人员回复（经济型/标准型收费标准），另见《SMT下单教程》2025-04-23
   url: https://m.jlc.com/portal/q2i38538.html
-  retrieved: 2026-12-28
+  retrieved: 2026-12-30
 citation: |
   基础库物料或SMT优选合作器件，无需收取换料费；扩展库物料按 20元/种 收取。
 examples:
@@ -412,27 +412,27 @@ examples:
 
 ## PRC-02 币种分开列示，不求和
 
-海外站 jlcpcb.com 路 3b 的 JSON 响应无币种字段，推定 USD，未核实。替代费是人民币，默认分币种列示，不换算、不相加。
+海外站 jlcpcb.com 路 3b 的 JSON 响应无币种字段，本工具物料价按 USD 列示；**币种未获官方明文确认**（接口没有币种字段，USD 是本工具的设定，不是官方确认）。替代费是人民币，默认分币种列示，不换算、不相加。
 
 ```yaml
 id: PRC-02
-title: 物料价（推定 USD）与替代费（CNY）分币种列示
+title: 物料价（USD，币种未获官方明文确认）与替代费（CNY）分币种列示
 scope: global
 severity: info
 check:
   type: currency_note
   params:
-    materials_currency_label: USD（推定，接口无币种字段，未核实）
-rationale: 汇率没有可靠来源。需要折算时由用户通过 --fx 传入汇率，报告会标注为用户提供。
+    materials_currency_label: USD（币种未获官方明文确认，接口无币种字段）
+rationale: 3b 物料价按 USD 列示，币种未获官方明文确认。汇率没有可靠来源。需要折算时由用户通过 --fx 传入汇率，报告会标注为用户提供。
 source:
   kind: measured
   title: Week 1 实测：C25804 在 3b 与 3a 的首档价一致，3b 响应无币种字段
   url: docs/week1-data-spike.md
   retrieved: 2026-12-27
 examples:
-  positive: "物料价（推定 USD）与替代费（CNY）分列展示。"
+  positive: "物料价（USD）与替代费（CNY）分列展示，并带「币种未获官方明文确认」注脚。"
   negative: "把两者相加：本工具不做；只有用户用 --fx 给出汇率时才折合，并标注为用户提供。"
-  method: "audit.run_audit 汇总时分币种；3b 响应没有币种字段，USD 为推定。"
+  method: "audit.run_audit 汇总时分币种；3b 响应没有币种字段，USD 为本工具设定并带未获官方明文确认注脚。"
 ```
 
 ---
@@ -811,7 +811,7 @@ numeric_note: "数值限定：0.5 W。来源：项目经验阈值，用于提示
 
 ## RNK-01 带引用的排序策略
 
-候选先过硬约束，再按下列顺序比较：基础库优先；优选扩展库其次；封装与需求一致优先；装配库存满足 STK-02 余量；替代费（CNY）低者优先；单价（推定 USD）低者优先；最后按装配库存降序。
+候选先过硬约束，再按下列顺序比较：基础库优先；优选扩展库其次；封装与需求一致优先；装配库存满足 STK-02 余量；替代费（CNY）低者优先；单价（USD，币种未获官方明文确认）低者优先；最后按装配库存降序。
 替代件（ALT-01）在以上顺序之前先按档位排序：建议验证先于需人工复核。替代费与物料价币种不同，不求和，分别比较。每个排序因子在报告里都附证据编号。
 
 ```yaml

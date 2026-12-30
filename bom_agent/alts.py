@@ -135,7 +135,7 @@ def find_alternatives(ctx, code, orig_snap, orig_asm, need, purpose, top_n=3):
                                          ("优选扩展库" if cnd["preferred"] else "扩展库")), "rule": "RNK-01",
              "evidence": cnd["evidence"]["live"]},
             {"factor": "装配库存", "value": cnd["stock"], "rule": "STK-02", "evidence": cnd["evidence"]["live"]},
-            {"factor": "单价(推定USD)", "value": (str(cnd["unit_price"]) if cnd["unit_price"] is not None else "未核实"),
+            {"factor": "单价(USD)", "value": (str(cnd["unit_price"]) if cnd["unit_price"] is not None else "未核实"),
              "rule": "PRC-01", "evidence": cnd["evidence"]["live"]},
         ]
     tr.event("decide", "alts.rank",

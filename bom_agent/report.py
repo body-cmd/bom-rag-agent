@@ -12,7 +12,7 @@ POOL_NOTE = ("`wmsc.lcsc.com`（3a）返回 **LCSC 零售库存**；`jlcpcb.com`
              "SMT 可贴性只用装配库存，两个库存池不混用；零售库存仅作参考。")
 LIMITS = [
     "生命周期（在产/停产）：无来源，未核实。Nexar 未接入，不由模型推断。",
-    "海外站 jlcpcb.com 路 3b 的 JSON 无币种字段，推定 USD，未核实；替代费为人民币；两者不换算（除非用户用 --fx 提供汇率）。",
+    "海外站 jlcpcb.com 路 3b 的 JSON 无币种字段，物料价按 USD 列示，币种未获官方明文确认；替代费为人民币；两者不换算（除非用户用 --fx 提供汇率）。",
     "路 3 的两个接口都是非官方、无文档的公开接口，可能随时变更或加风控；失败时已降级并在报告中写明。",
     "快照只用于检索，库存与价格不取自快照；快照逐条记录的抓取时间不同，见各行说明。",
     "替代件只分「建议验证 / 需人工复核」两档，不是可直接替换的结论：属性表不含引脚排列、热设计、外围要求、认证。",
@@ -65,7 +65,7 @@ def build_report(run, evidence, ruleset, llm=None, manifest_dir=None, guard=True
                 "retail_stock": rt.get("stock") if rt.get("ok") and rt.get("found") else None,
                 "tiers": tier_text([(s, e, Decimal(p)) for s, e, p in a.get("prices", [])]) if a.get("prices") else None,
                 "tier_used": l.get("tier_range"), "qty_total": l["qty_total"], "unit_price": l["unit_price"],
-                "subtotal": l["subtotal"], "counted": l.get("counted"), "price_unit": "USD（推定，未核实）",
+                "subtotal": l["subtotal"], "counted": l.get("counted"), "price_unit": "USD（币种未获官方明文确认）",
                 "source": "；".join(src) if src else "无（实时源不可用或无 C 码）",
                 "verdict": l["verdict"], "tri_state": l.get("tri_state"),
                 "rule_states": sorted({"%s:%s" % (o["rule_id"], o["state"]) for o in l.get("outcomes", []) if o["gating"]}),
@@ -440,13 +440,13 @@ def _md_audit(rep, out):
             row["ccode"] or "—", row["library"], _esc(stock), _esc(tiers), _esc(sub),
             _esc(row["source"]), row["verdict"], row.get("tri_state") or "—"))
     w("")
-    w("*：3b 接口价格无币种字段，按 USD 推定，未核实。生命周期列：无来源，未核实（所有行）。")
+    w("*：3b 接口价格无币种字段，物料价按 USD 列示，币种未获官方明文确认。生命周期列：无来源，未核实（所有行）。")
     w("")
     t = r["totals"]
     f = t["fee"]
     w("## 4. 合计")
     w("")
-    w("- **物料合计**：%s（推定 USD；只计入「可贴」且有已核实价格的 %d / %d 行）" % (t["materials_usd_presumed"], t["priced_lines"], t["total_lines"]))
+    w("- **物料合计**：%s（USD，币种未获官方明文确认；只计入「可贴」且有已核实价格的 %d / %d 行）" % (t["materials_usd_presumed"], t["priced_lines"], t["total_lines"]))
     w("- **替代费**：%s 元 = %d 种计费扩展库料号 × %s 元（%s）" % (
         f["total_cny"], f["charged_count"], f["unit_cny"], "、".join(f["charged_codes"]) or "无"))
     if f["exempt_preferred_codes"]:
@@ -556,7 +556,7 @@ def _md_select(rep, out):
             c["query_time"], c["evidence"]["snapshot"] + "（快照日期 %s，仅检索）" % (
                 rep["evidence"].get(c["evidence"]["snapshot"], {}).get("snapshot_date") or "未知")))
     w("")
-    w("*：物料价为推定 USD（未核实币种）；替代费为 CNY（FEE-01：非优选扩展库 × %s 元）；两者不换算。" % rep["fee_params"]["per_extended"])
+    w("*：物料价按 USD 列示（币种未获官方明文确认）；替代费为 CNY（FEE-01：非优选扩展库 × %s 元，经济型口径）；两者不换算。" % rep["fee_params"]["per_extended"])
     w("")
     if r["shortfall"]:
         w("**注意：** " + r["shortfall"])

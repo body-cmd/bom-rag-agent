@@ -194,7 +194,7 @@ def run_select(ctx, req):
             {"factor": "装配库存", "value": (c["stock"] if c["stock"] is not None else "未核实"),
              "rule": "STK-02", "evidence": c["evidence"]["live"]},
             {"factor": "替代费(CNY)", "value": str(c["fee_cny"]), "rule": "FEE-01", "evidence": c["evidence"]["live"]},
-            {"factor": "单价(推定USD)", "value": (str(c["unit_price"]) if c["unit_price"] is not None else "未核实"),
+            {"factor": "单价(USD)", "value": (str(c["unit_price"]) if c["unit_price"] is not None else "未核实"),
              "rule": "PRC-01", "evidence": c["evidence"]["live"]},
         ]
     tr.event("decide", "select.rank", {"qty": qty},
