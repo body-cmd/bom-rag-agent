@@ -137,6 +137,29 @@ test_cases/run_all.sh --replay              # 之后离线回放，不访问网�
 
 BOM 的可选列：`Library`/库类型（声明基础库或扩展库，与接口比对，不一致记 `LIB-01` FAIL）、`Note`/备注（写了停产/EOL 之类，记行级 `LCY-01` UNMEASURED：本工具没有生命周期数据源，只能标记，不下结论）。
 
+## 一分钟复现（评委路线）
+
+仓库内置一个最小可解析的嘉立创 EDA 专业版工程样本 [`examples/demo-eprj3/`](examples/demo-eprj3/)（内容与单测夹具 `tests/fixtures/eprj3/valid` 相同，C 码为合成号段，不对应真实器件）。克隆后一条命令即可离线跑通 `audit --project`，看到逐行审计结果：
+
+```bash
+./bom-agent audit --project examples/demo-eprj3 --replay test_cases/tc6_mutants/synthetic --no-snapshot --no-retail --out /tmp/demo-eprj3
+```
+
+实测输出（2026-12-30，退出码 0，全部为仓库内合成数据）：
+
+```text
+工程提取清单：/tmp/demo-eprj3/extracted_bom.csv，跳过 5 个图元
+行号  位号  型号       C码         库          装配库存  可贴性  三态  非 PASS 的 rule_id
+4     R1    10kΩ       C999000101  基础        90,000    可贴    PASS  —
+9     U1    SYN-LDO33  C999000103  扩展(优选)  5,000     可贴    PASS  —
+4     R2    10kΩ       C999000101  基础        90,000    可贴    PASS  —
+数据源：路3b装配库存=可用；路3a零售库存=无请求/已跳过；快照=不可用；官方API=未配置
+物料合计 0.03（USD，币种未获官方明文确认，3/3 行有价）| 替代费 0 元 = 0 种 × 20（无）| 风险 0 条 | 可贴性 可贴:3
+三态裁决：PASS（退出码 0）| 门控项 PASS 15 / FAIL 0 / UNMEASURED 0 | 永久未核实 LCY-01 不计入退出码
+```
+
+`--replay` 使用仓库内 TC6 的合成接口响应（`test_cases/tc6_mutants/synthetic/`），不访问网络，库存与价格是合成值。想生成 HTML 报告再运行 `./bom-agent report --run /tmp/demo-eprj3 --llm off`；想看真实数据流程见上面的「快速开始」B 与 `docs/reproduce.md`。
+
 ## 怎么做的
 
 ```
