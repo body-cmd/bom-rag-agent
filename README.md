@@ -4,11 +4,15 @@
 
 > 赛事活动页与灵感库页对统一话题给出两种写法，此处一并保留。
 
-[![tests](https://github.com/body-cmd/bom-rag-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/body-cmd/bom-rag-agent/actions/workflows/tests.yml)
+[![tests](https://github.com/body-cmd/bom-rag-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/body-cmd/bom-rag-agent/actions/workflows/tests.yml) [![Release](https://img.shields.io/github/v/release/body-cmd/bom-rag-agent)](https://github.com/body-cmd/bom-rag-agent/releases/latest)
 
 **一句话：** 给它一份 BOM 或一句话需求，它去查嘉立创 SMT 的实时装配库存，告诉你每个料能不能贴、多少钱、扩展库要多交多少替代费、缺货了换什么；每个数字都带来源和查询时间，查不到就写「未核实」，大模型只能引用证据。
 
 仓库：<https://github.com/body-cmd/bom-rag-agent>
+
+**select 实测漏斗**（2026-12-27 实测，数字与[第 2 周记录](docs/week2-mvp.md)登记一致）：快照预筛 224 → 去重 212 → 实时核实 8 → 通过 8（淘汰 0）
+
+![select 实测漏斗](docs/assets/select-funnel.svg)
 
 ![TC6 离线 BOM 审计报告预览](docs/assets/report-preview.png)
 
@@ -94,44 +98,17 @@
 
 只需要 Python 3（开发环境 3.12，CI 验证 3.10 和 3.12），没有第三方依赖。
 
-**A. 不联网，30 秒看到三态裁决（合成数据，CI 里跑的就是它）**
-
 ```bash
 git clone https://github.com/body-cmd/bom-rag-agent.git && cd bom-rag-agent
 python3 -m unittest discover -s tests          # 165 个单元测试，不联网
-test_cases/tc6_mutants/run.sh                  # 变异 BOM 故障注入集：91 条断言
-test_cases/tc7_eprj3_audit/run.sh              # 工程审计与图页篡改：17 条断言
-test_cases/tc8_mcp_smoke/run.sh                # MCP 子进程通信与错误恢复：23 条断言
-./bom-agent audit --bom test_cases/tc6_mutants/input_mutants.csv --replay test_cases/tc6_mutants/synthetic \
-    --no-snapshot --no-retail --out /tmp/demo; echo "退出码 $?"
-./bom-agent report --run /tmp/demo --llm off; ./bom-agent verify --run /tmp/demo
-# 注意用 ; 而不用 &&：report 的退出码沿用审计裁决（此处变异 BOM 为 1），&& 会短路导致 verify 不执行
+./bom-agent audit --project examples/demo-eprj3 --replay test_cases/tc6_mutants/synthetic --no-snapshot --no-retail --out /tmp/demo   # 一分钟复现：离线工程审计，退出码 0
 ```
 
-**B. 查真实数据（需要网络和 4.1 GB 快照）**
-
-```bash
-scripts/fetch_snapshot.sh                                   # 下载公开快照（约 495 MB，解压 4.1 GB）到 data/
-export BOM_AGENT_SNAPSHOT=$PWD/data/jlcparts-<日期>/cache.sqlite3
-
-./bom-agent doctor
-./bom-agent audit --bom test_cases/tc1_stm32_audit/input_bom.csv
-./bom-agent select --req "一颗 5V 转 3.3V、500mA、SOT-223、优先基础库的 LDO" --qty 100
-./bom-agent report --run runs/<上面输出的运行目录> --verify
-```
+- 更多离线路线（TC6/TC7/TC8 用例、变异 BOM 审计与 verify）：见上面的「一分钟复现」与 `docs/reproduce.md` 第 5 节。注意用 `;` 而不用 `&&` 串联命令：`report` 的退出码沿用审计裁决，`&&` 会短路导致后面的命令不执行。
+- 查真实数据（需要网络与快照）：先 `scripts/fetch_snapshot.sh`，再见 `docs/reproduce.md` 第 2、4 节。
+- 跑全部 8 个用例与离线回放（`--record` / `--replay`、`build_snapshot_subset.py`）：见 `docs/reproduce.md` 第 5 节。回放数据源自 LCSC/JLCPCB，按其条款**不随仓库分发**，由你本机生成（`fixtures/README.md`）；TC6–TC8 使用仓库内合成数据，不受此限。
 
 大模型是可选的：默认用本机 OpenAI 兼容网关，别的环境设置 `BOM_AGENT_LLM_BASE_URL` / `BOM_AGENT_LLM_MODEL`；没有模型也能跑，会降级为纯规则，并在报告里写明。
-
-**C. 跑全部 8 个用例**
-
-```bash
-test_cases/run_all.sh                       # 实时（只读接口；TC4/TC5 会调用大模型）
-test_cases/run_all.sh --record              # 同上，并在本机生成回放数据
-scripts/build_snapshot_subset.py            # 可选：生成精简快照子集，让回放不再依赖全量快照
-test_cases/run_all.sh --replay              # 之后离线回放，不访问网络和模型
-```
-
-回放数据（接口原始响应、模型调用记录、精简快照子集）源自 LCSC/JLCPCB，按其条款**不随仓库分发**，由 `--record` 和 `build_snapshot_subset.py` 在你本机生成，顺序见 `docs/reproduce.md` 和 `fixtures/README.md`。TC6–TC8 使用仓库内的合成数据，不受此限。
 
 常用选项：`--boards N`、`--no-alt`、`--alt-extended`（为需计费的扩展库行找免替代费候选）、`--no-retail`、`--llm auto|on|off`、`--llm-model`、`--parse-only`（只看模型把需求解析成了什么）、`--fx 7.2`（用户提供汇率，仅用于折合展示）。A/B 对照用的开关：`audit --no-rules`、`report --no-guard`（输出不得作为正式报告）。
 
