@@ -118,7 +118,7 @@ BOM 的可选列：`Library`/库类型（声明基础库或扩展库，与接口
 
 已部署公网只读 MCP 服务，不用 clone 仓库也能试调：
 
-- 落地页：<https://d72af674.nameocean.app/>；健康检查 `GET https://d72af674.nameocean.app/health` 返回 `{"ok": true}`（2026-12-30 复核）
+- 落地页：<https://mcp.mingdechen.com/>；健康检查 `GET https://mcp.mingdechen.com/health` 返回 `{"ok": true}`（2026-12-30 复核，短域名 302 跳转并转发路径）
 - MCP 端点：`POST https://d72af674.nameocean.app/mcp`（Streamable HTTP）
 - 5 个只读工具，与仓库内 `./bom-agent mcp`（实现见 `bom_agent/mcp.py`）同名同口径：
   - `doctor`：检查数据源、规则库和只读契约
@@ -138,6 +138,8 @@ BOM 的可选列：`Library`/库类型（声明基础库或扩展库，与接口
   }
 }
 ```
+
+注：短域名 `https://mcp.mingdechen.com` 是 302 跳转入口（含路径转发，浏览器访问用它）；MCP 客户端 POST 直连请用上面配置里的长域名 `d72af674.nameocean.app`，302 跳转不适合 POST 直连。
 
 **在线模式的边界（如实说明）**：本站运行模式为规则审计 + 实时只读查询；按合规红线**不托管 LCSC 快照子集**，因此 `select_part` 在线处于无快照模式，会如实返回不可用——不是在线可用。含快照检索的完整选型复现走本地：见上面的「快速开始」与下面的「一分钟复现」、`docs/reproduce.md`。本地 stdio 服务的配置见 `skills/bom-agent/SKILL.md` 的「MCP 配置」。
 
